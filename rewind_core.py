@@ -35,7 +35,7 @@ import time
 import uuid
 
 APP_NAME = "Verse Platform"
-APP_VERSION = "1.5.3"
+APP_VERSION = "1.5.4"
 VERSE_URL = "https://verseplatform.gg"
 # GitHub repo the app updates itself from ("owner/repo"). Release.bat fills this in. Blank = no auto update.
 UPDATE_REPO = "stonejames1996-cell/verse-platform-desktop"
@@ -111,7 +111,8 @@ DEFAULT_CONFIG = {
     "finals_combo": True,          # The Finals: a title pop-up on each elimination, like League's (shows in clips)
     "finals_box": True,            # The Finals: "your game so far" box (never in clips)
     "finals_summary": True,        # The Finals: session summary when the game closes
-    "wow_auto_combatlog": True,    # WoW: install the tiny Verse add-on that turns the combat log on at every login
+    "wow_auto_combatlog": True,
+    "apex_tournament_mode": False, # Apex: read the lobby observer's LiveAPI feed (tournament results, beta)    # WoW: install the tiny Verse add-on that turns the combat log on at every login
     "lol_opgg": True,              # League: your rank and rank / top player comparisons from OP.GG
     "item_ideas_hotkey": "alt+shift+i",
     "lol_box_hotkey": "alt+shift+b",   # hide / show the League box on the right

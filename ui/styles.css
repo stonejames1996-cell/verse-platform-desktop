@@ -662,3 +662,14 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .toast { color: #fff; border-radius: var(--pill); padding: 11px 20px; font-weight: 600; }
 .confirm { background: rgba(0, 0, 0, .65); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .confirm-box { background: var(--glass); border: 1px solid rgba(255, 255, 255, .14); border-radius: 20px; }
+
+/* Apex tournament mode */
+.apex-opts { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06);
+  font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #e8e8e8; word-break: break-all; user-select: all; }
+.apex-games { display: grid; gap: 10px; margin-top: 6px; }
+.apex-game { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.03); }
+.apex-game-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.apex-game-head span { color: rgba(240,240,240,.6); }
+.apex-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; font-size: 13px; padding: 3px 0; }
+.apex-place { color: rgba(240,240,240,.55); }
+.apex-kills { color: rgba(240,240,240,.7); }

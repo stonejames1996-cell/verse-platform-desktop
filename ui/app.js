@@ -830,6 +830,7 @@ async function loadSettings() {
       : sq.connected ? `Connected as ${sq.name}` : `You're ${sq.name}. Works while you're in a game`;
     $("#squad-copy").hidden = !sq.code;
   });
+  refreshApex();
   const combo = $("#combo-select");
   if (combo && r.controller_combos) {
     combo.replaceChildren(el("option", { value: "" }, "Off"),
@@ -936,6 +937,11 @@ function wire() {
     }
     loadSettings();
   });
+  $("#apex-copy").addEventListener("click", async () => {
+    const t = $("#apex-opts").textContent;
+    try { await navigator.clipboard.writeText(t); toast("Launch options copied"); } catch { toast(t); }
+  });
+  $("#apex-folder").addEventListener("click", () => call("apex_open_folder"));
   $("#squad-copy").addEventListener("click", async () => {
     const code = $("#squad-code").value;
     try { await navigator.clipboard.writeText(code); toast("Squad code copied"); } catch { toast(code); }
@@ -1113,6 +1119,7 @@ const GROUP_INFO = {
   "World of Warcraft": ["games/world-of-warcraft.png", "Highlights from WoW's combat log, switched on for you"],
   "Counter-Strike 2": ["games/counter-strike-2.png", "Highlights from Valve's game data"],
   "Dota 2": ["games/dota-2.png", "Highlights from Valve's game data"],
+  "Apex Legends": ["games/apex-legends.png", "Tournament mode for lobby observers (beta)"],
   "Auto highlights": ["i-star", "On or off, clip length and death reviews"],
   "Squad POV": ["i-squad", "Clip your mates' view of the same moment"],
   "More ways to save a clip": ["i-mic", "Voice command and controller combo"],
@@ -1174,7 +1181,7 @@ function setupGroups() {
     const all = (on) => groups.forEach((g) => { if (g.classList.contains("open") !== on) g.querySelector(".set-head").click(); });
     // general first, then each game, then the rest
     const SEC_ORDER = ["Recording", "Games", "Audio", "Auto highlights", "League of Legends", "The Finals", "World of Warcraft",
-      "Counter-Strike 2", "Dota 2", "Squad POV", "More ways to save a clip", "Storage", "General"];
+      "Counter-Strike 2", "Dota 2", "Apex Legends", "Squad POV", "More ways to save a clip", "Storage", "General"];
     const nameOf = (g) => g.querySelector(".set-title h3").childNodes[0].textContent.trim();
     const rank = (g) => { const i = SEC_ORDER.indexOf(nameOf(g)); return i < 0 ? 99 : i; };
     const secOrder = [...left.children, ...right.children].sort((a, b) => rank(a) - rank(b));
@@ -1225,3 +1232,34 @@ async function start() {
 }
 if (window.pywebview && window.pywebview.api) start();
 else window.addEventListener("pywebviewready", start, { once: true });
+
+
+// ---------- Apex tournament mode: status and the last games, refreshed while Settings is open
+function apexMapName(m) {
+  const names = { mp_rr_desertlands: "World's Edge", mp_rr_tropic_island: "Storm Point", mp_rr_district: "E-District",
+    mp_rr_canyonlands: "Kings Canyon", mp_rr_olympus: "Olympus", mp_rr_divided_moon: "Broken Moon" };
+  const k = Object.keys(names).find((p) => (m || "").startsWith(p));
+  return k ? names[k] : (m || "Unknown map");
+}
+let apexTimer = null;
+async function refreshApex() {
+  clearTimeout(apexTimer);
+  const box = document.querySelector("#apex-games");
+  if (!box) return;
+  const st = await call("apex_status");
+  if (!st) return;
+  $("#apex-opts").textContent = st.launch_options;
+  $("#apex-status").textContent = !st.on ? (st.error || "Off")
+    : st.connected ? `Apex is connected. ${st.events} events so far${st.last_event ? `, last at ${st.last_event}` : ""}`
+    : "On. Waiting for Apex to start with the launch options";
+  const games = [...(st.live ? [{ ...st.live, live: true }] : []), ...[...st.games].reverse()];
+  box.replaceChildren(...games.slice(0, 4).map((g) => {
+    const head = el("div", { class: "apex-game-head" },
+      el("strong", {}, `Game ${g.game}${g.live ? " (playing now)" : ""}`), el("span", {}, apexMapName(g.map)));
+    const rows = g.teams.slice(0, 20).map((t) => el("div", { class: "apex-row" },
+      el("span", { class: "apex-place" }, `#${t.place}`), el("span", { class: "apex-team" }, t.name),
+      el("span", { class: "apex-kills" }, `${t.kills} kills`)));
+    return el("div", { class: "apex-game" }, head, ...rows);
+  }));
+  if (st.on && view === "settings" && document.querySelector("#apex-group.open")) apexTimer = setTimeout(refreshApex, 5000);
+}

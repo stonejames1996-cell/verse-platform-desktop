@@ -58,6 +58,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   finals_box/finals_move_hotkey). Each combo is registered once and acts for the game being played. Overlay spots per game
   via `MoveMode.GAME_ITEMS` (the save pop-up spot is shared, except WoW: `wow_popup`, top middle by default, swapped in by
   `App.overlay_positions`; `App.playing_game` counts every WoW flavour as World of Warcraft; `wow_move_hotkey`).
+- `apex_live.py`: Apex Legends tournament mode (beta, setting `apex_tournament_mode`, off by default): a tiny built-in
+  WebSocket server on 127.0.0.1:7777 (no extra package) for Respawn's LiveAPI. Observer adds launch options
+  `+cl_liveapi_enabled 1 +cl_liveapi_use_protobuf 0 +cl_liveapi_ws_servers "ws://127.0.0.1:7777"`. Every message saved raw
+  to DATA_DIR/apex_tournament/<date>.jsonl; per game tally (MatchSetup new game, PlayerKilled to awardedTo's team,
+  SquadEliminated order, MatchStateEnd winners) in games.json, shown in Settings > Apex Legends. JSON shape is a guess
+  (reads "@type" or "category"); check a real recording. Nothing sent to Verse yet (next: Results observers + ingest).
 - `triggers.py`: "clip that" voice command (Windows System.Speech) and controller combos (XInput).
 - `lol_live.py`: League companion loop: objective timers strip, the panel while dead (own stats vs `lol_history.json` averages,
   lane item gold, item ideas), match summary card + `summary` on the match. Riot policy: no enemy cooldowns, no win rates.
@@ -627,6 +633,195 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Verse style, marked Draft 1. Source in /home/claude/storeguide/project. Has a [YOUR CONTACT EMAIL] placeholder for W.
   Not visually checked by Claude.
 
+- ICONS 23-24 Nov (PUBLISHED by W 24 Nov 18:16): Nintendo 79 (eShop), PlayStation 87 (PS Store + Wikimedia), mobile 60
+  (App Store), Xbox 75 (Steam, MS Store, Wikimedia) + Retry later pass 12: all approved by W, in the map, cleared from
+  To review. New names go to the Upload list only, never the tournament "Pick a game" list (fixed, W controls; it now
+  shows icons). Pickers use name aliases. TOTALS 24 Nov: 918 own icons, 36 aliases, To review 0, Retry later 72 (mostly
+  PS-only and delisted games). 14 games listed twice in the map from earlier rounds (later wins): optional tidy-up.
+  Clearing approved icons from To review shows a delete card in Base44 (W approves; now often auto-approved).
+- SLOW-MO TRIM BUG (27 Nov): website Upload trim (cuts >0.5s) re-records the clip in real time in a hidden player
+  (canvas captureStream, no frame rate, MediaRecorder WebM VP8 2.5 Mbps) and uploads ONLY that file; dropped frames make
+  it slow motion. Bunny reports 1000 fps for these files. 48 in Bunny (since 6 Mar 2026), 39 still live on Verse; can't be
+  repaired from Bunny (stored original is the re-recording). Cover selection is fine (separate JPEG). Example: StupendousSmaug
+  "Dunkmaster Darius" 6b0926dec2baa8bc3946ff48. Proposed fix: Mediabunny (cut/convert in the browser, not real time).
+  FIX BUILT 27 Nov 18:10 (preview, W to test + publish): Mediabunny (npm, W approved) WebCodecs trim, exact cut, source
+  fps/res, >=8 Mbps 1080p, MP4 H.264+AAC else WebM, progress bar, works in background tab; fallback = original untouched +
+  plain notice. Older Safari (<26) with sound and Firefox Android fall back. Untested: W to upload a trimmed 1080x1920 60fps
+  + a 1920x1080 clip in preview from desktop Chrome, then builder reads Bunny fps (should not be 1000). Open decision:
+  trim fails on a >60s clip -> currently uploads full original (passes 60s limit); option to block instead.
+  27 Nov 18:40: 60s rule strict (W): trim fails + original >60s -> upload blocked with plain message; <=60s falls back.
+- STEAM ICON BATCH (27 Nov, preview): 80 in To review (58 Steam clienticon >=128px, 16 MS Store incl. RimWorld Console
+  Edition + Manor Lords Game Preview listings, 4 Wikimedia: MapleStory, Detroit, Garry's Mod, Arknights Endfield, 2 site
+  icons flagged: Dawn of War IV plain skull, Football Manager 26 = dark generic FM mark). 4 aliases proposed (Oblivion
+  Remastered, TLOU Part II Remastered, Hunt 1896, Albion Online -> Albion Online Mobile). Retry later +4 (Factorio 48px,
+  R.E.P.O., Bodycam ...). 27 Nov 20:10: W approved all 80 + 4 aliases; in map. TOTALS 998 own icons, 40 aliases,
+  Retry later 79. Clear-from-review card + publish by W (with trim fix); W to test a trimmed upload live after.
+- BB ESPORTS (1 Dec): Michelle Modglin ("BlowBackLady"), founder BB eSports LLC (Apex; Discord 1,300, Twitch 1,892) offered
+  a $100 sponsorship of Challenger Event 5 (final qualifier, Road to Sapporo) + talk about Elite Division Championship
+  highlight series. W keen: list it on Verse Brackets, BB tags players in official highlights from a BB Verse account.
+  Reply drafted 1 Dec (W sending/sent). Event 5: 12 Dec 2026 5pm CST (= 13 Dec 10am Sydney), Match Point ALGS-style BR,
+  Apex trios ~20 teams/60 players, sign-ups alongside their Discord, scoring in overstat.gg (their organiser account; they
+  can give a leaderboard link; "API integration"). W explained Brackets to her; she'll add W on Discord for a call.
+  CORRECTION 3 Dec (Michelle): Event 5 is 6 games, points add up, NO Match Point; Match Point is for their Elite Division
+  Championship (EDC). Brackets needs both: fixed N games total points, and Match Point (for EDC).
+  TONIGHT: check Brackets BR for Apex: Match Point mode (50 pt threshold, unlimited games, eligible after each game, first
+  eligible team to win a game wins, rest ranked by points), ALGS placement table, trios/20 teams, CST time shown, Overstat
+  leaderboard link on the event (auto-import only if Overstat gives an API + key; no public docs found 1 Dec, site is JS
+  only), sign-ups that also accept Discord registrants, BB account as brand/pro team for tagging. Gap: no PlayStation
+  linking, so "any linked account" would block PS-only players (consider typed EA ID for this event). Pay only after
+  event details + invoice.
+- DEFENDER (19 Nov): W's Windows Defender quarantined 1.5.3 as a "Trojan". HOLD desktop releases until sorted
+  (restore/allow, report false positive to Microsoft, consider code signing).
+
+- DECEMBER FINALS POST (3 Dec): Design canvas "December Finals X Post" https://claude.ai/artifact/VnkpCQQZRta8QLd42Q9NTG
+  (wide 1600x900 + square 1200x1200; source /home/claude/finale/build.py + render.py). 6 locked finalist cards, $250 prize,
+  steps (Luminon picks top 6, community vote, winner paid), background = blurred frame of W's Finals Double kill clip.
+  THE FINALS mark (W sent it; SteamGridDB/wiki blocked here) made white transparent PNG, beside the $250 with "THE FINALS" text. November winner post: https://claude.ai/artifact/4VfTLv5BQFm4FaG5Gh9fyf
+- BB CHALLENGER EVENT 5 GRAPHIC (3 Dec): Verse-style redo of BB's AI poster, Design canvas
+  https://claude.ai/artifact/WDtUJdCi7h2hJKoeCJXTZ1 (source /home/claude/bb/build.py; optional 2nd arg = crest blob url).
+  No Apex characters/logo (copyrighted; Apex Legends as plain text). BB logo (W sent it) cut from black with its shield interior kept black. Facts used: Sat 12 Dec 5pm CST (Sun 13 Dec 10am AEDT), 6 games (NOT Match Point; Michelle 3 Dec),
+  20 trios, "Final qualifier for the Elite Division Championship" (not "Road to Sapporo": confuses players re ALGS Champs), Sponsored by Verse Platform, Register on Verse Platform (button).
+- NOVEMBER CREATOR OF THE MONTH POST (4 Dec): OmnicientWolf (2nd crown: July + November 2026). Design canvas
+  https://claude.ai/artifact/CkBQLhBWB66189vqYMn4eq (source /home/claude/cotm/build.py, args: logo avatar banner wolf).
+  "CROWNED AGAIN", gold card with his photo + crown, his wolf emblem faint, banner blurred behind; CTA "December's crown
+  is up for grabs" + "Post on verseplatform.gg". Stat chips 300 clips, 4,977 clip views (W, 4 Dec). Photo cropped from W's phone screenshot of his profile (soft-ish).
+- HALO INFINITE 4V4 TOURNAMENT GRAPHIC (5 Dec): Sat 9 Jan 2027 12pm EST (W first said "Jan 19", a Tuesday; corrected
+  to 9th), 4v4, $500 USD to the winning team, registration on Verse Platform, produced by LouisVTitan (Halo Championship
+  Series Grassroots Partner; photo from W). Design canvas https://claude.ai/artifact/WZGw2SDmPAJ5wnPAPjCtNu (source
+  /home/claude/halo/build.py, args: logo louis halo-logo valhalla). Green HUD (#7DFFB0), hex grid, corner brackets,
+  shield bar. 5 Dec: W supplied the official Halo Infinite logo (made white + green glow) and a Halo 3 Valhalla
+  screenshot (background, dark green wash); logo moved to the right (wide: above $500, square: own row right) on W's ask; Louis approved his photo + wording. Tournament not yet created in Brackets.
+- C-MASH 2027 GRAPHIC (5 Dec): Super Smash Bros. 64 + Smash Remix offline event, 16-18 Apr 2027, c-base Berlin
+  (details from supersmash.forum/t/c-mash-2027/47; times subject to change; registration on start.gg
+  start.gg/tournament/c-mash-2027). Prize pool EUR 250 (W). Events: Vanilla Singles, Vanilla Doubles, Remix Singles, Crews;
+  "first Smash Remix offline major in Europe". Design canvas https://claude.ai/artifact/94b9CsyBnedN2JEE8HqjKS (source
+  /home/claude/cmash/build.py); c-mash logo (W) as rounded tile, space theme in logo colours. Verse IS the sponsor (W 5 Dec): "Sponsored by Verse Platform" under the EUR 250. Round 2: logo used as transparent PNG (cleaned 4x upscale, no tile), original deep-space backdrop in a Sector Z spirit (blue nebula, fiery blasts, laser streaks; gen/bg.py), no Great Fox/Arwings or game screenshot (Nintendo's art). Round 3: our OWN capital ship (SVG in build.py ship(): grey hull, salmon+periwinkle stripe, blue engines) + 2 dart escorts, not a Great Fox lookalike. W chose the version WITHOUT the ship (ship() kept in build.py, not used); final = round 2 look. Button still Register on start.gg. Retro version (6 Dec, W asked for N64 feel + Sector Z stage bg): did NOT use the Sector Z screenshot (Nintendo art, shows Star Fox marks); made retro boards instead (build_n64.py: our backdrop pixelated + 64 colours, scanlines, chunky 3D extruded title/prize) as extra boards N64Main/N64Square in the same design. Then (W) our OWN stage: stage() in build_n64.py, a low-poly floating space-station deck (c-base nod: periwinkle deck, salmon lights, antennas, blue engine glow) with the c-mash logo standing on it; not a copy of any Smash stage. FINAL (W 6 Dec): using the ORIGINAL (round 2, Main/Square boards); retro boards kept but unused.
+- BRACKETS REDESIGN DRAFT (6 Dec, W asked, inspired by codebreakers.gg brackets; their live page couldn't be fetched, W's
+  screenshot only: group cards with seed, map line, 1ST/2ND chips, connector lines). Design canvas "Verse Brackets
+  redesign draft" https://claude.ai/artifact/Fi67XEm6dd1Ki3jAXwufGP (source /home/claude/brackets/gen.py; example data,
+  made-up teams). Boards: Playoffs desktop (QF/SF/Final cards with seed, team tile, score, Bo3, status Final/Live/Upcoming;
+  winner row tinted + tick + blue score, loser dimmed; connector lines blue for who went through, champion's path gold;
+  Champion card gold with trophy, roster, prize, badge), Group stage desktop (4 group cards, W-L, 1ST THROUGH / 3RD OUT
+  chips), Phone (champion card, "Your team" result, round switch, match cards). W PASSED on the draft: keep the current bracket.
+  CURRENT bracket (seen 6 Dec): Bracket/Players/Rules tabs, QUARTERS/SEMIS/FINAL columns, dark cards, winner row bold white,
+  loser grey. Builder made TEST Bracket Preview (is_test, host only, 8 made-up teams, all finished, no notices/badges;
+  /Tournament?id=6b14d4fc242e66022e9c57e0; open it in the editor Preview, live site says not found unless host).
+  CONNECTOR LINES built 6 Dec (W's only ask, preview, W to publish): elbow lines from the winner's row to their row in the
+  next card, Verse blue 2px, champion's path gold, unplayed = faint grey dashed. First try drew nothing (lines never got
+  measured: drawn by a smaller piece than the bracket box); fixed, checked by Claude in preview. Not yet seen on a phone.
+  TEST Bracket Preview DELETED 6 Dec (W asked; 1 tournament, 7 matches, 8 team sign-ups; temp check page gone). W publishing.
+- VERSE BRACKETS X POST (6 Dec): "HOST YOUR TOURNAMENT ON VERSE", Design canvas https://claude.ai/artifact/HsRmfmBc1PLZHzVfM18xL1
+  (source /home/claude/vbpost/build.py arg = logo blob). Wide + square: features (sign-ups + check-in, solo or team,
+  live bracket, score reporting + disputes, champion badge on profiles), made-up 8 team bracket drawn like the real one
+  incl. the new blue/gold lines, CTA "Message us to get authorised". W 6 Dec: groups can be AUTHORISED to run their own tournaments through Verse (not only W).
+- BB CHALLENGER EVENT 5 ON VERSE BRACKETS (10 Dec): Overstat page (empty until games): overstat.gg tournament
+  bbesportstourney 23564.BB_Esports_Road_to_Sapporo_Eve. Brackets ALREADY supports battle royale (placement + kill points,
+  1-10 games, points add up, live team standings, ties: wins then kills). Builder added 3 tournament fields (description,
+  "Hosted by" linked to BBESPORTS profile, "Official leaderboard" button) and created DRAFT "BB Esports Challenger Event 5"
+  (Apex, BR, trios, 20 teams, 6 games, banner = W's graphic, NA region: shows 6pm Eastern + viewer's own time; check-in
+  default 30 min before; prize + sign-up close empty). Points table still Verse default (12,9,7,5,4,3,2,1 + 1/kill) until W
+  sends Overstat's table. W to publish (new fields) and take the draft live.
+  LIVE 10 Dec ~15:55 (W asked): sign-ups open, 15 BB teams listed as display-only names (not linked to accounts, no
+  notices): HashBrown&Grits, 2Girls1Gibby, The Prime Timers, The Unknown, Team Silent, Team Studs, Hardstuck, So9,
+  Elevation, CLXTCHZA, DemonDNA, VETHERIANS, Vision, WEAPIN & THE FUNKY BUNCH, Dudes in Paris (15/20). Code (preview,
+  NEEDS PUBLISH before Sun 13 Dec 10am Sydney): 3 event fields, same-name Verse sign-up takes over a listed spot (no
+  duplicate), listed teams kept at start (live code would drop them). Points table still default.
+  10 Dec ~16:05 (W): prize USD $100 (sponsored by Verse Platform), LIVE already (saved data; AUD prize value left 0, builder
+  didn't guess a conversion). Event time zone set to US Central: main time "Sat 12 Dec, 5:00 PM CST", viewer's own time
+  underneath, start unchanged, no notices. New per-event time zone setting in host tools (under region, defaults to the
+  region's zone; US Eastern/Central/Mountain/Pacific), share previews use it. CST display + setting NEED PUBLISH.
+  Banner fit (10 Dec, built + checked by builder desktop+phone): Next tournament card and list tiles now have 16:9 picture
+  areas, so 16:9 banners show whole edge to edge; banners far from 16:9 (e.g. square posters) show whole in the middle with
+  a blurred copy filling the sides. One banner per event (W: one is perfect). W publishing 10 Dec ~17:30.
+  Banner upload hint (10 Dec, preview, NEEDS PUBLISH): under Banner art on create + edit forms: "Best size: 16:9
+  (1920 x 1080). Other shapes show with blurred sides." 
+  Square thumbnail field KEPT (W 10 Dec): used by bell notification pictures, share previews, profile Brackets history and
+  team History icons; tiles/hero use it only when no banner. W set a square for Challenger Event 5 (10 Dec).
+  Small icon fallback (10 Dec, NEEDS PUBLISH, server + pages): square thumbnail, else game icon from the icon map
+  (aliases), else Verse V logo; bell pictures decided when the list loads (old notices switch too), new tournament
+  notices no longer save the banner. Share previews unchanged (banner). Not seen yet (no finished events/notices).
+  Team list facelift (10 Dec, preview, NEEDS PUBLISH, checked by Claude on desktop): Players tab = team cards in 2 columns
+  (1 on phones): seed, 36px initials tile coloured from the name (logo if the team has one), bold name, "Listed by host"
+  tag or player pictures + blue "Checked in" pill; dashed "Open spot" cards to the limit while sign-ups are open, first
+  has a blue Sign up button. Seen: Register team + Start tournament buttons on the event page still old cyan.
+  Team list used on every tournament (1v1 = one row per player, same layout). Events stats box "prizes paid (USD)" now a
+  TYPED $100 (W asked 10 Dec; no payout records, won't update itself; counted before Event 5 is played/paid while
+  "tournaments held" still says 0). Ask builder to change it after each payout. Both NEED PUBLISH (W publishing 10 Dec).
+- CODEBREAKERS CLL005 ON VERSE BRACKETS (10 Dec, W): past event Verse sponsored, run on codebreakers.gg/brackets (CLL005,
+  archive ARC-3LE756; their bracket = double elim, 4-team groups/cash-out rounds; team rosters show on hover). Saved as a
+  FINISHED event (data, live): The Finals, trios, NA, US Eastern, Mon 21 Sep 2026 3pm EDT, 10 of 16 teams display-only with
+  3 Embark IDs each as plain text, Champion Akatsuki, 2nd The Russet Union, joint 3rd The Groovers + Team T, USD $150 paid,
+  Hosted by CODEBREAKERS (links their Verse profile), Official bracket link. Banner + square: W to upload later.
+  Code NEEDS PUBLISH: Results tab (finished off-Verse events open on it), "Official bracket" button label for bracket
+  events, player names on team cards, The Finals FIRST in the tournament game list, prizes paid $250 (150 paid + BB 100
+  promised). Stats: 1 tournament held, players taken part 0 (only counts Verse accounts; builder offered to count
+  display-only players). LESSON: newlines in the Base44 prompt box send each line as its own message; type prompts as one line.
+  10 Dec ~18:55 (NEEDS PUBLISH): "players taken part" = typed off-Verse extra (48, W: CLL005 had 16 teams of 3) + real
+  Verse players counted by the server (no double counting; raise the extra after each off-Verse event). Codebreakers'
+  bracket only names 10 teams (30 players); the other 6 slots showed TBD. Finished events now have an Edit button in host
+  tools (host + admins): details, dates, time zone, prize, banner/square, link, hosted by, listed teams (add/remove/rename/
+  reorder = seeds), player names (comma separated), placings (same number = joint). No notices, badges or reopening.
+  10 Dec ~19:05 (W): players extra changed to 30 (10 teams; not 48). CLL005 Bracket tab built (finished events: tabs
+  Results, Bracket, Players, Rules): saved bracket data from codebreakers (Winners: groups A-F byes, G/H real, SF1-4, WB
+  final 4-team; Losers: R1 byes, R2-1..4, LB semi 4-team, LB Final 1+2; Finals: Cash-out final, Finals 1+2; Grand final
+  games 1+2, Akatsuki gold path), editable in Edit as "title | map | teams in finishing order" lines with (out). Results
+  champion row = trophy only. Official bracket link cleared (button + host-site row gone, live). Claude checked preview
+  desktop: looks good but cramped in the ~450px event column. QUEUED: full-width bracket on >=1024px + missing LB semi ->
+  LB Finals and LB Finals -> Finals lines; then section switch (Winners/Losers/Finals/Grand final, default Winners, no
+  switch for single-section events). All NEEDS PUBLISH.
+  Section switch built (W saw it 19:15) but misaligned (main tabs right, switch left touching the edge). Sent 19:20: both
+  rows left-aligned with content, switch smaller second level (32px, 13px, outlined, active Verse blue), phone rows
+  full width from 16px padding. W 19:23: NO sideways scroll or fade (they fit at 390px); wrap to a 2nd line if ever too many. CLL005 art (W 10 Dec, CODEBREAKERS' 2500x800 Code Leagues
+  05 header): Claude made /home/claude/cll005/cll005-banner-1920x1080.jpg (scaled to 1080 high, sides cropped) and
+  cll005-square-1080.jpg (banner across a texture-only background); sent to W to upload via Edit. Their art still says
+  "Sign-up are now open!".
+
+  21:15 (preview, NEEDS PUBLISH): bracket scrollbar hidden (no bar when it fits; phones swipe with no visible bar), section
+  switch now same style as main tabs (filled dark grey, white active pill, smaller), both rows same left edge. Claude checked
+  desktop preview: Winners + Losers show whole (bracket wider than the event column), LB semi -> LB Finals lines there.
+  21:45: CLL005 banner + square saved by the builder (data, live; W uploaded Claude's 1920x1080 + 1080 square). Past results tile shows it whole.
+- DOUBLE DOWN DUOS ON VERSE BRACKETS (10 Dec ~22:00, W): past Halo Infinite 2v2 Community event moved to Brackets as a finished
+  off-Verse event. Challonge luminon_3k_double_down_duos (.json works through the browser; builder's server is blocked, it used
+  its web fetcher): 47 teams (94 players), double elim, 18 Jul 2026 12:00 PM EDT advertised (first match 12:30), $3,000 pool, Verse
+  gave $500, hosted by Luminon Gaming, cast by ShyWay. Placings: 1 Shopify Rebellion (cykul, itzlastshot), 2 B+K, 3 Falcated &
+  Lqgend, 4 Fung Two, joint 5 Ascending Baseline + C9, joint 7 Insight + TS. Grand final reset (B+K 3-1, then Shopify 3-1). Asked:
+  stats players extra 30 -> 124, prizes paid $250 -> $750, community event HIDDEN not deleted. Builder was mid-build when W stopped
+  Claude's wait; result NOT yet checked. Banner/square made by Claude (/home/claude/ddd/build.py, no Halo characters: W's
+  Chief + Arbiter picture used only as mood; crossed green/blue energy streaks, official Halo Infinite logo from halo/assets).
+  22:15 builder result: 47 teams, 93 matches (Winners 6 rounds, Losers 9, Grand final + reset; best of + maps per round;
+  5 Challonge 0-0 shown as wins), stats 124 players / $750, community event hidden (moved marker), Losers too wide at 1920 (swipes).
+  Banner + square saved (live), Official bracket link cleared (live). Game logo before the game name on every tournament page
+  (NEEDS PUBLISH), checked in preview (Halo logo shows). Needs Publish also: scores/best of/maps on Bracket tab, hidden community
+  event, stats figures, place suffixes (33rd), Edit keeps bracket scores.
+  22:18: old Double Down Duos Community event + its 1 registration PERMANENTLY DELETED (W approved). Brackets tournament untouched (47 teams).
+  22:25 (preview, NEEDS PUBLISH): desktop bracket arrows (glass, edges, fade, wheel sideways, hide at ends, none when it fits). Claude checked DDD Losers in preview: arrows + wheel work, right arrow hides at LB Finals. Noticed: NA pill on DDD tile covers the Halo logo in the banner art.
+  22:28 (preview, NEEDS PUBLISH, W): normal wheel over the bracket only scrolls the page (no sideways hijack); sideways = arrows, Shift+wheel, trackpad swipe. Claude checked in preview.
+  22:35 (preview, NEEDS PUBLISH, W): Past results on desktop = full-width horizontal row (3 at 1280, 4 at 1920, glass arrows, See all -> full grid with filters); phones newest 3 + See all; Upcoming uses the row once >3. Checked in preview. DDD art v2 (Halo logo moved down clear of the NA pill) sent to W to upload. DDD card prize pill truncates (long prize text).
+  22:37: W published the stats box (live: 2 tournaments held, 124 players, $750). TOMORROW (W): tidy up the Community tab on Events and add a stats box like the Verse Brackets one at its top, for community event giveaways (decide the figures with W first: e.g. giveaways run, winners, value given away).
+  22:42 (preview, NEEDS PUBLISH, W): Verse Brackets tab order = stats, Live strip (only when live: red dot, game icon, Watch opens tournament page, max 2 +N), Next tournament, slim Your teams bar (~60px; chips when in teams; hidden signed out), Upcoming, Past results. Big Live now/Your teams boxes gone. Checked desktop preview. Admin-only empty Drafts box still big (offer to hide when empty). Idea: stream link field so Watch opens the stream.
+  22:45: W PUBLISHED everything above (brackets fixes, DDD, past results row, slim Events layout). Session wrapped 10 Dec. Open: DDD art v2 upload (W), prize pill truncation, stream link field idea, hide empty Drafts box, phone checks of new Events layout, Event 5 points table (Overstat), Community tab tidy + giveaway stats box tomorrow.
+- COMMUNITY TAB TIDY (11 Dec 06:30, preview, NEEDS PUBLISH): subtitle "Giveaways, clip contests and community events.", stats box
+  "Built on giveaways we run" (giveaways run / players taken part / prizes paid USD; TYPED values in settings, admin pencil edits;
+  set live 1 / 0 / $300 placeholders: Clip Contest Oct+Nov paid = 2 x ($100+$50); W to send real totals), featured hero (Clip Contest,
+  poster whole + blurred sides, Register/Rules/Entries, 11 registrations), December finalists strip (6 tiles one row), Upcoming/Past
+  giveaway rows (hidden when empty), old cyan Community chip gone. Clip Contest rules: monthly 1st $100 2nd $50 (Oct/Nov/Dec), Finals
+  1st $250 2nd $100, total $800, Luminon pays. Claude checked desktop preview (stats show 1/0/$300). W: DDD art v2 uploaded, Events
+  layout OK on his phone.
+  06:40: giveaway stats now 1 run / 11 players (Clip Contest registrations, W) / $300 paid (live data). Raise prizes after Dec round ($150) + Finals ($350).
+  CLIP CONTEST POSTER (11 Dec, W asked for a better one than the white Verse/THE FINALS/LG poster): Design canvas https://claude.ai/artifact/GLhKrk9Hs5xcsHeNxJt85z (source /home/claude/clipcontest/build.py args: verse logo, bg, finals mark, lg mark; render.py). Wide 1600x900 (+1920x1080 jpg for the event hero) and portrait 1080x1350. Dark Verse style, blurred Finals clip frame, THE FINALS x Luminon (LG cut white from W's poster), $800 pool, monthly 1st $100 / 2nd $50, Finals 1st $250 / 2nd $100, 3 steps, 1 Oct to 31 Dec 2026. Not uploaded to the event yet.
+  06:48: new wide poster is now the Clip Contest banner (data, live; seen on the live site). Portrait stored but not shown anywhere (community events have no square/poster spot). W publishing the Community tab layout; session wrapped 11 Dec.
+  06:50 (preview, NEEDS PUBLISH): Community hero picture box was taller than 16:9 (stretched to the info column), so the 16:9 poster got blur bars; builder asked for a fixed 16:9 box like Brackets Next tournament (blur only for far-off shapes, phone = full width 16:9 on top). Preview showed it filling edge to edge; builder's final reply + phone check NOT read (Chrome disconnected).
+  07:11: W checked the 16:9 Community hero on mobile (good) and PUBLISHED the Community tab (stats box, hero, 16:9 fix). Session wrapped 11 Dec.
+- BB CHALLENGER EVENT 5 RESULTS (13 Dec, W: Overstat is official, not BB's sheet which had Vision on 0): entered from overstat.gg/api/stats/23564/overall (Overstat source = statscode+livedata, i.e. LiveAPI). Points table ALGS style 12,9,7,5,4,3,3,2,2,2, 11-15th 1, 16+ 0, 1/kill no cap. Final: 1 2Girls1Gibby 87, 2 Vision 79 (38 kills G3), 3 Hardstuck 76, 4 Prime Timers 51, 5 Vetherians 47, 6 The Unknown 44, 7 So9 35, 8 Dudes in Paris 28, 9 Elevation 27, 10 NAK 27, 11 HashBrown&Grits 25, 12 DemonDNA 24, 13 Synthetic Gaming 23, 14 CLXTCHZA 22, 15 Skittle Squad 11, 16 Team Studs 8, 17 Team Silent 8, 18 Weapin 7. Event finished, live (data), checked on the live site. Builder had added Dizi Gaming (renamed to NAK), Synthetic Gaming, Skittle Squad earlier. Brackets players extra 124 -> 178 NEEDS PUBLISH. Still: pay BB $100 after invoice. LiveAPI idea (W 12 Dec): desktop app Apex tournament mode (observer PC runs local websocket server, sends placements/kills to Brackets); not built, offered a plan.
+  16:52 (building): BR events had only overall totals. Asked builder: game switch (Overall, Game 1..N, bracket-switch style, wraps), per-game tables (placement, kills, placement pts, game pts), map + start time per game (Event 5: G1-2 Worlds Edge, G3-4 Storm Point, G5-6 E-District; Sydney 10:08, 10:49, 11:15, 12:31, 1:00, 1:25pm), host map field per game, silver/bronze marks, full-width leaderboard on >=1024px. Queued (W): remove Event 5's Official leaderboard link to Overstat. Results NOT yet checked.
+  17:51: W has PAID BB Esports the $100 (already in prizes paid $750 = CLL005 150 + DDD 500 + BB 100; no change). Players 178 still NEEDS PUBLISH. Per-game leaderboard build + Overstat link removal result NOT checked yet (Chrome unreachable, W on phone).
+  21:45 (preview, NEEDS PUBLISH, checked by Claude at 1920): BR leaderboard = Overall + Game 1-6 switch, per-game tables with map + time ('Storm Point · Sun 13 Dec, 11:15 AM AEDT'), trophy/silver/bronze, host Map box per game; Event 5 maps + times saved. Tidy-ups: DQ moved to a ... row menu (hosts/admins, confirm), whole event page now a centred ~1100px column (banner bigger too), viewer-time format. Overstat link cleared (live). Not checked on a phone by Claude. Banner art still shows a 'Register on Verse Platform' button (it's in the picture) on the finished event.
+  21:53: W PUBLISHED the BR leaderboard + layout. APEX LIVEAPI PLAN discussed (not built): desktop app 'Apex tournament mode' on the observer's PC (local ws server like gsi.py, app writes live_api config.json so no launch options), per-tournament host key from Verse host tools (no secrets in repo), app tallies placement (squad eliminated order) + kills per team, host confirms each game, posts to a Base44 ingest function; team names pushed into the lobby via CustomMatch requests so they match Verse teams; public leaderboard updates after each game (not mid-game). Waiting on W: events.proto from his Apex install (LiveAPI folder), decisions (who observes, live vs after-game), a real lobby to test (BB?). Desktop releases still on HOLD (Defender).
+  22:00 W: after-each-game updates; only Verse accounts the host/admin picks may send results (per-tournament 'Results observers'); BB can host a test lobby; W has no Apex installed. Event list found WITHOUT the install: npm package apex-legends-liveapi (generated from events.proto, package rtech.liveapi; unpacked in /tmp/apexpkg). Key messages: Player{name,teamId,teamName,nucleusHash,hardwareName,squadIndex,character}, MatchSetup{map,playlistName,serverId}, PlayerKilled{attacker,victim,awardedTo,weapon}, SquadEliminated{players}, MatchStateEnd{state,winners}, GameStateChanged{state}, CustomMatchSetTeamName{teamId,teamName}, CustomMatchGetLobbyPlayers, Init{gameVersion,name}. Plan: use cl_liveapi_use_protobuf 0 (JSON) so the app needs no protobuf. Package has no licence: use field names only, copy no code.
+- APEX TOURNAMENT MODE stage 1 RELEASED in 1.5.4 (13 Dec ~22:20, W asked to build + push despite the Defender hold):
+  recorder + local tally only, tested here with a fake Apex client (handshake, masked frames, kills, eliminations,
+  winners). Not tested with real Apex yet: needs BB's private lobby with an observer on 1.5.4. Answered W on the npm
+  package: no licence = not ours to copy, and it's JS/protobuf code we don't need in JSON mode (field names only).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

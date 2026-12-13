@@ -39,6 +39,7 @@ from highlights import DEFAULT_EVENTS, GAME_EVENTS, LeagueHighlights, events_con
 from lol_live import LeagueCompanion
 from triggers import COMBOS, ControllerTrigger, VoiceTrigger
 from gsi import CS2Highlights, DotaHighlights, GSIServer, install_cfgs
+from apex_live import ApexTournament
 from finals import FinalsHighlights, is_finals
 from wow import WowHighlights, is_wow, sync_addon
 from squad import Squad, make_code
@@ -63,7 +64,8 @@ LIVE_KEYS = {"hotkey", "buffer_seconds", "record_mode", "detect_fullscreen_apps"
              "lol_benchmarks", "lol_opgg", "item_ideas_hotkey",
              "lol_box_hotkey", "lol_box_visible", "overlay_move_hotkey",
              "finals_combo", "finals_box", "finals_summary",
-             "finals_box_hotkey", "finals_box_visible", "finals_move_hotkey", "wow_auto_combatlog", "wow_move_hotkey"}
+             "finals_box_hotkey", "finals_box_visible", "finals_move_hotkey", "wow_auto_combatlog", "wow_move_hotkey",
+             "apex_tournament_mode"}
 
 # A small "Clips" tab added to the left edge of Verse pages inside the app, so the clip library
 # is always one click away. Verse can render its own button instead: if the page has an element
@@ -267,6 +269,7 @@ class App:
                                     on_match=self.on_match, on_death=self.on_death),
         }
         self.gsi_setup = {}
+        self.apex = ApexTournament(DATA_DIR)
         # The Finals: no game data feed, so highlights come from reading its on-screen pop-ups
         self.finals = FinalsHighlights(lambda: self.cfg, self.is_playing, self.save_highlight,
                                        on_match=self.on_match, on_death=self.on_death,
@@ -1174,6 +1177,8 @@ class App:
                 self.gsi_setup = install_cfgs(port, token)
         except Exception:
             log.exception("CS2 / Dota 2 highlights setup failed")
+        if self.cfg.get("apex_tournament_mode"):
+            self.apex.start()
         self.squad.start()
         self.pad.start()
         if self.cfg.get("voice_command"):
@@ -1574,6 +1579,13 @@ class Api:
             return {"message": 'Say "clip that" to save a clip' if value else "Voice command off"}
         if key == "squad_code":
             return {"message": f"You're in squad {value}" if value else "Squad POV is off"}
+        if key == "apex_tournament_mode":
+            if value:
+                ok = a.apex.start()
+                return {"message": "Apex tournament mode on. Add the launch options to Apex, then join the lobby as observer"
+                        if ok else (a.apex.error or "Tournament mode couldn't start")}
+            a.apex.stop()
+            return {"message": "Apex tournament mode off"}
         if key == "wow_auto_combatlog":
             threading.Thread(target=sync_addon, args=(bool(value),), daemon=True).start()
             return {"message": "WoW combat log turns on by itself from your next login" if value
@@ -1611,6 +1623,20 @@ class Api:
         sq = self._app.squad
         return {"code": sq.code, "name": sq.name(), "error": sq.error,
                 "connected": bool(sq.last_ok and time.time() - sq.last_ok < 30)}
+
+    def apex_status(self):
+        if not self._from_library():
+            return None
+        return self._app.apex.status()
+
+    def apex_open_folder(self):
+        if not self._from_library():
+            return None
+        folder = self._app.apex.dir
+        os.makedirs(folder, exist_ok=True)
+        if IS_WINDOWS:
+            os.startfile(folder)
+        return {"ok": True}
 
     # ---- clip tools
     def clip_tracks(self, clip_id):
