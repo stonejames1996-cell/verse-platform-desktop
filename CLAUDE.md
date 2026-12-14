@@ -822,6 +822,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   recorder + local tally only, tested here with a fake Apex client (handshake, masked frames, kills, eliminations,
   winners). Not tested with real Apex yet: needs BB's private lobby with an observer on 1.5.4. Answered W on the npm
   package: no licence = not ours to copy, and it's JS/protobuf code we don't need in JSON mode (field names only).
+- VERSE 2026 RECAP VIDEO (15 Dec, W): platform-only social video (personal per-user recap = later idea), HYPE, fast cuts,
+  post end of December, vertical 9:16 first then 16:9, 30-45s. Order: hook clip montage, counting-up numbers (clips, views,
+  likes, sign-ups, badges, ~1,000 game icons), Creator of the Month winners (OmnicientWolf double crown), top clips with
+  creator names, Brackets events (CLL005, DDD, BB Event 5, Clip Contest; players, prizes $750 + $300 giveaways), features
+  built, thank you + verseplatform.gg. NO Halo 4v4 tease. TONIGHT with W's Chrome on: builder pulls full-year totals + top
+  10-15 clips by views/likes, get clip files (or W sends them). W sends a royalty-free song (ask for its licence page).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
