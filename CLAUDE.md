@@ -828,6 +828,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   creator names, Brackets events (CLL005, DDD, BB Event 5, Clip Contest; players, prizes $750 + $300 giveaways), features
   built, thank you + verseplatform.gg. NO Halo 4v4 tease. TONIGHT with W's Chrome on: builder pulls full-year totals + top
   10-15 clips by views/likes, get clip files (or W sends them). W sends a royalty-free song (ask for its licence page).
+  W 15 Dec: ADD a game news beat (2026's big gaming moments, tied to Verse where possible, e.g. WoW: Forever launch +
+  our guides; text + our icon map only, no trailers/key art; W to pick the list, Claude to check facts by search) and a
+  LOOK AHEAD: Verse Store coming 2027 (placeholder collections, no real team names/logos without a deal) + pro team CTA
+  "Bring your team's collection to Verse, fans support you" (message us). Video may run ~50-60s; keep the 45s cut option.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
