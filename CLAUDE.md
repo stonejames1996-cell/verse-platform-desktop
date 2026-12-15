@@ -892,6 +892,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   DRAFT 8 SENT 15 Dec 23:20: W attached full-size GTA VI (1280x972), Forza Horizon 6 (646x542) and WoW: Forever (882x718)
   logos; all three news cards now use them (recap/assets/av). FH6's black mark + FORZA text recoloured white for the dark
   card, HORIZON 6 colours kept. Next: 16:9 cut when W asks.
+  23:06: W happy with draft 8, session wrapped 15 Dec. Open: 16:9 cut when W asks; Defender hold on desktop releases.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
