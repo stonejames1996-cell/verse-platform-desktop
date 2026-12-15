@@ -846,6 +846,19 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Hover Pad 8bdc7868-ecda-4c14-907e-e535616994e1; REGXN Blessed Mesh 1ce8c8c9-6790-4423-98d9-89f06c6853e9; Bob 150k no scopes
   4e6565fe-4725-4b35-8916-2423e8df690b; Dingo Not in my house 4ecfad1f-66b3-42da-a2ae-f62139201dfc, Drop in destruction
   53eca5db-9155-481b-be2d-27e561831a8c; Clarkie96 Sylas Golden Goose 99266264-e9ac-43e8-bd42-6202b542a494. Then: 16:9 cut.
+  DRAFT 2 SENT 15 Dec 21:10 (W's notes): new song (W's "Energetic Upbeat Indie Rock", 60s, 145 bpm, 144 beats; source of
+  licence not given yet), opens straight on 2026 RECAP, top-left pill made with watermark._card (label CLIPPED ON VERSE, name
+  Verse Recap 2026; assets/pill.png) through the whole video, 3D glass game tiles, creator profile pictures on clip pills,
+  news as cards with game logos (GTA VI, Forza Horizon 6, WoW: Forever from the icon map), shipped list = Windows app, Auto
+  highlights, Verse Brackets, Game guides, Store = Coming 2027 + pro teams pitch only (no tiles, no Message us), no clip
+  reused (other scenes have no clip backgrounds). Slots waiting for clips: 4 opening (0.8s each) + 7 clips of the year
+  (Wolf 3.3s, REGXN, Bob, McJiggs, Dingo, Clarkie96 LoL, Clarkie96 Finals 1.65s each; W replacing the last two).
+  PRIZES: video shows $4,050 = 750 Brackets + 2,500 extra Verse sponsored (W) + 800 Clip Contest. W said 3,750 thinking the
+  300 already paid was inside the 750; it isn't (750 = CLL005 150 + DDD 500 + BB 100). ASKED W to confirm. Website Brackets
+  stats box change (label "prizes paid (USD) for Verse sponsored events and tournaments on Verse Brackets", number +2,500)
+  NOT sent to the builder yet, waiting on the number. page.html const PRIZES.
+  HOW PICTURES GOT HERE: workspace can't reach Base44/Bunny; small pictures were fetched in W's Chrome (Base44 tab), shrunk
+  to webp and read out as text in 1,000 character slices (assets/av). Not workable for video: W must attach clip files in chat.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
