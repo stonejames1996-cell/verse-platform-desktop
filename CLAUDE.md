@@ -880,6 +880,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   (prepfit, black bars cropped 720:972:0:154), s5 25.6, s6 19.0 (xshift -170), s7 3.1 (wide). Opening = Download page
   League clip (clark_lol_dk 8.2s, cover crop, dim .6) behind title + logo. Song 2: W says royalty free, fine. Checked on
   stills only, not watched with music. Next: W's notes on moments, then the 16:9 cut. Brackets box $3,250 still NEEDS PUBLISH.
+  DRAFT 6 SENT 15 Dec 22:45 (W loved draft 5, asked for game logos on the clip slots): game logo before the game name
+  on each creator pill (recap/assets/gi: finals + lol from games_hd; halo, cod, smash fetched from the site's icon map via
+  Chrome in base64 slices, trimmed + EDSR x4 as *_hd.png). verseplatform.gg tab now sits on Discover. Next: 16:9 cut.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
