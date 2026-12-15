@@ -870,6 +870,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   original file). STILL BLOCKED on getting video into the workspace: W keeps offering Bunny in Chrome, but nothing can carry
   video from his browser to here (artifact pages can't fetch other hosts either). Gave W direct links to save + attach.
   Still open: prizes number ($4,050 vs W's 3,750), song source, opening clips 1-4, then the 16:9 cut.
+  DRAFT 4 SENT 15 Dec 22:10: W confirmed $4,050 for the video; all white flashes removed (opening + clip cuts, W's ask).
+  W thinks Claude already has the clips: it does NOT, no clip files attached yet (only names). Asked again for the files.
+  WEBSITE (preview, NEEDS PUBLISH by W): Verse Brackets stats box prizes paid $750 -> $3,250 (W's extra $2,500) with a
+  second label line "Verse sponsored events and tournaments on Verse Brackets". Not $4,050 on the site because the Clip
+  Contest $800 sits in the Community giveaway box ($300 paid so far); offered W to change it if he wants one number.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
