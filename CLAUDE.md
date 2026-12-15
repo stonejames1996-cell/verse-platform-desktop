@@ -875,6 +875,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   WEBSITE (preview, NEEDS PUBLISH by W): Verse Brackets stats box prizes paid $750 -> $3,250 (W's extra $2,500) with a
   second label line "Verse sponsored events and tournaments on Verse Brackets". Not $4,050 on the site because the Clip
   Contest $800 sits in the Community giveaway box ($300 paid so far); offered W to change it if he wants one number.
+  DRAFT 5 SENT 15 Dec 22:25: W attached the 6 clips (recap/clips/s1_famas, s2_fightback, s3_noscope, s5_lmg, s6_ww,
+  s7_snipe). All 7 slots real now; cuts: s1 2.6s+3.5 (tall), s2 25.0 (prepfit.sh = whole width + blurred copy), s3 10.2
+  (prepfit, black bars cropped 720:972:0:154), s5 25.6, s6 19.0 (xshift -170), s7 3.1 (wide). Opening = Download page
+  League clip (clark_lol_dk 8.2s, cover crop, dim .6) behind title + logo. Song 2: W says royalty free, fine. Checked on
+  stills only, not watched with music. Next: W's notes on moments, then the 16:9 cut. Brackets box $3,250 still NEEDS PUBLISH.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
