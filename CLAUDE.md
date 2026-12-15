@@ -859,6 +859,17 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   NOT sent to the builder yet, waiting on the number. page.html const PRIZES.
   HOW PICTURES GOT HERE: workspace can't reach Base44/Bunny; small pictures were fetched in W's Chrome (Base44 tab), shrunk
   to webp and read out as text in 1,000 character slices (assets/av). Not workable for video: W must attach clip files in chat.
+  DRAFT 3 SENT 15 Dec 22:00: pill slides in then out after ~3s (like a recorded clip), V logo under 2026 RECAP, game tile
+  icons + news logos sharpened (EDSR x4 upscaler, recap/models; dota-2 16px and overwatch-2 31px icons dropped from the
+  tiles), PRO TEAMS blue. W's clip picks (Bunny ids from the builder): slot 1 OmnicientWolf "FAMAS Hipfire"
+  e9633bf5-617b-47d1-8130-8d96e4091ccb (8s, 1080x1920); slot 2 REGXN "Fight back maybe?" c0d5d4ba-ebe7-4928-9ec7-f4d78e599847
+  (32s, 2160x2880); slot 3 Bobtrigger_Luminon "Double noscope off the lift" 34b6d235-fd52-43a1-9d23-d4747eb3fdab (24s,
+  576x1024, 720p only); slot 4 McJiggs Sleepy Time (in); slot 5 Dingo "LMG Mayhem" d2fa1c73-5e54-4f73-9198-a6ba8e3dc3e4 (58s);
+  slot 6 Clarkie96 "Satisfying WW ults Ranked 5's" 926050cb-494c-4554-ad09-cc50809e46f8 (40s); slot 7 Clarkie96 "Call of Duty
+  Modern Warfare Sniping" 77793d5c-bcf0-4432-a8c1-f5bb42380cbe (6s, one of the old slow-motion trim uploads, ask W for the
+  original file). STILL BLOCKED on getting video into the workspace: W keeps offering Bunny in Chrome, but nothing can carry
+  video from his browser to here (artifact pages can't fetch other hosts either). Gave W direct links to save + attach.
+  Still open: prizes number ($4,050 vs W's 3,750), song source, opening clips 1-4, then the 16:9 cut.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
