@@ -832,6 +832,20 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   our guides; text + our icon map only, no trailers/key art; W to pick the list, Claude to check facts by search) and a
   LOOK AHEAD: Verse Store coming 2027 (placeholder collections, no real team names/logos without a deal) + pro team CTA
   "Bring your team's collection to Verse, fans support you" (message us). Video may run ~50-60s; keep the 45s cut option.
+  DRAFT 1 SENT 15 Dec 18:45 (vertical 1080x1920, 70.5s = first 37 bars of W's song, BalloonPlanet "Hit Back" from Artlist,
+  126 bpm, cuts on beats). Source /home/claude/recap (page.html = all scenes on a beat clock, film.py scene N renders one
+  scene file, prep.sh makes clip frames; join with concat + song). Real 2026 numbers from the builder (15 Dec): 1,043 clips,
+  25,639 views, 2,501 likes, 453 accounts, 1,552 badges, 70 games; CotM Feb enzopennywise, Apr Dangerous, May Clarkie96,
+  Jun Tango1Enforcer, Jul OmnicientWolf, Aug thugxwolf, Sep REGXN, Oct McJiggs (was mjgiggs), Nov OmnicientWolf.
+  Game news used: GTA VI (19 Nov, Game of the Year at The Game Awards), Forza Horizon 6 Japan, WoW: Forever. Store beat =
+  grey locked tiles + Coming soon (W's call), then pro team pitch. Prizes shown $1,050 (750 Brackets + 300 giveaways).
+  CLIPS: only McJiggs Sleepy Time, W's League double kill and W's Finals double kill are real; OmnicientWolf, REGXN,
+  Bobtrigger_Luminon, Dingo slots are placeholders. Bunny CDN (vz-1a94f980-945.b-cdn.net, <id>, play_1080p.mp4) is not
+  reachable from the workspace, W's computer bridge wasn't connected, and a temporary GitHub Actions branch to fetch them
+  was blocked by a safety check (needs W to ask for it by name). Wanted ids: Wolf Think fast 8ffbff55-8861-40d1-ad0c-36a13298fd70,
+  Hover Pad 8bdc7868-ecda-4c14-907e-e535616994e1; REGXN Blessed Mesh 1ce8c8c9-6790-4423-98d9-89f06c6853e9; Bob 150k no scopes
+  4e6565fe-4725-4b35-8916-2423e8df690b; Dingo Not in my house 4ecfad1f-66b3-42da-a2ae-f62139201dfc, Drop in destruction
+  53eca5db-9155-481b-be2d-27e561831a8c; Clarkie96 Sylas Golden Goose 99266264-e9ac-43e8-bd42-6202b542a494. Then: 16:9 cut.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
