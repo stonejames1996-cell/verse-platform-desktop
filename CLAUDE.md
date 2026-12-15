@@ -885,6 +885,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Chrome in base64 slices, trimmed + EDSR x4 as *_hd.png). verseplatform.gg tab now sits on Discover. Next: 16:9 cut.
   22:41: W happy with draft 6 and PUBLISHED Base44 (Brackets stats box $3,250 + label line now live). Session wrapped 15 Dec.
   Open: 16:9 cut of the recap when W asks; Defender hold on desktop releases.
+  DRAFT 7 SENT 15 Dec 23:10 (W: news logos blurry, screenshot of WoW: Forever): WoW logo re-fetched at 332x270 from the
+  site's 882x718 original (22 hash-checked base64 slices via Chrome, recap/assets/wow) + EDSR, now sharp. GTA VI and Forza
+  Horizon 6 icons on the site are only 128px, so those were just sharpened a little; a bigger logo file from W would fix them.
+  Icon map file names resolve under base44.app/api/apps/<app id>/files/mp/public/<app id>/<name>.png.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
