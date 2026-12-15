@@ -883,6 +883,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   DRAFT 6 SENT 15 Dec 22:45 (W loved draft 5, asked for game logos on the clip slots): game logo before the game name
   on each creator pill (recap/assets/gi: finals + lol from games_hd; halo, cod, smash fetched from the site's icon map via
   Chrome in base64 slices, trimmed + EDSR x4 as *_hd.png). verseplatform.gg tab now sits on Discover. Next: 16:9 cut.
+  22:41: W happy with draft 6 and PUBLISHED Base44 (Brackets stats box $3,250 + label line now live). Session wrapped 15 Dec.
+  Open: 16:9 cut of the recap when W asks; Defender hold on desktop releases.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
