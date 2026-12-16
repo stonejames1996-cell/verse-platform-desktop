@@ -902,8 +902,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Anotherish, Bert, DareDemon, Wolvechen, ron, Hartinator, Kimimaru, Taylar, Jodie64, u9verse, wanagnos, Wesker, Dr. Fent0nyl,
   draig). Stats: prizes paid $3,518, players 196 (extra +18), tournaments held 4 via new 'count as held' switch (on for c-mash
   only). Event data live; layout + stats + second game NEED PUBLISH. Check-in refused server side. Seen in preview 16 Dec.
-  QUEUED (W 16 Dec 18:13, Chrome offline so NOT sent yet): Community tab giveaway stats box prizes paid $300 -> $800 (full Clip
-  Contest pool) with a second label line "Verse sponsored community events". Also W to upload c-mash banner/square + publish.
+  DONE 16 Dec 22:05: Community giveaway stats box prizes paid $800 (LIVE, saved setting) + label line "Verse sponsored community
+  events" (NEEDS PUBLISH). W to upload c-mash banner/square + publish. W 22:02: F1 hotkey didn't save a clip; asked for the log.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
