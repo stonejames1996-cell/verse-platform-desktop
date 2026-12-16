@@ -904,6 +904,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   only). Event data live; layout + stats + second game NEED PUBLISH. Check-in refused server side. Seen in preview 16 Dec.
   DONE 16 Dec 22:05: Community giveaway stats box prizes paid $800 (LIVE, saved setting) + label line "Verse sponsored community
   events" (NEEDS PUBLISH). W to upload c-mash banner/square + publish. W 22:02: F1 hotkey didn't save a clip; asked for the log.
+  16 Dec 22:10: c-mash banner set (came through 1024x576, W fine with it). Register on start.gg button + link removed from c-mash (W, live data, no publish needed). Square still empty.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
