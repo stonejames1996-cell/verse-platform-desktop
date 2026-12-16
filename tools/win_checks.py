@@ -40,6 +40,18 @@ if os.path.exists(ff) and hmon:
         r = subprocess.run([ff, "-hide_banner", "-f", "lavfi", "-i", src, "-frames:v", "2",
                             "-vf", "hwdownload,format=bgra", "-f", "null", "-"], capture_output=True, text=True)
         print(f"ffmpeg {src}: exit {r.returncode} {r.stderr.strip()[-160:]}")
+    print("ffmpeg:", subprocess.run([ff, "-version"], capture_output=True, text=True).stdout.splitlines()[0])
+    tq = rc.input_queue_args(ff)
+    print("input queue option:", tq or "not taken by this FFmpeg")
+    # same option layout as a real recording (video input + sound pipe), so a new FFmpeg that rejects
+    # an option is caught here instead of on players' PCs
+    r = subprocess.run([ff, "-hide_banner", "-loglevel", "warning"] + tq + ["-f", "lavfi", "-i", "color=black:s=320x180:r=30"]
+                       + tq + ["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0",
+                               "-t", "1", "-f", "null", "-"], input=b"\0" * 192000, capture_output=True)
+    err = r.stderr.decode(errors="replace")
+    print(f"recording command layout: exit {r.returncode} {err.strip()[-200:]}")
+    if r.returncode != 0 and ("Error parsing options" in err or "cannot be applied" in err):
+        problems.append("FFmpeg refuses the recording command's options")
     r = subprocess.run([ff, "-hide_banner", "-h", "filter=gfxcapture"], capture_output=True, text=True)
     print("gfxcapture knows hmonitor:", "hmonitor" in r.stdout)
     if "hmonitor" not in r.stdout:

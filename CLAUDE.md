@@ -910,6 +910,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   0 MB. So F1 had no footage. Only change vs working games: default sound was Speakers (Razer Leviathan V2 X) (Realtek in every
   game that recorded; same 4K DISPLAY1). Suspect the Razer loopback feed. Asked W for %TEMP%\VersePlatform\buffer_*\ffmpeg.log
   and to try a game on Realtek. HELD (NEXT_RELEASE): "FFmpeg said: ..." log line + "Save key pressed but there's no footage" line.
+  ROOT CAUSE (22:20, W's ffmpeg.log): NOT the Razer. 1.5.4 is the first build with a newer FFmpeg (build.ps1 pulls gyan's latest
+  release-essentials), which rejects -thread_queue_size on inputs ("Option thread_queue_size ... cannot be applied to input url
+  ... Error parsing options", exit -22). So 1.5.4 records NOTHING for anyone. FIXED in main (held, awaiting W's OK to ship alone):
+  rewind_core.input_queue_args probes once and leaves the option out if refused; win_checks runs the real input layout.
+  Consider pinning the FFmpeg version in build.ps1 so a new release can't break recording silently.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

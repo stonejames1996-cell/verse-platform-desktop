@@ -3,6 +3,7 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
+* FIX: recording works again. The FFmpeg bundled in 1.5.4 refuses an option we gave it, so nothing recorded on 1.5.4. The app now checks first and leaves the option out when FFmpeg won't take it. The Windows build checks now try the real command layout too.
 * Log: when recording keeps stopping, the log now says what FFmpeg complained about ("FFmpeg said: ..."), and a save key press with no footage is logged.
 
 

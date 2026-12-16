@@ -191,6 +191,17 @@ def run_quiet(cmd, timeout=20):
         return -1, str(e)
 
 
+def input_queue_args(ff):
+    """Bigger input queues stop dropped frames on busy PCs, but newer FFmpeg builds refuse the option on
+    inputs and then nothing records at all, so only use it when this FFmpeg takes it."""
+    code, err = run_quiet([ff, "-hide_banner", "-thread_queue_size", "1024", "-f", "lavfi",
+                           "-i", "color=black:s=64x36:r=5", "-frames:v", "1", "-f", "null", "-"])
+    if code == 0:
+        return ["-thread_queue_size", "1024"]
+    log.info("This FFmpeg doesn't take thread_queue_size on inputs, recording without it")
+    return []
+
+
 def pick_encoder(ff, wanted):
     if wanted and wanted != "auto":
         return wanted
@@ -460,6 +471,7 @@ class Recorder:
         self.tap = None       # callback(grey bytes, width, height, time) for tap frames, see TAP_W
         self.tap_for = lambda label: False   # which games want the tap
         self.encoder = pick_encoder(ff, cfg["encoder"])
+        self.tq = input_queue_args(ff)
         self.capture = pick_capture(ff, cfg["capture"], cfg["monitor"])
         self.first_capture = self.capture   # what each new game starts on again
         self.audio_info = open_loopback() if (cfg["record_desktop_audio"] and IS_WINDOWS) else None
@@ -524,18 +536,18 @@ class Recorder:
         c = self.cfg
         cmd = [self.ff, "-hide_banner", "-loglevel", "warning", "-y"]
         vin, vpre = self.video_input_args()
-        cmd += ["-thread_queue_size", "1024"] + vin
+        cmd += self.tq + vin
         n_inputs = 1
         audio_labels = []
         if self.audio_info:
             rate, ch, _ = self.audio_info
             if c.get("audio_offset_ms"):
                 cmd += ["-itsoffset", str(c["audio_offset_ms"] / 1000)]
-            cmd += ["-thread_queue_size", "1024", "-f", "s16le", "-ar", str(rate), "-ac", str(ch), "-i", "pipe:0"]
+            cmd += self.tq + ["-f", "s16le", "-ar", str(rate), "-ac", str(ch), "-i", "pipe:0"]
             audio_labels.append(f"[{n_inputs}:a]")
             n_inputs += 1
         if c["mic_device"] and IS_WINDOWS:
-            cmd += ["-thread_queue_size", "1024", "-f", "dshow", "-i", f"audio={c['mic_device']}"]
+            cmd += self.tq + ["-f", "dshow", "-i", f"audio={c['mic_device']}"]
             audio_labels.append(f"[{n_inputs}:a]")
             n_inputs += 1
 
