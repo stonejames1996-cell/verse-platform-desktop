@@ -738,6 +738,19 @@ class Recorder:
                 self.proc.kill()
         self.proc = None
 
+    def _ffmpeg_error(self):
+        """Last few error lines FFmpeg wrote, so a capture that keeps stopping says why in the main log."""
+        try:
+            with open(os.path.join(self.seg_dir, "ffmpeg.log"), "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - 4000))
+                lines = f.read().decode(errors="replace").splitlines()
+        except OSError:
+            return ""
+        bad = [x.strip() for x in lines if x.strip() and any(w in x.lower() for w in
+               ("error", "invalid", "failed", "cannot", "could not", "not supported", "no such"))]
+        return " | ".join(bad[-3:])[:600]
+
     def _watchdog(self):
         """Runs ffmpeg while capturing is on. Fullscreen switches and resolution changes can
         kill the Desktop Duplication session, so capture restarts by itself when that happens."""
@@ -776,6 +789,10 @@ class Recorder:
                 continue
             failures = failures + 1 if time.time() - started < 10 else 0
             log.warning("Capture stopped (exit code %s), restarting...", code)
+            why = self._ffmpeg_error()
+            if why and why != getattr(self, "_last_ff_error", None):
+                self._last_ff_error = why
+                log.warning("FFmpeg said: %s", why)
             if failures >= 2 and self.zero_copy_ok():
                 log.warning("GPU-only recording didn't work on this PC, using the standard path")
                 self.zero_copy = False
@@ -895,6 +912,8 @@ class Recorder:
             if not pick:
                 if quiet:
                     return None
+                log.info("Save key pressed but there's no footage yet (%s)",
+                         "recording isn't producing video" if self.capturing else "not recording")
                 self._notify(None, "Nothing recorded yet" if self.capturing else
                              "Not recording right now. Start a game, or switch to Always record")
                 return None

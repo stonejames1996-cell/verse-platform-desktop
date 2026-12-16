@@ -905,6 +905,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   DONE 16 Dec 22:05: Community giveaway stats box prizes paid $800 (LIVE, saved setting) + label line "Verse sponsored community
   events" (NEEDS PUBLISH). W to upload c-mash banner/square + publish. W 22:02: F1 hotkey didn't save a clip; asked for the log.
   16 Dec 22:10: c-mash banner set (came through 1024x576, W fine with it). Register on start.gg button + link removed from c-mash (W, live data, no publish needed). Square still empty.
+  F1 REPORT (16 Dec 22:17, W's log): League game 21:27-22:00 recorded NOTHING. Every capture start died with exit code
+  4294967274 (-22, invalid argument): GPU-only, then gfxcapture, ddagrab, gdigrab, then a retry every 30s all game; recorder
+  0 MB. So F1 had no footage. Only change vs working games: default sound was Speakers (Razer Leviathan V2 X) (Realtek in every
+  game that recorded; same 4K DISPLAY1). Suspect the Razer loopback feed. Asked W for %TEMP%\VersePlatform\buffer_*\ffmpeg.log
+  and to try a game on Realtek. HELD (NEXT_RELEASE): "FFmpeg said: ..." log line + "Save key pressed but there's no footage" line.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

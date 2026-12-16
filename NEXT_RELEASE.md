@@ -3,7 +3,7 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-(nothing held)
+* Log: when recording keeps stopping, the log now says what FFmpeg complained about ("FFmpeg said: ..."), and a save key press with no footage is logged.
 
 
 ## Still to confirm on a real PC
