@@ -893,6 +893,15 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   logos; all three news cards now use them (recap/assets/av). FH6's black mark + FORZA text recoloured white for the dark
   card, HORIZON 6 colours kept. Next: 16:9 cut when W asks.
   23:06: W happy with draft 8, session wrapped 15 Dec. Open: 16:9 cut when W asks; Defender hold on desktop releases.
+- C-MASH 2027 ON VERSE BRACKETS (16 Dec): W paid c-mash EUR 250 = USD 268. Graphic: Register on start.gg button removed from
+  all 4 boards (artifact 94b9CsyBnedN2JEE8HqjKS; local render needs blob -> cmash/assets swap, done inline 16 Dec); banner
+  1920x1080 + square 1080 jpg sent to W to upload via Edit. Builder (preview): new off-Verse upcoming tournament c-mash 2027,
+  Hosted by cmash profile, games Super Smash Bros. (N64) + Smash Remix (new optional Second game field shown on tiles, next card,
+  live strip, event page), c-base Berlin, Europe Berlin tz, 16-18 Apr 2027 start Fri 16:00, events + schedule, Register on
+  start.gg button (start.gg tournament c-mash-2027 details), 18 start.gg attendees display-only (Josh Brody, Shears, sextc, Cagt,
+  Anotherish, Bert, DareDemon, Wolvechen, ron, Hartinator, Kimimaru, Taylar, Jodie64, u9verse, wanagnos, Wesker, Dr. Fent0nyl,
+  draig). Stats: prizes paid $3,518, players 196 (extra +18), tournaments held 4 via new 'count as held' switch (on for c-mash
+  only). Event data live; layout + stats + second game NEED PUBLISH. Check-in refused server side. Seen in preview 16 Dec.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
