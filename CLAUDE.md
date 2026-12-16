@@ -915,6 +915,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   ... Error parsing options", exit -22). So 1.5.4 records NOTHING for anyone. FIXED in main (held, awaiting W's OK to ship alone):
   rewind_core.input_queue_args probes once and leaves the option out if refused; win_checks runs the real input layout.
   Consider pinning the FFmpeg version in build.ps1 so a new release can't break recording silently.
+  RELEASED 1.5.5 16 Dec 22:23 (W: "ok lets update"): recording fix + FFmpeg error log line. W to play a game and confirm F1 saves.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

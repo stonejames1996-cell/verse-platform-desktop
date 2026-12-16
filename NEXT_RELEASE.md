@@ -3,11 +3,11 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-* FIX: recording works again. The FFmpeg bundled in 1.5.4 refuses an option we gave it, so nothing recorded on 1.5.4. The app now checks first and leaves the option out when FFmpeg won't take it. The Windows build checks now try the real command layout too.
-* Log: when recording keeps stopping, the log now says what FFmpeg complained about ("FFmpeg said: ..."), and a save key press with no footage is logged.
+(nothing held)
 
 
 ## Still to confirm on a real PC
+* 1.5.5: a game records again (no "Capture stopped (exit code 4294967274)"), F1 saves, log may say "This FFmpeg doesn't take thread_queue_size on inputs".
 * 1.5.4 Apex tournament mode: in a private lobby as observer with the launch options, log "Apex connected to tournament mode", "game N starting on ...", "game N done ...", and the Settings tally matches the game. Check the recording in apex_tournament\\<date>.jsonl: is it JSON (and what shape) or b64 (protobuf, then the launch option was ignored).
 * 1.5.4: after Start with Windows, "Resource use" lines say page unloaded with window well under 150 MB; a League game stays on gfxcapture through the loading screen (no "Switching from" in the first 3 minutes).
 * 1.5.2: the NEXT update after it arrives from the website (log has no "asking GitHub" line before "Update ... downloaded").
