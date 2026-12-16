@@ -917,6 +917,15 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Consider pinning the FFmpeg version in build.ps1 so a new release can't break recording silently.
   RELEASED 1.5.5 16 Dec 22:23 (W: "ok lets update"): recording fix + FFmpeg error log line. W to play a game and confirm F1 saves.
   Why now (explained to W): build grabs gyan's latest FFmpeg; 1.5.4 got FFmpeg 9.1 (new major), stricter on input options. TOMORROW (W 22:29): pin FFmpeg version in build.ps1 (next normal release); c-mash square thumbnail; W to Publish c-mash layout/stats/Community line; W to confirm 1.5.5 records + F1 saves.
+- APPROVED HOSTS (17 Dec): GhostifyEsports (Halo Infinite) + BBESPORTS (Apex, W added her) on an admin-managed host list
+  (Verifications page: "Approve Verse Brackets Host" search + list; ids not emails). Server: only admins + approved hosts create;
+  hosts run/edit/report/finish/correct only events they host; no stats box, count as held, off-Verse, test events; can delete own
+  drafts only. Host field merged: ONE "Hosted by" search-and-pick box (profile pictures), locked to self for approved hosts; page
+  now shows usernames (LuminonGaming, cmash). Existing events linked to hosts (so BBESPORTS can edit Event 5, CODEBREAKERS/Luminon/
+  cmash could edit theirs if ever approved). Builder also BUILT real double elimination (was silently single elim!), change/undo
+  result with re-flow + confirm, Results tab for Verse-run events, live refresh every 5s; tested as Ghostify on 4 is_test events
+  (deleted). Server parts live; pages NEED PUBLISH. Pending approval card "Aligning existing event hosts" (copies usernames into the
+  old host name text, cosmetic) left for W.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
