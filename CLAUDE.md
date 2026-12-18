@@ -940,6 +940,14 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   (source /home/claude/ghostify/build.py args: verse logo, ghostify logo, eyes png, halo logo, valhalla bg; render.py). Blue Ghostify
   eyes glow (#42BEFF), Sat 16 Jan 2027 12pm EST, 2v2 up to 32 teams, double elim, $250 USD prize pool (W corrected from 150), Hosted by Ghostify Esports, Sponsored
   by Verse Platform, Register on Verse Platform. Banner 1920x1080 + square 1080 jpgs sent to W. Tournament not yet created.
+  19 Dec: Ghostify has already created United Spartans 2v2 #2 on Brackets himself. He wants to seed by combined ESR (W OK'd it;
+  Claude advised him to say in Rules: ESR source + when it's taken, players with no ESR, tie break). SEEDING BUILT 19 Dec (preview, NEEDS PUBLISH):
+  before, seeds = only checked-in teams, random at start unless host saved/shuffled. Now "Set seeds" in host tools (host + admins, bracket
+  events, before start): all signed-up teams, checked-in first once check-in opens; drag on desktop, arrows on phones; Reset to sign-up
+  order; Save; Shuffle removed. Seed note per team (40 chars, shown "Seed 1 · combined ESR 2950" on Players). Start = saved seeds (1 v lowest,
+  byes to top), no-shows dropped + gaps closed, late sign-ups after a save go to the bottom, never saved = still random. Server locks seeds
+  after start, refuses a save if the team list changed, hosts own events only (code checked, not live tested as Ghostify). Tested by the
+  builder on an is_test event (approved by W), test data deleted, no notices.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
