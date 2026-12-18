@@ -938,7 +938,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   RELEASED 1.5.6 18 Dec ~17:50 (W: "lets fix the sounds and release"): sound sync fix + FFmpeg pinned to 9.0.2. W on mobile after.
 - UNITED SPARTANS 2v2 #2 GRAPHIC (19 Dec, Ghostify Esports, Halo Infinite): Design canvas https://claude.ai/artifact/A6pApwjpq3yjrGT72X2hzB
   (source /home/claude/ghostify/build.py args: verse logo, ghostify logo, eyes png, halo logo, valhalla bg; render.py). Blue Ghostify
-  eyes glow (#42BEFF), Sat 16 Jan 2027 12pm EST, 2v2 up to 32 teams, double elim, $150 USD, Hosted by Ghostify Esports, Sponsored
+  eyes glow (#42BEFF), Sat 16 Jan 2027 12pm EST, 2v2 up to 32 teams, double elim, $250 USD prize pool (W corrected from 150), Hosted by Ghostify Esports, Sponsored
   by Verse Platform, Register on Verse Platform. Banner 1920x1080 + square 1080 jpgs sent to W. Tournament not yet created.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
