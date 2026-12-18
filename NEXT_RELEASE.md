@@ -3,11 +3,11 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-* FIX: sound no longer lands 1-2s after the action. FFmpeg takes a moment to open the screen capture before it reads sound; the sound that piled up meanwhile was kept, so every clip's sound was late by that long (W's log: "Sound was held up for 1.4-1.7s" at every capture start). The app now drops that backlog and restarts the sound clock when FFmpeg starts reading (log: "Sound lined up with the picture"). Tested with a fake 1.5s stall: lag 1,500ms before, ~30ms after.
-* Recording engine locked to FFmpeg 9.0.2 (the version every release up to 1.5.3 used), so a new FFmpeg can't change recording without us testing it first.
+(nothing held)
 
 
 ## Still to confirm on a real PC
+* 1.5.6: log says "Sound lined up with the picture" at capture start, and a clip's sound matches the action (League gold pop / kill sound).
 * 1.5.5: a game records again (no "Capture stopped (exit code 4294967274)"), F1 saves, log may say "This FFmpeg doesn't take thread_queue_size on inputs".
 * 1.5.4 Apex tournament mode: in a private lobby as observer with the launch options, log "Apex connected to tournament mode", "game N starting on ...", "game N done ...", and the Settings tally matches the game. Check the recording in apex_tournament\\<date>.jsonl: is it JSON (and what shape) or b64 (protobuf, then the launch option was ignored).
 * 1.5.4: after Start with Windows, "Resource use" lines say page unloaded with window well under 150 MB; a League game stays on gfxcapture through the loading screen (no "Switching from" in the first 3 minutes).

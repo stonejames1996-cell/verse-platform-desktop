@@ -935,6 +935,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   FFmpeg spends 1-2s opening gfxcapture before reading the pipe ("Sound was held up for 1.4/1.7s" at every capture start), so
   audio pts 0 = Popen while video pts 0 = first frame: sound late by the stall. Measured in W's clip: +330 gold at 9.3s, sound
   ~11.0s. FIXED (held): first stall within 15s drops the backlog and resets the sound clock (log "Sound lined up with the picture").
+  RELEASED 1.5.6 18 Dec ~17:50 (W: "lets fix the sounds and release"): sound sync fix + FFmpeg pinned to 9.0.2. W on mobile after.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
