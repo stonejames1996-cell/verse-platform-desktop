@@ -3,7 +3,7 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-(nothing held)
+* Recording engine locked to FFmpeg 9.0.2 (the version every release up to 1.5.3 used), so a new FFmpeg can't change recording without us testing it first. May also fix sound landing slightly after the action (seen 18 Dec on 1.5.5, which uses 9.1).
 
 
 ## Still to confirm on a real PC

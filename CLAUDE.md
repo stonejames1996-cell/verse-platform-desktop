@@ -926,6 +926,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   result with re-flow + confirm, Results tab for Verse-run events, live refresh every 5s; tested as Ghostify on 4 is_test events
   (deleted). Server parts live; pages NEED PUBLISH. Pending approval card "Aligning existing event hosts" (copies usernames into the
   old host name text, cosmetic) left for W.
+  18 Dec: W: in-game save pop-up no longer shows over the game but IS in clips (overlay code unchanged; suspect exclusive
+  fullscreen, asked W for League Window Mode). Trimmed posts already re-add the Clipped by card at the new start (library.export
+  wm when start>=0.05); edge case: trim starting inside first 3s overlaps old + new card (offered snap/fade, held). W: sound in
+  saved clips lands AFTER the action (1.5.5 / FFmpeg 9.1). Gyan release dates: 9.0.2 May 2026 (used up to 1.5.3), 9.1 16 Nov.
+  HELD: build.ps1 pinned to FFmpeg 9.0.2 from GitHub GyanD/codexffmpeg releases (also may fix the sync). Workaround: audio_offset_ms.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

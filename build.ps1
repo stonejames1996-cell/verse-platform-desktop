@@ -52,7 +52,9 @@ Step "Getting FFmpeg"
 New-Item -ItemType Directory -Force build_deps | Out-Null
 if (-not (Test-Path build_deps\ffmpeg.exe)) {
     $zip = "build_deps\ffmpeg.zip"
-    Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile $zip
+    # Pinned on purpose: a new FFmpeg (9.1, Dec 2026) broke recording for everyone. Only change this after testing.
+    $ffver = "9.0.2"
+    Invoke-WebRequest "https://github.com/GyanD/codexffmpeg/releases/download/$ffver/ffmpeg-$ffver-essentials_build.zip" -OutFile $zip
     Expand-Archive $zip -DestinationPath build_deps\ffmpeg_x -Force
     Copy-Item (Get-ChildItem build_deps\ffmpeg_x -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName build_deps\ffmpeg.exe
     Remove-Item $zip, build_deps\ffmpeg_x -Recurse -Force
