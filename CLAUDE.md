@@ -952,6 +952,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   them for everyone else, not live tested: check an event signed out after publish); NOBODY dropped at start on any Verse-run format
   (check-in = signal for the host only; "Missed check-in" notice gone; check-in wording now "so the host knows you're ready"); new
   Remove button per team in Set seeds (confirm, no notice); Set seeds lists seed order with a Checked in mark; default random unless saved.
+  08:10 W PUBLISHED seeding round 2. Live check (builder, temp is_test event, deleted): seed notes absent for signed-out visitors
+  (event details, list, history, share preview), shown for admins. Host view (Ghostify) not tested: ask him to open Set seeds once.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
