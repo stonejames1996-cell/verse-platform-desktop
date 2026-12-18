@@ -948,6 +948,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   byes to top), no-shows dropped + gaps closed, late sign-ups after a save go to the bottom, never saved = still random. Server locks seeds
   after start, refuses a save if the team list changed, hosts own events only (code checked, not live tested as Ghostify). Tested by the
   builder on an is_test event (approved by W), test data deleted, no notices.
+  SEEDING ROUND 2 (19 Dec 08:05, W, preview, NEEDS PUBLISH): Shuffle back (shuffles + saves); seed notes HOST/ADMIN ONLY (server strips
+  them for everyone else, not live tested: check an event signed out after publish); NOBODY dropped at start on any Verse-run format
+  (check-in = signal for the host only; "Missed check-in" notice gone; check-in wording now "so the host knows you're ready"); new
+  Remove button per team in Set seeds (confirm, no notice); Set seeds lists seed order with a Checked in mark; default random unless saved.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
