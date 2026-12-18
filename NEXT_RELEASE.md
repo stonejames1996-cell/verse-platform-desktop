@@ -3,7 +3,8 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-* Recording engine locked to FFmpeg 9.0.2 (the version every release up to 1.5.3 used), so a new FFmpeg can't change recording without us testing it first. May also fix sound landing slightly after the action (seen 18 Dec on 1.5.5, which uses 9.1).
+* FIX: sound no longer lands 1-2s after the action. FFmpeg takes a moment to open the screen capture before it reads sound; the sound that piled up meanwhile was kept, so every clip's sound was late by that long (W's log: "Sound was held up for 1.4-1.7s" at every capture start). The app now drops that backlog and restarts the sound clock when FFmpeg starts reading (log: "Sound lined up with the picture"). Tested with a fake 1.5s stall: lag 1,500ms before, ~30ms after.
+* Recording engine locked to FFmpeg 9.0.2 (the version every release up to 1.5.3 used), so a new FFmpeg can't change recording without us testing it first.
 
 
 ## Still to confirm on a real PC

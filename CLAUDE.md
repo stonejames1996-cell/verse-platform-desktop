@@ -931,6 +931,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   wm when start>=0.05); edge case: trim starting inside first 3s overlaps old + new card (offered snap/fade, held). W: sound in
   saved clips lands AFTER the action (1.5.5 / FFmpeg 9.1). Gyan release dates: 9.0.2 May 2026 (used up to 1.5.3), 9.1 16 Nov.
   HELD: build.ps1 pinned to FFmpeg 9.0.2 from GitHub GyanD/codexffmpeg releases (also may fix the sync). Workaround: audio_offset_ms.
+  SOUND LATE ROOT CAUSE (18 Dec, W's clip + log): not FFmpeg 9.1, not frame drops. AudioFeeder writes sound from Popen, but
+  FFmpeg spends 1-2s opening gfxcapture before reading the pipe ("Sound was held up for 1.4/1.7s" at every capture start), so
+  audio pts 0 = Popen while video pts 0 = first frame: sound late by the stall. Measured in W's clip: +330 gold at 9.3s, sound
+  ~11.0s. FIXED (held): first stall within 15s drops the backlog and resets the sound clock (log "Sound lined up with the picture").
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

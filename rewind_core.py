@@ -293,7 +293,8 @@ class AudioFeeder:
         buf = bytearray()
         written = 0
         last_warn = -999.0
-        start = time.perf_counter()
+        start = begun = time.perf_counter()
+        started = False   # becomes True once FFmpeg is taking the sound
         while not self.stop_event.is_set():
             time.sleep(0.01)
             while True:
@@ -322,10 +323,26 @@ class AudioFeeder:
             except (BrokenPipeError, OSError, ValueError):
                 return
             stalled = time.perf_counter() - t0
+            written += need
+            if not started and stalled > 0.25 and time.perf_counter() - begun < 15:
+                # FFmpeg takes a moment to open the screen capture before it reads any sound. The sound
+                # that piled up meanwhile is from before the picture starts, so keeping it made every
+                # clip's sound late by that long (1-2s). Throw it away and restart the sound clock now.
+                started = True
+                while True:
+                    try:
+                        self.q.get_nowait()
+                    except queue.Empty:
+                        break
+                buf.clear()
+                start = time.perf_counter() - self.CUSHION - written / self.rate
+                log.info("Sound lined up with the picture (recorder took %.1fs to start)", stalled)
+                continue
+            if stalled < 0.05 and time.perf_counter() - begun > 3:
+                started = True   # FFmpeg has been reading a while: a later hold up is a real stall, keep that sound
             if stalled > 1.0 and time.perf_counter() - last_warn > 30:
                 last_warn = time.perf_counter()
                 log.warning("Sound was held up for %.1fs (the recorder wasn't taking it)", stalled)
-            written += need
 
 
 class Loopback:
