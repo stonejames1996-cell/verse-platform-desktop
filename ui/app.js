@@ -1270,7 +1270,7 @@ async function refreshApex() {
   const res = st.results || {};
   const link = res.link || {};
   $("#apex-link").textContent = res.has_key
-    ? (res.link ? `Linked to ${link.tournament || link.tournament_name || "your tournament"}${link.observer ? ` as ${link.observer}` : ""}. Finished games are sent for the host to confirm`
+    ? (res.link ? `Linked to ${link.tournament || link.tournament_name || "your tournament"}${link.observer ? ` as ${link.observer}` : ""}${link.games_total ? ` (${link.games_so_far || 0} of ${link.games_total} games in)` : ""}. Finished games are sent for the host to confirm`
       : res.error ? `That key didn't work: ${res.error}` : "Checking your key with Verse")
     : "Paste the results key from the tournament page on Verse. Only the event's results observers get one";
   $("#apex-key-clear").hidden = !res.has_key;
