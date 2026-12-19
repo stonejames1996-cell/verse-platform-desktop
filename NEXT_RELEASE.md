@@ -3,10 +3,7 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-* Apex tournament mode can now send results to Verse Brackets. Paste the results key from the tournament page on Verse
-  (only the event's results observers get one) into Settings > Apex Legends, and each finished game is sent for the host
-  to check and confirm. If Verse can't be reached it keeps trying every minute, and each game shows whether it was sent.
-* Each player's kills are now counted too, not just the team's (ready for leagues that score players).
+(nothing held)
 
 
 ## Still to confirm on a real PC
