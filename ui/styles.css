@@ -673,3 +673,9 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .apex-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; font-size: 13px; padding: 3px 0; }
 .apex-place { color: rgba(240,240,240,.55); }
 .apex-kills { color: rgba(240,240,240,.7); }
+.apex-key { display: flex; gap: 8px; margin-top: 8px; max-width: 560px; }
+.apex-key input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06); color: inherit; font: inherit; }
+.apex-sent { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px;
+  padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06); font-size: 12px; color: rgba(240,240,240,.6); }
+.apex-sent.ok { color: #0DA2E7; }

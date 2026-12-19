@@ -269,7 +269,8 @@ class App:
                                     on_match=self.on_match, on_death=self.on_death),
         }
         self.gsi_setup = {}
-        self.apex = ApexTournament(DATA_DIR)
+        self.apex = ApexTournament(DATA_DIR, version=APP_VERSION)
+        self.apex.set_key(self.cfg.get("apex_results_key") or "")
         # The Finals: no game data feed, so highlights come from reading its on-screen pop-ups
         self.finals = FinalsHighlights(lambda: self.cfg, self.is_playing, self.save_highlight,
                                        on_match=self.on_match, on_death=self.on_death,
@@ -1512,7 +1513,7 @@ class Api:
             seen.add(w.exe)
             running.append({"exe": w.exe, "name": w.title.strip()[:40] or os.path.splitext(w.exe)[0]})
         return {
-            "config": a.cfg,
+            "config": {k: v for k, v in a.cfg.items() if k != "apex_results_key"},   # the key stays in Python
             "mics": a.mics,
             "autostart": get_autostart(),
             "known_games": sorted(set(KNOWN_GAMES.values())),
@@ -1628,6 +1629,34 @@ class Api:
         if not self._from_library():
             return None
         return self._app.apex.status()
+
+    def apex_set_key(self, key):
+        """Settings: the observer pasted (or cleared) the results key from the Verse tournament page."""
+        if not self._from_library():
+            return None
+        a = self._app
+        key = (key or "").strip()
+        if key and (len(key) < 16 or len(key) > 300 or any(c.isspace() for c in key)):
+            return {"ok": False, "message": "That doesn't look like a results key. Copy it again from the tournament page"}
+        a.cfg["apex_results_key"] = key
+        save_config(a.cfg)
+        a.apex.key, a.apex.link, a.apex.link_error = key, None, ""
+        if not key:
+            return {"ok": True, "message": "Results key removed. Games stay on this PC"}
+        r = a.apex.check() or {}
+        a.apex.ensure_retry()
+        if r.get("ok"):
+            name = r.get("tournament") or r.get("tournament_name") or "the tournament"
+            return {"ok": True, "message": f"Linked to {name}. Finished games will be sent to Verse for the host to confirm"}
+        return {"ok": False, "message": a.apex.link_error or "That key didn't work"}
+
+    def apex_send(self, game):
+        if not self._from_library():
+            return None
+        try:
+            return self._app.apex.send_game(int(game))
+        except (TypeError, ValueError):
+            return {"ok": False, "message": "Unknown game"}
 
     def apex_open_folder(self):
         if not self._from_library():

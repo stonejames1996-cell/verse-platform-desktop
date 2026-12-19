@@ -3,10 +3,15 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-(nothing held)
+* Apex tournament mode can now send results to Verse Brackets. Paste the results key from the tournament page on Verse
+  (only the event's results observers get one) into Settings > Apex Legends, and each finished game is sent for the host
+  to check and confirm. If Verse can't be reached it keeps trying every minute, and each game shows whether it was sent.
+* Each player's kills are now counted too, not just the team's (ready for leagues that score players).
 
 
 ## Still to confirm on a real PC
+* Apex results: Settings key box says "Linked to <event> as <observer>"; after a lobby game the log says
+  "Apex results: game N sent to Verse"; the report shows up in the event's host tools and confirming it fills the leaderboard.
 * 1.5.6: log says "Sound lined up with the picture" at capture start, and a clip's sound matches the action (League gold pop / kill sound).
 * 1.5.5: a game records again (no "Capture stopped (exit code 4294967274)"), F1 saves, log may say "This FFmpeg doesn't take thread_queue_size on inputs".
 * 1.5.4 Apex tournament mode: in a private lobby as observer with the launch options, log "Apex connected to tournament mode", "game N starting on ...", "game N done ...", and the Settings tally matches the game. Check the recording in apex_tournament\\<date>.jsonl: is it JSON (and what shape) or b64 (protobuf, then the launch option was ignored).

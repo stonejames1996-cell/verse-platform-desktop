@@ -942,6 +942,21 @@ function wire() {
     try { await navigator.clipboard.writeText(t); toast("Launch options copied"); } catch { toast(t); }
   });
   $("#apex-folder").addEventListener("click", () => call("apex_open_folder"));
+  $("#apex-key-save").addEventListener("click", async () => {
+    const key = $("#apex-key").value.trim();
+    if (!key) { toast("Paste the results key from the tournament page first"); return; }
+    $("#apex-key-save").disabled = true;
+    const r = await call("apex_set_key", key);
+    $("#apex-key-save").disabled = false;
+    if (r) toast(r.message);
+    if (r && r.ok) $("#apex-key").value = "";
+    refreshApex();
+  });
+  $("#apex-key-clear").addEventListener("click", async () => {
+    const r = await call("apex_set_key", "");
+    if (r) toast(r.message);
+    refreshApex();
+  });
   $("#squad-copy").addEventListener("click", async () => {
     const code = $("#squad-code").value;
     try { await navigator.clipboard.writeText(code); toast("Squad code copied"); } catch { toast(code); }
@@ -1252,14 +1267,34 @@ async function refreshApex() {
   $("#apex-status").textContent = !st.on ? (st.error || "Off")
     : st.connected ? `Apex is connected. ${st.events} events so far${st.last_event ? `, last at ${st.last_event}` : ""}`
     : "On. Waiting for Apex to start with the launch options";
+  const res = st.results || {};
+  const link = res.link || {};
+  $("#apex-link").textContent = res.has_key
+    ? (res.link ? `Linked to ${link.tournament || link.tournament_name || "your tournament"}${link.observer ? ` as ${link.observer}` : ""}. Finished games are sent for the host to confirm`
+      : res.error ? `That key didn't work: ${res.error}` : "Checking your key with Verse")
+    : "Paste the results key from the tournament page on Verse. Only the event's results observers get one";
+  $("#apex-key-clear").hidden = !res.has_key;
   const games = [...(st.live ? [{ ...st.live, live: true }] : []), ...[...st.games].reverse()];
   box.replaceChildren(...games.slice(0, 4).map((g) => {
+    let sent = null;
+    if (!g.live) {
+      const label = g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}`
+        : g.sent === "waiting" ? "Sending to Verse"
+        : g.sent === "retry" ? `Not sent yet (${g.send_error || "Verse unreachable"}), trying again`
+        : g.sent === "failed" ? `Not sent: ${g.send_error || "Verse said no"}` : "";
+      const canSend = res.has_key && g.sent !== "ok" && g.sent !== "waiting";
+      sent = el("div", { class: "apex-sent" + (g.sent === "ok" ? " ok" : "") },
+        el("span", {}, label || (res.has_key ? "Not sent" : "")),
+        canSend ? el("button", { class: "btn btn-quiet", type: "button", onclick: async () => {
+          const r = await call("apex_send", g.game); if (r) toast(r.message); setTimeout(refreshApex, 1500);
+        } }, g.sent ? "Send again" : "Send to Verse") : "");
+    }
     const head = el("div", { class: "apex-game-head" },
       el("strong", {}, `Game ${g.game}${g.live ? " (playing now)" : ""}`), el("span", {}, apexMapName(g.map)));
     const rows = g.teams.slice(0, 20).map((t) => el("div", { class: "apex-row" },
       el("span", { class: "apex-place" }, `#${t.place}`), el("span", { class: "apex-team" }, t.name),
       el("span", { class: "apex-kills" }, `${t.kills} kills`)));
-    return el("div", { class: "apex-game" }, head, ...rows);
+    return el("div", { class: "apex-game" }, head, ...rows, ...(sent ? [sent] : []));
   }));
   if (st.on && view === "settings" && document.querySelector("#apex-group.open")) apexTimer = setTimeout(refreshApex, 5000);
 }

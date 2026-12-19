@@ -360,7 +360,7 @@
 
         <section class="set-group" data-col="2" id="apex-group">
           <h3>Apex Legends</h3>
-          <p class="set-sub">Tournament mode (beta) is for the person in the observer slot of a private Apex lobby. Apex's own LiveAPI tells the app who went out in what order and who got the kills, so each game's results are worked out for you. For now results stay on this PC; sending them to Verse Brackets comes next.</p>
+          <p class="set-sub">Tournament mode (beta) is for the person in the observer slot of a private Apex lobby. Apex's own LiveAPI tells the app who went out in what order and who got the kills, so each game's results are worked out for you. Link a tournament below and each finished game is sent to Verse Brackets, where the host checks it before the leaderboard changes.</p>
           <div class="row">
             <div class="row-text"><strong>Tournament mode</strong><span>Listens for Apex on this PC only. Has no effect on normal clips or regular matches</span></div>
             <label class="switch"><input type="checkbox" data-set="apex_tournament_mode"><span></span></label>
@@ -373,6 +373,12 @@
           <div class="row">
             <div class="row-text"><strong>Status</strong><span id="apex-status">Off</span></div>
             <button class="btn btn-quiet" id="apex-folder" type="button">Open recordings</button>
+          </div>
+          <div class="row">
+            <div class="row-text"><strong>Send results to Verse Brackets</strong><span id="apex-link">Paste the results key from the tournament page on Verse. Only the event's results observers get one</span>
+              <div class="apex-key"><input type="password" id="apex-key" placeholder="Results key" autocomplete="off" spellcheck="false">
+                <button class="btn btn-quiet" id="apex-key-save" type="button">Link</button>
+                <button class="btn btn-quiet" id="apex-key-clear" type="button" hidden>Remove</button></div></div>
           </div>
           <div id="apex-games" class="apex-games"></div>
         </section>

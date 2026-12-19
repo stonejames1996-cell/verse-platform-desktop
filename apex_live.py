@@ -6,12 +6,14 @@ How it works: Apex is started with these launch options
 and connects to the small WebSocket server below (this PC only). In a private match the observer's game sends every
 match event: match setup (map), kills (with who the kill is awarded to), squads being eliminated and the match end.
 
-This first version only RECORDS and COUNTS:
+What it does:
 * every message is written as it arrives to  <data>/apex_tournament/<date>.jsonl  (nothing is thrown away, so a real
   lobby gives us a recording to check against Overstat),
 * each game's placements and kills per team are worked out and saved to apex_tournament/games.json, and shown in
-  Settings. Nothing is sent anywhere yet. Sending results to Verse Brackets comes later, behind the event's
-  "Results observers" list on the website.
+  Settings,
+* if the observer pasted a results key from the Verse tournament page (only the event's "Results observers" get one),
+  each finished game is sent to Verse Brackets (functions/apexResults). The host checks and confirms it there before
+  the leaderboard changes. The key lives only in this PC's config; it is never logged.
 
 The game sends JSON when cl_liveapi_use_protobuf is 0. The exact JSON shape isn't documented, so the reader is lenient:
 it looks for the event's type in "@type" / "category" and reads players by their field names (name, teamId, teamName,
@@ -29,10 +31,14 @@ import socket
 import struct
 import threading
 import time
+import urllib.error
+import urllib.request
 
 log = logging.getLogger("verse.apex")
 
 DEFAULT_PORT = 7777
+RESULTS_URL = "https://verseplatform.gg/functions/apexResults"
+RETRY_SECONDS = 60
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -168,6 +174,7 @@ class GameTally:
         self.started = time.time()
         self.teams = {}            # team id -> {"name", "players": {id/name: name}, "kills"}
         self.out_order = []        # team ids in the order they were eliminated
+        self.player_kills = {}     # player name -> kills (for leagues that score players, not just teams)
         self.winner = None
         self.ended = None
 
@@ -191,6 +198,8 @@ class GameTally:
         if victim and victim["team"] == who["team"]:
             return                      # no points for downing your own team
         self._team(who)["kills"] += 1
+        if who["name"]:
+            self.player_kills[who["name"]] = self.player_kills.get(who["name"], 0) + 1
 
     def squad_out(self, players):
         team = None
@@ -217,8 +226,9 @@ class GameTally:
         out = []
         for i, tid in enumerate(ranked, 1):
             t = self.teams.get(tid, {"name": "", "players": {}, "kills": 0})
+            players = sorted(t["players"].values())
             out.append({"place": i, "team": tid, "name": t["name"] or f"Team {tid}", "kills": t["kills"],
-                        "players": sorted(t["players"].values())})
+                        "players": players, "player_kills": {p: self.player_kills.get(p, 0) for p in players}})
         return out
 
     def summary(self):
@@ -228,10 +238,44 @@ class GameTally:
                 "finished": bool(self.ended), "teams": self.placements()}
 
 
+def _post(body, url=None, timeout=20):
+    """POST JSON to Verse. Always answers a dict with ok, and reason + retry when it didn't work."""
+    data = json.dumps(body).encode()
+    req = urllib.request.Request(url or RESULTS_URL, data=data, method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "VersePlatform"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            ans = json.loads(r.read().decode("utf-8", "replace") or "{}")
+    except urllib.error.HTTPError as e:
+        try:
+            ans = json.loads(e.read().decode("utf-8", "replace") or "{}")
+        except ValueError:
+            ans = {}
+        ans.setdefault("ok", False)
+        ans.setdefault("reason", f"Verse answered {e.code}")
+        ans["retry"] = e.code >= 500 or e.code == 429
+        return ans
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return {"ok": False, "reason": "Couldn't reach Verse", "retry": True, "detail": str(e)[:120]}
+    if not isinstance(ans, dict):
+        return {"ok": False, "reason": "Verse gave an answer we couldn't read", "retry": True}
+    ans.setdefault("ok", False)
+    if not ans["ok"]:
+        ans.setdefault("reason", "Verse said no")
+        ans.setdefault("retry", False)
+    return ans
+
+
 class ApexTournament:
-    def __init__(self, data_dir, port=DEFAULT_PORT):
+    def __init__(self, data_dir, port=DEFAULT_PORT, version="", url=None):
         self.dir = os.path.join(data_dir, "apex_tournament")
         self.port = port
+        self.version = version
+        self.url = url or RESULTS_URL
+        self.key = ""              # results key from the Verse tournament page (never logged)
+        self.link = None           # what Verse says the key is for: tournament, observer, games so far
+        self.link_error = ""
+        self._retrying = False
         self.games = []
         self.current = None
         self.connected = False
@@ -377,10 +421,87 @@ class ApexTournament:
         if not g.ended:
             g.ended = time.time()
         s = g.summary()
+        if self.key:
+            s["sent"] = "waiting"
         self.games.append(s)
         self._save()
         top = ", ".join(f"{t['place']}. {t['name']} ({t['kills']} kills)" for t in s["teams"][:3])
         log.info("Apex tournament: game %s done on %s, %s teams: %s", s["game"], s["map"] or "?", len(s["teams"]), top)
+        if self.key:
+            threading.Thread(target=self._send, args=(s,), daemon=True, name="apex-send").start()
+
+    # ---- sending results to Verse Brackets
+    def set_key(self, key):
+        """The observer pasted (or cleared) the results key. Checks it with Verse in the background."""
+        self.key = (key or "").strip()
+        self.link, self.link_error = None, ""
+        if not self.key:
+            return
+        threading.Thread(target=self.check, daemon=True, name="apex-check").start()
+        self.ensure_retry()
+
+    def ensure_retry(self):
+        """Keep trying games that didn't get through (Verse down, no internet) once a minute."""
+        if self.key and not self._retrying:
+            self._retrying = True
+            threading.Thread(target=self._retry_loop, daemon=True, name="apex-retry").start()
+
+    def check(self):
+        key = self.key
+        if not key:
+            return None
+        r = _post({"key": key, "action": "check", "app_version": self.version}, self.url)
+        if key != self.key:
+            return None
+        if r.get("ok"):
+            self.link = {k: v for k, v in r.items() if k not in ("ok", "retry", "key")}
+            self.link_error = ""
+            log.info("Apex results: key works for %s", r.get("tournament") or r.get("tournament_name") or "the event")
+        else:
+            self.link = None
+            self.link_error = r.get("reason") or "That key didn't work"
+            log.info("Apex results: key check failed (%s)", self.link_error)
+        return r
+
+    def _send(self, g):
+        if not self.key:
+            return
+        body = {"key": self.key, "action": "game", "app_version": self.version,
+                "game": {k: g.get(k) for k in ("game", "map", "server", "started", "ended", "finished", "teams")}}
+        r = _post(body, self.url)
+        with self._lock:
+            if r.get("ok"):
+                g["sent"] = "ok"
+                g["send_status"] = r.get("status") or "waiting for the host"
+                g["report"] = r.get("report_id") or r.get("id") or ""
+                g.pop("send_error", None)
+                log.info("Apex results: game %s sent to Verse (%s)", g.get("game"), g["send_status"])
+            else:
+                g["sent"] = "retry" if r.get("retry") else "failed"
+                g["send_error"] = r.get("reason") or "Couldn't send"
+                log.info("Apex results: game %s not sent: %s", g.get("game"), g["send_error"])
+            self._save()
+
+    def send_game(self, number):
+        """Settings: send (or send again) one game."""
+        if not self.key:
+            return {"ok": False, "message": "Paste your results key from the tournament page first"}
+        with self._lock:
+            g = next((x for x in self.games if x.get("game") == number), None)
+            if not g:
+                return {"ok": False, "message": "That game isn't here any more"}
+            g["sent"] = "waiting"
+        threading.Thread(target=self._send, args=(g,), daemon=True, name="apex-send").start()
+        return {"ok": True, "message": f"Sending game {number} to Verse"}
+
+    def _retry_loop(self):
+        while self.key:
+            time.sleep(RETRY_SECONDS)
+            with self._lock:
+                todo = [g for g in self.games if g.get("sent") in ("waiting", "retry")]
+            for g in todo:
+                self._send(g)
+        self._retrying = False
 
     # ---- for Settings
     def status(self):
@@ -390,7 +511,8 @@ class ApexTournament:
                 "events": self.events_seen,
                 "last_event": datetime.datetime.fromtimestamp(self.last_event).strftime("%H:%M:%S") if self.last_event else "",
                 "launch_options": launch_options(self.port), "folder": self.dir,
-                "live": live, "games": self.games[-6:]}
+                "live": live, "games": self.games[-6:],
+                "results": {"has_key": bool(self.key), "link": self.link, "error": self.link_error}}
 
     def clear(self):
         with self._lock:
