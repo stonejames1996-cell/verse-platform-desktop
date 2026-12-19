@@ -137,7 +137,6 @@ jobs:
           $notes = Get-Content "release-notes/$v.md" -Raw
           $body = @{
             username = "Verse Platform Updates"
-            avatar_url = "https://raw.githubusercontent.com/${{ github.repository }}/main/assets/discord_avatar.png"
             content = $(if ($env:ROLE) { "<@&$($env:ROLE)>" } else { "" })
             allowed_mentions = @{ roles = @($(if ($env:ROLE) { $env:ROLE })) }
             embeds = @(@{
