@@ -19,6 +19,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Only ship a quick fix on its own after asking, and only when something is properly broken (clips not saving, lag, no sound).
 - Never publish Base44 without the owner saying so.
 - Never put secrets in the code (the repo is public).
+- Banner/graphic quality standard (W, 20 Dec): render at 4K (16:9 banners 3840x2160, squares 2160x2160; 2x+ device scale in Playwright), JPG quality 95 with subsampling=0 (or PNG), supplied logos denoised + lightly sharpened, cut from black. Example: /home/claude/leaguebanner/build.py.
 - Use icons wherever we can (rank crests, champion and item pictures, objective icons) instead of plain text.
 
 ## Code map (Python 3, PyInstaller, pywebview / WebView2, FFmpeg)
@@ -966,6 +967,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   "Create next week's event" (league page): new DRAFT copying settings + art + observers, same league, latest week +1, dates +7 days,
   no sign-ups/results/seeds/keys, opens the draft. BB logo (W attached) set on the hidden league, shown whole. League has no own
   sign-up: players join by playing weekly events (by design, W confirmed). Host-only copy rule not live tested as a host.
+- LEAGUE BANNER (20 Dec, preview, NEEDS PUBLISH): leagues got an optional Banner field (16:9 hint; League page header full width fading to black, Leagues row card picture with logo bottom-left, share button on the league page; hidden/test leagues give only the plain Verse Brackets preview). Claude made the Elite Queue League banner + square in the Challenger Event 5 style, "Powered by Verse Platform", 4K (source /home/claude/leaguebanner/build.py). Waiting for W to attach the banner in the builder chat so it can be set on the hidden league.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
