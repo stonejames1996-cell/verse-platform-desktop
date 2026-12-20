@@ -961,6 +961,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   placement points to each player + 1 per own kill; bracket events 12,9,7,5,4,3,2,1 by final placing). Draft league made (hidden).
   Mockup canvas https://claude.ai/artifact/9yC5GKbnNfHLXazKjc4meZ (source /home/claude/leagues). Apex observer results (1.5.7 app +
   apexResults function, live) feed player kills into it. Check signed-out hiding after publish.
+  QUEUED for the builder when W is at his PC (20 Dec): (1) "Message us to get authorised" opens an email to the Verse address pro
+  teams already use (reuse the address on the site), not a DM to Clarkie96; (2) host button "Copy last week's event" (same settings,
+  same league, week +1). League has no own sign-up: players join by playing weekly events (by design, W confirmed).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
