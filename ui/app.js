@@ -1272,7 +1272,7 @@ async function refreshApex() {
   $("#apex-link").textContent = res.has_key
     ? (res.link ? `Linked to ${link.tournament || link.tournament_name || "your tournament"}${link.observer ? ` as ${link.observer}` : ""}${link.games_total ? ` (${link.games_so_far || 0} of ${link.games_total} games in)` : ""}. Finished games are sent for the host to confirm`
       : res.error ? `That key didn't work: ${res.error}` : "Checking your key with Verse")
-    : "Paste the results key from the tournament page on Verse. Only the event's results observers get one";
+    : "Step 3: paste the results key from the tournament page on Verse";
   $("#apex-key-clear").hidden = !res.has_key;
   const games = [...(st.live ? [{ ...st.live, live: true }] : []), ...[...st.games].reverse()];
   box.replaceChildren(...games.slice(0, 4).map((g) => {

@@ -360,13 +360,25 @@
 
         <section class="set-group" data-col="2" id="apex-group">
           <h3>Apex Legends</h3>
-          <p class="set-sub">Tournament mode (beta) is for the person in the observer slot of a private Apex lobby. Apex's own LiveAPI tells the app who went out in what order and who got the kills, so each game's results are worked out for you. Link a tournament below and each finished game is sent to Verse Brackets, where the host checks it before the leaderboard changes.</p>
+          <p class="set-sub">Tournament mode (beta) is only for the person running results in a private Apex lobby (the observer). Players in the lobby don't need any of this. After each game, the app works out who finished where and who got the kills, and sends it to Verse Brackets. The host checks it there before the leaderboard changes.</p>
+          <ol class="apex-steps">
+            <li><strong>Turn on Tournament mode</strong> with the switch below.</li>
+            <li><strong>Add the launch options to Apex.</strong> Press Copy below, then paste them in:
+              <ul>
+                <li><em>Steam:</em> Library, right-click Apex Legends, Properties, then the Launch options box on the General tab.</li>
+                <li><em>EA app:</em> Library, Apex Legends, the three dots (Manage), View properties, then Advanced launch options. Press Save.</li>
+              </ul>
+              You only do this once. If Apex is already open, close it and start it again.</li>
+            <li><strong>Link the tournament.</strong> Open the tournament on verseplatform.gg, copy your results key (only people the host picked as results observers have one), paste it in the box below and press Link.</li>
+            <li><strong>Join the lobby as observer.</strong> Start Apex and join the host's private lobby in the observer slot. Status below should change to connected.</li>
+            <li><strong>Leave it running.</strong> Stay in the lobby for every game. Results send by themselves at the end of each game, nothing to press.</li>
+          </ol>
           <div class="row">
             <div class="row-text"><strong>Tournament mode</strong><span>Listens for Apex on this PC only. Has no effect on normal clips or regular matches</span></div>
             <label class="switch"><input type="checkbox" data-set="apex_tournament_mode"><span></span></label>
           </div>
           <div class="row">
-            <div class="row-text"><strong>Apex launch options</strong><span>Add these in Steam (Apex Legends, Properties, Launch options) or the EA app (Manage, View properties, Advanced launch options), then start Apex</span>
+            <div class="row-text"><strong>Apex launch options</strong><span>Step 2: copy these into Apex's launch options (see the steps above)</span>
               <code class="apex-opts" id="apex-opts"></code></div>
             <button class="btn btn-quiet" id="apex-copy" type="button">Copy</button>
           </div>
@@ -375,7 +387,7 @@
             <button class="btn btn-quiet" id="apex-folder" type="button">Open recordings</button>
           </div>
           <div class="row">
-            <div class="row-text"><strong>Send results to Verse Brackets</strong><span id="apex-link">Paste the results key from the tournament page on Verse. Only the event's results observers get one</span>
+            <div class="row-text"><strong>Send results to Verse Brackets</strong><span id="apex-link">Step 3: paste the results key from the tournament page on Verse</span>
               <div class="apex-key"><input type="password" id="apex-key" placeholder="Results key" autocomplete="off" spellcheck="false">
                 <button class="btn btn-quiet" id="apex-key-save" type="button">Link</button>
                 <button class="btn btn-quiet" id="apex-key-clear" type="button" hidden>Remove</button></div></div>
