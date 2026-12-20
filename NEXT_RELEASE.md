@@ -3,7 +3,7 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-* Settings > Apex Legends: clear numbered setup steps for tournament mode (turn it on, add the launch options in Steam or the EA app, link the tournament key, join as observer, leave it running), written for people who have never played Apex.
+(nothing held)
 
 
 ## Still to confirm on a real PC
