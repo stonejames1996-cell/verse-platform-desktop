@@ -954,6 +954,13 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Remove button per team in Set seeds (confirm, no notice); Set seeds lists seed order with a Checked in mark; default random unless saved.
   08:10 W PUBLISHED seeding round 2. Live check (builder, temp is_test event, deleted): seed notes absent for signed-out visitors
   (event details, list, history, share preview), shown for admins. Host view (Ghostify) not tested: ask him to open Set seeds once.
+- LEAGUES (20 Dec, preview, NEEDS PUBLISH): League records (season of weekly events, player or team points, host, logo, start
+  month, weeks, admin-only "Show on Verse Brackets" switch, hidden by default to admins + host). Tournaments get optional League +
+  Week. Leagues row under Next tournament (+ dashed "Run a league on Verse" card; its Message us link DMs Clarkie96), League page
+  (Season standings / Weekly results / Schedule / Rules and scoring, full width). Placeholder scoring in one server place (team
+  placement points to each player + 1 per own kill; bracket events 12,9,7,5,4,3,2,1 by final placing). Draft league made (hidden).
+  Mockup canvas https://claude.ai/artifact/9yC5GKbnNfHLXazKjc4meZ (source /home/claude/leagues). Apex observer results (1.5.7 app +
+  apexResults function, live) feed player kills into it. Check signed-out hiding after publish.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
