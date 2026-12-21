@@ -968,16 +968,19 @@ class Recorder:
                 # a piece cut off by a capture crash can be too broken to read, so drop those
                 parts = [p for p in parts if run_quiet([self.ff, "-v", "error", "-i", p, "-t", "0.2",
                                                         "-f", "null", "-"], timeout=20)[0] == 0] or parts[-1:]
-            # read the whole clip when working out its streams, not just the first 5 seconds. Late in a
-            # long game the first audio packet can sit further in than that ("sample rate not set")
-            probe = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
+            # FFmpeg looks at the start of the clip to work out its streams. A short look is nearly always
+            # enough and keeps FFmpeg's memory small. Late in a long game the first audio packet can sit
+            # further in ("sample rate not set"), so if the short look fails, or comes out without the
+            # sound it should have, the save is done again reading the whole clip (the old way).
+            quick = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "10M", "-probesize", "16M"]
+            whole = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
             if len(parts) == 1:
-                inputs = probe + ["-i", parts[0]]
+                source = ["-i", parts[0]]
             else:  # capture restarted mid-clip: let the concat demuxer line the pieces up
                 lst = os.path.join(snap, "list.txt")
                 with open(lst, "w", encoding="utf-8") as f:
                     f.writelines(f"file '{p.replace(chr(92), '/')}'\n" for p in parts)
-                inputs = probe + ["-f", "concat", "-safe", "0", "-i", lst]
+                source = ["-f", "concat", "-safe", "0", "-i", lst]
             folder = self.cfg["clips_folder"]
             if self.label and self.cfg.get("sort_clips_by_game", True):
                 folder = os.path.join(folder, safe_name(self.label))
@@ -993,26 +996,34 @@ class Recorder:
                 stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 name = " ".join(x for x in (safe_name(self.label) or "Verse Platform", safe_name(tag), stamp) if x)
             out = os.path.join(folder, f"{name}.mp4")
-            base = [self.ff, "-hide_banner", "-loglevel", "error", "-y"] + inputs
+            head = [self.ff, "-hide_banner", "-loglevel", "error", "-y"]
             tail = ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
+            copy = ["-map", "0", "-c", "copy"]
             attempts = [
-                ("normal", ["-map", "0", "-c", "copy"]),
+                ("quick", quick, copy),
+                ("normal", whole, copy),
                 # sound is damaged: rebuild it, keep the picture as is
-                ("fixed audio", ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                                 "-ar", "48000", "-ac", "2"]),
+                ("fixed audio", whole, ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                                        "-ar", "48000", "-ac", "2"]),
                 # last resort: keep the moment, even without sound
-                ("no audio", ["-map", "0:v", "-c", "copy", "-an"]),
+                ("no audio", whole, ["-map", "0:v", "-c", "copy", "-an"]),
             ]
+            wants_sound = bool(self.audio_info) or bool(self.cfg.get("mic_device"))
             msg = "Clip saved"
             code, err, first_err = 1, "", ""
-            for how, args in attempts:
-                code, err = run_quiet(base + args + tail, timeout=180)
-                if code == 0 and os.path.exists(out) and _size(out) > 4096:
-                    if how != "normal":
+            for how, probe, args in attempts:
+                code, err = run_quiet(head + probe + source + args + tail, timeout=180)
+                ok = code == 0 and os.path.exists(out) and _size(out) > 4096
+                if ok and how == "quick" and wants_sound and not self._has_sound(out):
+                    ok, err = False, "the short look found no sound"
+                if ok:
+                    if how not in ("quick", "normal"):
                         log.warning("Saved with %s after: %s", how, first_err.strip()[-300:])
                         if how == "no audio":
                             msg = "Clip saved (no sound this time)"
                     break
+                if how == "quick":
+                    log.info("Clip needed the full read (%s)", " ".join(err.split())[:200])
                 if how == "normal":
                     first_err = err
                 try:
@@ -1031,6 +1042,11 @@ class Recorder:
             return out
         finally:
             self.save_lock.release()
+
+    def _has_sound(self, path):
+        """Does this saved clip have a sound track? (FFmpeg lists a file's streams when given no output.)"""
+        _, err = run_quiet([self.ff, "-hide_banner", "-i", path], timeout=20)
+        return "Audio:" in err
 
     def _notify(self, path, msg):
         if self.on_saved:
