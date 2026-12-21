@@ -818,3 +818,6 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .fade-veil.white { background: #fff; }
 .trim-moment { background: #FFC542; z-index: 2; }
 .trim-moment::after { background: #FFC542; top: 3px; }
+.cap-preview { position: absolute; z-index: 2; text-align: center; color: #fff; font-family: "Inter", "Segoe UI", sans-serif; font-weight: 800; line-height: 1.08; padding: .3em 0; -webkit-text-stroke: 3px #08080A; paint-order: stroke fill; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); cursor: ns-resize; user-select: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cap-preview:hover, .cap-preview.dragging { outline: 1px dashed rgba(255, 255, 255, .6); outline-offset: 2px; border-radius: 6px; }
+.cap-preview[hidden] { display: none; }

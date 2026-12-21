@@ -42,7 +42,7 @@ MIN_PART = 0.25       # a piece shorter than this on either side of the slow par
 CAPTION_MAX = 80
 
 
-POSITIONS = ("auto", "top", "middle", "bottom")
+POSITIONS = ("auto", "top", "middle", "bottom", "custom")   # custom = dragged on the video, caption_y says where
 
 # Colour correction. The panel in the app is drawn from this list, so a new control is one more line here
 # (plus its sum in colour_matrix and its filter in colour_filters).
@@ -238,6 +238,12 @@ def plan(recipe, duration):
     vertical = r.get("vertical") if r.get("vertical") in ("blur", "crop") else ""
     caption = clean_caption(r.get("caption"))
     caption_pos = r.get("caption_pos") if r.get("caption_pos") in POSITIONS else "auto"
+    try:
+        caption_y = min(0.98, max(0.0, float(r.get("caption_y"))))
+    except (TypeError, ValueError):
+        caption_y = None
+    if caption_pos == "custom" and caption_y is None:
+        caption_pos = "auto"
     colour = clean_colour(r.get("colour"))
     fade = clean_fade(r.get("fade"))
     if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"] or r.get("card")):
@@ -269,6 +275,7 @@ def plan(recipe, duration):
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
             "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
+            "caption_y": caption_y if caption_pos == "custom" else None,
             "colour": colour,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
@@ -371,7 +378,7 @@ def _wrap(draw, text, font, max_w, max_lines=3):
     return lines
 
 
-def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto"):
+def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto", y_frac=None):
     """Draws the caption once (bold white with a dark edge, so it reads on any game) and says where it goes.
     Returns (png path, x, y) for a frame of frame_w x frame_h.
     pos "auto" picks the best spot: as recorded that's low in the middle, above where games keep their
@@ -405,7 +412,9 @@ def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="aut
     fg_h = frame_w * src_h / max(1, src_w)            # height of the picture inside a blurred vertical
     band = (frame_h - fg_h) / 2                       # ...and of the blurred band above and below it
     roomy = vertical == "blur" and band >= h + frame_h * 0.12
-    if pos == "middle":
+    if pos == "custom" and y_frac is not None:   # where the player dragged it: the top of the words, as a share of the height
+        y = int(frame_h * y_frac)
+    elif pos == "middle":
         y = (frame_h - h) // 2
     elif pos == "top":
         if vertical == "blur":
@@ -423,8 +432,8 @@ def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="aut
         y = int(frame_h * 0.72 - h)
     else:
         y = int(frame_h * 0.84 - h)      # above the ability bar most games keep at the bottom
-    y = max(int(frame_h * 0.10), min(y, frame_h - h))
-    key = hashlib.sha1(f"{text}|{frame_w}x{frame_h}|{vertical}|{src_w}x{src_h}|{pos}".encode("utf-8")).hexdigest()[:12]
+    y = max(int(frame_h * (0.02 if pos == "custom" else 0.10)), min(y, frame_h - h))
+    key = hashlib.sha1(f"{text}|{frame_w}x{frame_h}|{vertical}|{src_w}x{src_h}|{pos}|{y_frac}".encode("utf-8")).hexdigest()[:12]
     folder = os.path.join(tempfile.gettempdir(), "VersePlatformWatermark")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f"caption_{key}.png")

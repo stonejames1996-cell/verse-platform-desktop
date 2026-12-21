@@ -691,7 +691,7 @@ class ClipLibrary:
                     except Exception:
                         log.exception("Couldn't draw the highlight card, the edit goes on without it")
         if p["caption"]:
-            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height, p["caption_pos"])
+            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height, p["caption_pos"], p.get("caption_y"))
             cmd += ["-i", png]
             parts.append(f"{vlabel}[{n_in}:v]overlay={x}:{y}[cap]")
             vlabel, n_in = "[cap]", n_in + 1

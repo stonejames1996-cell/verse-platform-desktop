@@ -746,7 +746,10 @@ function openPlayer(id) {
   // auto highlights know when the big moment was; for other clips it's marked by hand
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
   $("#quick-caption").value = "";
+  capY = null;
+  for (const o of [...$("#quick-pos").options]) if (o.value === "custom") o.remove();
   if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
+  renderCaption();
   $("#quick-shape").value = "";
   look = freshLook();   // every clip starts untouched
   lookOpen = false;
@@ -794,7 +797,7 @@ let look = freshLook();
 let lookOpen = false;
 let lookTab = "slowmo";
 let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
-const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom" };
+const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom", custom: "Words: where you put them" };
 function offDefault(values) {   // only the controls moved off their resting value
   const out = {};
   if (!OPT) return out;
@@ -870,6 +873,7 @@ function applyLook(show = true) {
   renderFadeRamps();
   renderSlowSpan();
   updatePlayhead();
+  renderCaption();
   if (!OPT) return;
   for (const tab of $$("#look-in .look-tab")) tab.setAttribute("aria-selected", String(tab.dataset.tab === lookTab));
   for (const page of $$("#look-in .look-page")) page.hidden = page.dataset.tab !== lookTab;
@@ -915,7 +919,7 @@ function resetLook() {
 function buildLookPanel() {
   if (!OPT) return;
   const pos = $("#quick-pos");
-  pos.replaceChildren(...OPT.positions.map((p) => el("option", { value: p }, POS_LABEL[p] || p)));
+  pos.replaceChildren(...OPT.positions.filter((p) => p !== "custom").map((p) => el("option", { value: p }, POS_LABEL[p] || p)));
   const box = $("#look-in");
   const compare = el("button", { class: "btn btn-quiet btn-sm", type: "button", title: "Hold to see the clip without the colour changes" }, "Hold to compare");
   compare.addEventListener("pointerdown", () => applyLook(false));
@@ -990,7 +994,7 @@ async function quickEdit(b) {
   const q = { ...QUICK[kind], vertical: shape };
   if (q.slowmo) { q.zoom = look.zoom; q.slow = { before: look.slowBefore, after: look.slowAfter, speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
-    caption_pos: $("#quick-pos").value || "auto", colour, fade, remove_voice: $("#remove-voice").checked });
+    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
@@ -1033,6 +1037,58 @@ function fadeAmount(t) {   // 0 = clear, 1 = fully black/white, the same sums th
   if (fin > 0 && t < trim.start + fin) a = Math.max(a, 1 - Math.max(0, t - trim.start) / fin);
   if (fout > 0 && t > trim.end - fout) a = Math.max(a, 1 - Math.max(0, trim.end - t) / fout);
   return Math.min(1, Math.max(0, a));
+}
+// the words drawn over the video as they'll land in the finished clip; drag them up or down to move them
+let capY = null;   // top of the words as a share of the picture's height, once dragged
+function videoBox() {   // where the picture actually is inside the video element (it can be letterboxed)
+  const v = $("#player-video");
+  const ew = v.offsetWidth, eh = v.offsetHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+  const s = Math.min(ew / vw, eh / vh), w = vw * s, h = vh * s;
+  return { x: v.offsetLeft + (ew - w) / 2, y: v.offsetTop + (eh - h) / 2, w, h };
+}
+function renderCaption() {
+  const box = $("#cap-preview"), text = $("#quick-caption").value.trim();
+  box.hidden = !(quickOpen() && text);
+  if (box.hidden) return;
+  const b = videoBox(), size = Math.max(10, b.w / 1920 * 60);
+  box.textContent = text;
+  Object.assign(box.style, { fontSize: size + "px", left: b.x + b.w * 0.15 + "px", width: b.w * 0.7 + "px",
+    WebkitTextStrokeWidth: Math.max(1, size / 9) + "px" });
+  const h = box.offsetHeight, pos = $("#quick-pos").value || "auto";
+  let top;
+  if (pos === "custom" && capY != null) top = b.h * capY;
+  else if (pos === "middle") top = (b.h - h) / 2;
+  else if (pos === "top") top = b.h * 0.16;
+  else top = b.h * 0.84 - h;
+  top = Math.max(b.h * (pos === "custom" ? 0.02 : 0.10), Math.min(top, b.h - h));
+  box.style.top = b.y + top + "px";
+}
+function setupCaptionDrag() {
+  const box = $("#cap-preview");
+  let from = null;
+  box.addEventListener("pointerdown", (e) => {
+    const b = videoBox();
+    from = { y: e.clientY, top: box.offsetTop - b.y, b };
+    box.setPointerCapture(e.pointerId);
+    box.classList.add("dragging");
+    e.preventDefault();
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!from) return;
+    const top = Math.max(from.b.h * 0.02, Math.min(from.top + e.clientY - from.y, from.b.h - box.offsetHeight));
+    capY = top / from.b.h;
+    const pos = $("#quick-pos");
+    if (![...pos.options].some((o) => o.value === "custom")) pos.append(el("option", { value: "custom" }, POS_LABEL.custom));
+    pos.value = "custom";
+    renderCaption();
+  });
+  const end = () => { from = null; box.classList.remove("dragging"); };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
+  $("#quick-caption").addEventListener("input", renderCaption);
+  $("#quick-pos").addEventListener("change", renderCaption);
+  window.addEventListener("resize", renderCaption);
+  $("#player-video").addEventListener("loadedmetadata", renderCaption);
 }
 function updatePlayhead() {
   const v = $("#player-video");
@@ -1421,6 +1477,7 @@ function wire() {
     track.addEventListener("pointerup", up);
   });
   setupTrimDrag();
+  setupCaptionDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
   $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });
   $("#ed-add").addEventListener("click", async () => {
