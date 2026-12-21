@@ -26,6 +26,7 @@ import queue
 import subprocess
 import sys
 import threading
+import uuid
 import time
 import urllib.parse
 
@@ -1708,19 +1709,37 @@ class Api:
             return {"error": "Couldn't open the file picker"}
         if not res:
             return {"ids": []}
-        ids, errors = [], []
-        for path in (res if isinstance(res, (list, tuple)) else [res])[:20]:
-            try:
-                c = a.library.import_video(path, a.rec.encoder if a.rec else "libx264")
-                ids.append(c["id"])
-                log.info("Video added to the editor: %s (%.1fs)", os.path.basename(path), c.get("duration") or 0)
-            except ExportError as e:
-                errors.append(str(e))
-            except Exception as e:
-                log.exception("Adding a video failed")
-                errors.append(f"Couldn't bring in {os.path.basename(path)} ({e})")
-        a.bump()
-        return {"ids": ids, "error": errors[0] if errors else ""}
+        paths = list(res if isinstance(res, (list, tuple)) else [res])[:20]
+        job = uuid.uuid4().hex[:8]
+        items = [{"name": os.path.basename(p), "state": "waiting", "pct": 0, "id": "", "error": ""} for p in paths]
+        self._imports = getattr(self, "_imports", {})
+        self._imports[job] = items
+
+        def run():
+            enc = a.rec.encoder if a.rec else "libx264"
+            for item, path in zip(items, paths):
+                item["state"] = "adding"
+
+                def tick(f, item=item):
+                    item["pct"] = int(f * 100)
+                try:
+                    c = a.library.import_video(path, enc, progress=tick)
+                    item.update(state="done", pct=100, id=c["id"])
+                    log.info("Video added to the editor: %s (%.1fs)", item["name"], c.get("duration") or 0)
+                except ExportError as e:
+                    item.update(state="error", error=str(e))
+                except Exception as e:
+                    log.exception("Adding a video failed")
+                    item.update(state="error", error=f"Couldn't bring in {item['name']} ({e})")
+                a.bump()
+        threading.Thread(target=run, daemon=True, name="import-videos").start()
+        return {"job": job, "items": items}
+
+    def import_progress(self, job):
+        """Where each video of an Add videos pick has got to: waiting, adding (with pct), done (with id) or error."""
+        if not self._from_library():
+            return None
+        return {"items": getattr(self, "_imports", {}).get(job, [])}
 
     def quick_edit_options(self, clip_id=None):
         """What the Quick edits panel can offer: colour controls, looks, fades and word spots. With a clip,

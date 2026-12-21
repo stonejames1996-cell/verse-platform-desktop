@@ -1061,6 +1061,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   watermarked, so a plain edit just adds the Clipped by card (finishes.plan counts "card" as something to do).
   Added videos are NOT put on the watermark queue (only App.add_clip queues), so the added copy itself stays clean.
   quick_edit_check now brings in an H.264 MP4 and a VP9 WebM and checks the card lands on a plain edit.
+  21 Dec 21:55 (held): i-editor redrawn (outline board + tilted clapper, 2 stripes; W's first one looked wonky).
+  Api.import_videos now returns {job, items} straight away and works in a thread; Api.import_progress(job) gives
+  state waiting/adding/done/error + pct (library.import_video(progress=) reads FFmpeg -progress out_time_us / duration).
+  Editor page shows #ed-jobs rows and opens the first finished video. Trim bar: #trim-fill takes pointer drags and slides
+  the whole part (length kept); added videos (imported) start on 0-60s, recordings on the last 60s.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

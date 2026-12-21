@@ -62,3 +62,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 * Per-game shortcuts in real games: The Finals' keys only act in The Finals, League's in League.
 * 1.3.6: the save pop-up appears in a clip saved within 60s of another one, and Settings groups open and close.
 * 1.3.4: dragging overlays in move mode in a real game, the new chart and closed analysis in My clips.
+
+- Video editor: new clapperboard icon on the left. Adding videos from your PC now shows a progress bar for each one,
+  and the first video opens as soon as it's in. Longer than 60 seconds? Drag the blue box on the trim bar to slide the
+  60 seconds along. Added videos start on their first 60 seconds (recordings still start on the last 60).

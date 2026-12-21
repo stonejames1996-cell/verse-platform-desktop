@@ -781,3 +781,18 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 #ed-more { margin: 18px auto 0; display: block; }
 #ed-more[hidden] { display: none; }
 #ed-add svg { width: 16px; height: 16px; }
+
+/* sliding the part to post, and bringing videos in */
+.trim-track .trim-fill { pointer-events: auto; cursor: grab; z-index: 1; }
+.trim-track .trim-fill.dragging { cursor: grabbing; background-color: rgba(13, 162, 231, .32); }
+.trim-track input[type=range] { z-index: 2; }
+.ed-jobs { display: grid; gap: 8px; margin: -4px 0 18px; max-width: 760px; }
+.ed-jobs[hidden] { display: none; }
+.ed-job { display: grid; grid-template-columns: minmax(0, 1fr) 220px 92px; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: #111114; border: 1px solid rgba(255, 255, 255, .08); font-size: 13px; }
+.ed-job-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-job-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.ed-job-bar i { display: block; height: 100%; background: #0DA2E7; border-radius: 999px; transition: width .35s; }
+.ed-job-state { text-align: right; color: var(--haze); font-variant-numeric: tabular-nums; }
+.ed-job.done .ed-job-state { color: #fff; }
+.ed-job.error .ed-job-state { color: #ff6b6b; }
+.ed-job.error .ed-job-bar i { background: #ff6b6b; }

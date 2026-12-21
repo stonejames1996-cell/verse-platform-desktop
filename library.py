@@ -546,7 +546,7 @@ class ClipLibrary:
         return os.path.join(folder, f"{safe_file(clip_like.get('title') or 'Clip')} {suffix} {stamp}.mp4")
 
     # ---- videos from elsewhere on the PC, for the editor
-    def import_video(self, path, encoder="libx264"):
+    def import_video(self, path, encoder="libx264", progress=None):
         """Brings a video from the PC into the library as an MP4 the app's player can show: a straight copy
         when it's already H.264 with AAC sound, otherwise converted. The original file is left alone.
         Added videos never had the Clipped by card, so every edit made from one gets it."""
@@ -564,11 +564,28 @@ class ClipLibrary:
         stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         out = os.path.join(folder, f"{safe_file(name) or 'Video'} {stamp}.mp4")
         tmp = out + ".part.mp4"
+        # FFmpeg writes how far it has got to a small file; a watcher turns that into 0..1 for the progress bar
+        pfile = out + ".progress.txt"
+        done = threading.Event()
+
+        def watch():
+            while not done.wait(0.4):
+                try:
+                    with open(pfile, "r", encoding="utf-8", errors="replace") as f:
+                        found = re.findall(r"out_time_us=(\d+)", f.read())
+                    if found and progress:
+                        progress(min(0.99, int(found[-1]) / 1e6 / dur))
+                except (OSError, ValueError):
+                    pass
+        if progress:
+            progress(0.0)
+            threading.Thread(target=watch, daemon=True, name="import-progress").start()
+        prog = ["-progress", pfile, "-nostats"]
         copy_ok = vcodec == "h264" and pix in ("yuv420p", "yuvj420p") and acodec in ("aac", "")
         ok, err = False, ""
         if copy_ok:
             r = subprocess.run([self.ff, "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-map", "0:v:0",
-                                "-map", "0:a?", "-c", "copy", "-movflags", "+faststart", tmp],
+                                "-map", "0:a?", "-c", "copy", "-movflags", "+faststart", *prog, tmp],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=1800,
                                creationflags=NO_WINDOW | LOW_PRIORITY)
             ok = r.returncode == 0 and os.path.exists(tmp)
@@ -576,8 +593,13 @@ class ClipLibrary:
         if not ok:
             ok, err = self._run_encode(lambda enc: [self.ff, "-hide_banner", "-loglevel", "error", "-y", "-i", path,
                                                      "-map", "0:v:0", "-map", "0:a?", "-vf", "format=yuv420p"]
-                                       + self._encoder_args(enc) + [tmp], encoder)
+                                       + self._encoder_args(enc) + prog + [tmp], encoder)
             ok = ok and os.path.exists(tmp)
+        done.set()
+        try:
+            os.remove(pfile)
+        except OSError:
+            pass
         if not ok:
             try:
                 os.remove(tmp)

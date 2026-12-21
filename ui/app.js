@@ -161,6 +161,15 @@ function renderEditor() {
   $("#ed-more").hidden = list.length <= edShown;
   for (const t of $$(".ed-tab")) t.setAttribute("aria-selected", String(t.dataset.ed === edTab));
 }
+function renderJobs(items) {   // a progress bar for each video being brought in
+  const box = $("#ed-jobs");
+  box.hidden = !items.length;
+  box.replaceChildren(...items.map((x) => el("div", { class: "ed-job " + x.state },
+    el("span", { class: "ed-job-name" }, x.name),
+    el("div", { class: "ed-job-bar" }, el("i", { style: `width:${x.state === "done" ? 100 : x.pct || 0}%` })),
+    el("span", { class: "ed-job-state" }, x.state === "waiting" ? "Waiting" : x.state === "adding" ? `${x.pct || 0}%`
+      : x.state === "done" ? "Added" : "Couldn't add"))));
+}
 function openEditor(id) {
   setQuickOpen(true);   // the editor is the clip viewer with Quick edits open
   openPlayer(id);
@@ -992,7 +1001,13 @@ async function quickEdit(b) {
 function setupTrim(dur) {
   trim.dur = Math.max(1, dur);
   trim.end = trim.dur;
-  trim.start = Math.max(0, trim.dur - MAX_POST()); // default: the last 60 seconds, where the play is
+  const cur = clips.find((x) => x.id === openClipId) || {};
+  if (cur.imported) {   // a video from the PC: its first 60 seconds
+    trim.start = 0;
+    trim.end = Math.min(trim.dur, MAX_POST());
+  } else {
+    trim.start = Math.max(0, trim.dur - MAX_POST()); // a recording: the last 60 seconds, where the play is
+  }
   for (const r of [$("#trim-start"), $("#trim-end")]) r.max = trim.dur.toFixed(1);
   $("#trim-start").value = trim.start;
   $("#trim-end").value = trim.end;
@@ -1008,7 +1023,7 @@ function renderTrim() {
   if (OPT) { renderFadeRamps(); renderSlowSpan(); }
   $("#trim-hint").textContent = trim.dur <= MAX_POST()
     ? "The whole clip fits. Drag the ends to post just part of it."
-    : `This clip is ${fmtDur(trim.dur)} long. Verse posts can be up to ${MAX_POST()} seconds, so pick the best part.`;
+    : `This clip is ${fmtDur(trim.dur)} long. Verse posts can be up to ${MAX_POST()} seconds: drag the blue box to slide it along, or drag its ends.`;
 }
 function onTrimInput(which) {
   const s = $("#trim-start"), e = $("#trim-end");
@@ -1027,6 +1042,35 @@ function onTrimInput(which) {
   const v = $("#player-video");
   v.currentTime = which === "start" ? trim.start : Math.max(trim.start, trim.end - 1);
   renderTrim();
+}
+// dragging the blue box slides the whole part along, keeping its length
+function setupTrimDrag() {
+  const fill = $("#trim-fill"), track = $("#trim-track");
+  let from = null;
+  fill.addEventListener("pointerdown", (e) => {
+    if (trim.end - trim.start >= trim.dur - 0.05) return;   // the whole clip is picked: nothing to slide
+    from = { x: e.clientX, start: trim.start, len: trim.end - trim.start, w: track.getBoundingClientRect().width };
+    fill.setPointerCapture(e.pointerId);
+    fill.classList.add("dragging");
+    e.preventDefault();
+  });
+  fill.addEventListener("pointermove", (e) => {
+    if (!from) return;
+    const moved = ((e.clientX - from.x) / from.w) * trim.dur;
+    trim.start = Math.min(trim.dur - from.len, Math.max(0, from.start + moved));
+    trim.end = trim.start + from.len;
+    $("#trim-start").value = trim.start;
+    $("#trim-end").value = trim.end;
+    renderTrim();
+  });
+  const end = () => {
+    if (!from) return;
+    from = null;
+    fill.classList.remove("dragging");
+    $("#player-video").currentTime = trim.start;
+  };
+  fill.addEventListener("pointerup", end);
+  fill.addEventListener("pointercancel", end);
 }
 let stopAt = null;
 function playSelection() {
@@ -1314,26 +1358,45 @@ function wire() {
   $("#player-video").addEventListener("timeupdate", (e) => {
     if (stopAt != null && e.target.currentTime >= stopAt) { e.target.pause(); stopAt = null; }
   });
+  setupTrimDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
   $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });
   $("#ed-add").addEventListener("click", async () => {
     const b = $("#ed-add");
     if (b.disabled) return;
     b.disabled = true;
-    const label = b.lastChild.textContent;
-    b.lastChild.textContent = "Adding...";
     const r = await call("import_videos");
-    b.disabled = false;
-    b.lastChild.textContent = label;
-    if (!r) return;
-    if (r.error) toast(r.error);
-    if (r.ids && r.ids.length) {
-      if (!r.error) toast(r.ids.length > 1 ? `${r.ids.length} videos added` : "Video added");
-      await loadClips();
-      edTab = "added";
-      renderEditor();
-      openEditor(r.ids[0]);
+    if (!r || r.error || !r.job) {
+      b.disabled = false;
+      if (r && r.error) toast(r.error);
+      return;
     }
+    renderJobs(r.items);
+    // follow the job until every video is in, then show them
+    let opened = false;
+    while (true) {
+      await new Promise((res) => setTimeout(res, 400));
+      const p = await call("import_progress", r.job);
+      const items = (p && p.items) || [];
+      renderJobs(items);
+      const first = items.find((x) => x.state === "done");
+      if (first && !opened) {     // open the first one as soon as it's in, if nothing else is open
+        opened = true;
+        await loadClips();
+        edTab = "added";
+        renderEditor();
+        if (!openClipId && view === "editor") openEditor(first.id);
+      }
+      if (!items.length || items.every((x) => x.state === "done" || x.state === "error")) {
+        const ok = items.filter((x) => x.state === "done").length, bad = items.find((x) => x.state === "error");
+        if (bad) toast(bad.error);
+        else toast(ok > 1 ? `${ok} videos added` : "Video added");
+        await loadClips();
+        setTimeout(() => renderJobs([]), 1500);
+        break;
+      }
+    }
+    b.disabled = false;
   });
   for (const id of ["#go-verse", "#go-verse-logo"]) $(id).addEventListener("click", () => call("go_verse", "/Home"));
   $("#player-folder").addEventListener("click", () => call("show_in_folder", openClipId));
