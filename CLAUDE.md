@@ -1038,6 +1038,14 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   middle/bottom. Third button = "Without slow-mo". Looks and fades are NOT applied by default (addendum wanted Smooth
   fade + Punchy on kills by default; left for W to decide). Not built from the addendum: exposure, vibrance, tint,
   vignette, film LUTs, white/black fade colour picker, fade ramps drawn on the trim bar, single exact-frame render.
+  ROUND 3 (21 Dec 18:20, W's asks): panel = two tabs (Colour | Fades). STRENGTH bar under the look chips (0-200%,
+  finishes.STRENGTH / with_strength = ui lookValues: each control moved that share of the way from its resting value,
+  clamped; the recipe only ever carries final values; the sliders keep showing the look's own numbers; picking a look
+  puts strength back to 100%). FADES by length: recipe "fade" is now {"in": s, "out": s, "color": "black"|"white"}
+  (a FADES name still works, clean_fade), sliders 0-3s in 0.1 steps, FADES are one-tap chips, ramps drawn on the trim
+  bar (#trim-fade-in/out, blue, white for white). W agreed fades and looks stay OFF by default. Fade spots = the trim
+  handles (told W; he may still want free start/end spots or frame steps: ask before building). Local UI tests live in
+  /tmp/fin/tools (uitest.py, uitest3.py, parity.py; not in the repo).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

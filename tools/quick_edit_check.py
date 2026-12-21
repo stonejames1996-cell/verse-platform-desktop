@@ -105,6 +105,28 @@ def colour_checks(ff, lib, clip):
             wrong.append("no sound")
         rows.append((f"fade: {fade['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
         bad += [f"{fade['label']}: {w}" for w in wrong]
+    # a fade set by hand: 1.2 seconds in, none out. Still dark half way through the fade, bright at the very end
+    t = time.time()
+    wrong = []
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "fade": {"in": 1.2, "out": 0}}, "libx264", watermark=False)
+    out = lib.abs_path(new)
+    half, done, last = pixel(ff, out, 0.6, 640, 360), pixel(ff, out, 1.5, 640, 360), pixel(ff, out, 5.95, 640, 360)
+    if not (half and 70 < max(half) < 200):
+        wrong.append(f"half way through a 1.2s fade in the white square is {half}")
+    if not (is_white(done) and is_white(last)):
+        wrong.append(f"after the fade in ({done}) or at the end with no fade out ({last}) it isn't white")
+    if new.get("edited", {}).get("fade") != {"in": 1.2, "out": 0.0, "color": "black"}:
+        wrong.append(f"the clip remembers the fade as {new.get('edited', {}).get('fade')}")
+    rows.append(("fade: 1.2s in, by hand", round(time.time() - t, 1), new["duration"], "", wrong))
+    bad += [f"fade by hand: {w}" for w in wrong]
+    # strength: half of Punchy is half way there, double is clamped inside each control's range
+    half_look = finishes.with_strength({"contrast": 1.12, "saturation": 1.30}, 0.5)
+    if half_look != {"contrast": 1.06, "saturation": 1.15}:
+        bad.append(f"Punchy at half strength came out {half_look}")
+    if finishes.with_strength({"contrast": 1.5, "warmth": 0.8}, 2.0) != {"contrast": 1.6, "warmth": 1.0}:
+        bad.append("double strength isn't kept inside the controls' ranges")
+    if finishes.with_strength({"contrast": 1.12}, 0) != {}:
+        bad.append("zero strength should leave nothing to do")
     # word placement: the words' own height tells top from middle from bottom
     ys = {}
     for pos in finishes.POSITIONS:

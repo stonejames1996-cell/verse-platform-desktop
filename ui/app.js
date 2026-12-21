@@ -712,8 +712,9 @@ function openPlayer(id) {
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
   $("#quick-caption").value = "";
   if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
-  look = { values: {}, fade: "none" };   // every clip starts untouched
+  look = freshLook();   // every clip starts untouched
   lookOpen = false;
+  lookTab = "colour";
   call("quick_edit_options", id).then((o) => { if (o && o.luma && openClipId === id) { lookLuma = o.luma; applyLook(); } });
   renderMoment();
   $("#remove-voice").checked = false;
@@ -749,18 +750,32 @@ const QUICK = {
 // ---- colour and fades for the next edit. The lists (controls, looks, fades) come from the app (finishes.py),
 // so the panel draws itself from them.
 let OPT = null;
-let look = { values: {}, fade: "none" };
+const freshLook = () => ({ values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black" });
+let look = freshLook();
 let lookOpen = false;
+let lookTab = "colour";
 let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
 const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom" };
-function lookValues() {   // only the controls moved off their default
+function offDefault(values) {   // only the controls moved off their resting value
   const out = {};
   if (!OPT) return out;
   for (const c of OPT.controls) {
-    const v = look.values[c.key];
+    const v = values[c.key];
     if (v != null && Math.abs(v - c.default) > 0.004) out[c.key] = Math.round(v * 1000) / 1000;
   }
   return out;
+}
+function lookValues() {   // what the edit gets: the sliders at the chosen strength (same sum as finishes.with_strength)
+  const out = {};
+  if (!OPT) return out;
+  for (const c of OPT.controls) {
+    if (look.values[c.key] == null) continue;
+    out[c.key] = Math.min(c.max, Math.max(c.min, c.default + (look.values[c.key] - c.default) * look.strength));
+  }
+  return offDefault(out);
+}
+function lookFade() {
+  return { in: Math.round(look.fadeIn * 100) / 100, out: Math.round(look.fadeOut * 100) / 100, color: look.fadeColor };
 }
 // The same sums as finishes.colour_matrix, so the video shows what the edit will look like
 function colourMatrix(v) {
@@ -774,37 +789,65 @@ function colourMatrix(v) {
   g = g.map((x) => x / n);
   return g.map((gain, i) => [...L.map((l, j) => ((i === j ? s : 0) + (k - s) * l) * gain), (add + nudge[i]) * gain]);
 }
+const secs = (x) => (x > 0 ? `${x.toFixed(1)}s` : "Off");
+function renderFadeRamps() {   // the fades drawn on the trim bar, at the two handles
+  const show = quickOpen() && OPT;
+  for (const [id, len, at] of [["#trim-fade-in", look.fadeIn, trim.start], ["#trim-fade-out", look.fadeOut, trim.end]]) {
+    const e = $(id);
+    const part = Math.min(len, (trim.end - trim.start) / 3);
+    e.hidden = !(show && part > 0);
+    if (e.hidden) continue;
+    e.style.width = (part / trim.dur) * 100 + "%";
+    e.style.left = ((id === "#trim-fade-in" ? at : at - part) / trim.dur) * 100 + "%";
+    e.classList.toggle("white", look.fadeColor === "white");
+    e.title = `${id === "#trim-fade-in" ? "Fade in" : "Fade out"}: ${part.toFixed(1)}s`;
+  }
+}
 function applyLook(show = true) {
-  const v = lookValues(), on = Object.keys(v).length > 0;
+  const v = lookValues(), on = Object.keys(v).length > 0, base = offDefault(look.values);
   $("#look-matrix").setAttribute("values",
     colourMatrix(v).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
   $("#player-video").classList.toggle("look-on", on && show && quickOpen());
-  const fadeOn = look.fade && look.fade !== "none";
+  const fadeOn = look.fadeIn > 0 || look.fadeOut > 0;
   const t = $("#look-toggle");
   t.classList.toggle("on", on || fadeOn);
   t.setAttribute("aria-expanded", String(lookOpen && quickOpen()));
   $("#look").hidden = !(lookOpen && quickOpen() && OPT);
   $("#stage").classList.toggle("with-look", !$("#look").hidden);
+  renderFadeRamps();
   if (!OPT) return;
+  for (const tab of $$("#look-in .look-tab")) tab.setAttribute("aria-selected", String(tab.dataset.tab === lookTab));
+  for (const page of $$("#look-in .look-page")) page.hidden = page.dataset.tab !== lookTab;
   for (const c of OPT.controls) {
     const val = look.values[c.key] == null ? c.default : look.values[c.key];
     const r = $(`#look-in input[data-key="${c.key}"]`);
     if (r && Number(r.value) !== val) r.value = val;
     const o = $(`#look-in output[data-key="${c.key}"]`);
-    if (o) o.textContent = (val > c.default ? "+" : "") + (Math.round((val - c.default) * 100));
+    if (o) o.textContent = (val > c.default ? "+" : "") + Math.round((val - c.default) * 100);
   }
-  const now = JSON.stringify(v);
-  for (const chip of $$("#look-in .look-chip")) {
-    const want = {};
+  // strength only means something once a look or a slider is set
+  const sRow = $("#look-strength-row"), hasLook = Object.keys(base).length > 0;
+  sRow.classList.toggle("off", !hasLook);
+  $("#look-strength").disabled = !hasLook;
+  if (Number($("#look-strength").value) !== look.strength) $("#look-strength").value = look.strength;
+  $("#look-strength-out").textContent = Math.round(look.strength * 100) + "%";
+  const now = JSON.stringify(base);
+  for (const chip of $$("#look-in .look-chip[data-look]")) {
     const lk = OPT.looks.find((x) => x.key === chip.dataset.look);
-    for (const c of OPT.controls) if (lk.values[c.key] != null && Math.abs(lk.values[c.key] - c.default) > 0.004) want[c.key] = lk.values[c.key];
-    chip.classList.toggle("on", JSON.stringify(want) === now);
+    chip.classList.toggle("on", JSON.stringify(offDefault(lk.values)) === now);
   }
-  const f = $("#look-fade");
-  if (f && f.value !== look.fade) f.value = look.fade;
+  for (const chip of $$("#look-in .look-chip[data-fade]")) {
+    const f = OPT.fades.find((x) => x.key === chip.dataset.fade);
+    chip.classList.toggle("on", Math.abs(f.in - look.fadeIn) < 0.005 && Math.abs(f.out - look.fadeOut) < 0.005 && (f.color === look.fadeColor || !fadeOn));
+  }
+  for (const [id, val] of [["#look-fade-in", look.fadeIn], ["#look-fade-out", look.fadeOut]]) {
+    if (Number($(id).value) !== val) $(id).value = val;
+    $(id + "-out").textContent = secs(val);
+  }
+  for (const b of $$("#look-in .look-colour button")) b.setAttribute("aria-pressed", String(b.dataset.color === look.fadeColor));
 }
 function resetLook() {
-  look = { values: {}, fade: "none" };
+  look = freshLook();
   applyLook();
 }
 function buildLookPanel() {
@@ -813,31 +856,51 @@ function buildLookPanel() {
   pos.replaceChildren(...OPT.positions.map((p) => el("option", { value: p }, POS_LABEL[p] || p)));
   const box = $("#look-in");
   const compare = el("button", { class: "btn btn-quiet btn-sm", type: "button", title: "Hold to see the clip without the colour changes" }, "Hold to compare");
-  const show = (yes) => applyLook(yes);
-  compare.addEventListener("pointerdown", () => show(false));
-  for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) compare.addEventListener(ev, () => show(true));
+  compare.addEventListener("pointerdown", () => applyLook(false));
+  for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) compare.addEventListener(ev, () => applyLook(true));
+  const slider = (id, label, min, max, step, value, oninput, ondblclick) => el("label", { class: "look-row" },
+    el("span", {}, label),
+    el("input", { type: "range", id, min, max, step, value, "aria-label": label, oninput, ondblclick }),
+    el("output", { id: id + "-out" }, ""));
+  const S = OPT.strength;
   box.replaceChildren(
-    el("div", { class: "look-head" }, el("strong", {}, "Colour and fades"),
+    el("div", { class: "look-head" },
+      el("div", { class: "look-tabs", role: "tablist" },
+        ...[["colour", "Colour"], ["fades", "Fades"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
+          onclick: () => { lookTab = k; applyLook(); } }, name))),
       el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
-    el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
-      onclick: () => { look.values = { ...l.values }; applyLook(); } }, l.label))),
-    ...OPT.controls.map((c) => el("label", { class: "look-row" },
-      el("span", {}, c.label),
-      el("input", { type: "range", min: c.min, max: c.max, step: c.step, value: c.default, "data-key": c.key, "aria-label": c.label,
-        oninput: (e) => { look.values[c.key] = Number(e.target.value); applyLook(); },
-        ondblclick: () => { delete look.values[c.key]; applyLook(); } }),
-      el("output", { "data-key": c.key }, "0"))),
-    el("label", { class: "look-row look-fade-row" }, el("span", {}, "Fade"),
-      el("select", { id: "look-fade", "aria-label": "Fade in and out", onchange: (e) => { look.fade = e.target.value; applyLook(); } },
-        ...OPT.fades.map((f) => el("option", { value: f.key }, f.label)))),
-    el("div", { class: "look-foot" }, compare, el("span", { class: "muted" }, "Used by the next edit you make. Fades show in the finished clip.")));
+    el("div", { class: "look-page", "data-tab": "colour" },
+      el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
+        onclick: () => { look.values = { ...l.values }; look.strength = 1; applyLook(); } }, l.label))),
+      el("label", { class: "look-row look-strength", id: "look-strength-row", title: "How much of this look: less to the left, more to the right" },
+        el("span", {}, "Strength"),
+        el("input", { type: "range", id: "look-strength", min: S.min, max: S.max, step: S.step, value: S.default, "aria-label": "Strength of the look",
+          oninput: (e) => { look.strength = Number(e.target.value); applyLook(); },
+          ondblclick: () => { look.strength = 1; applyLook(); } }),
+        el("output", { id: "look-strength-out" }, "100%")),
+      ...OPT.controls.map((c) => el("label", { class: "look-row" },
+        el("span", {}, c.label),
+        el("input", { type: "range", min: c.min, max: c.max, step: c.step, value: c.default, "data-key": c.key, "aria-label": c.label,
+          oninput: (e) => { look.values[c.key] = Number(e.target.value); applyLook(); },
+          ondblclick: () => { delete look.values[c.key]; applyLook(); } }),
+        el("output", { "data-key": c.key }, "0"))),
+      el("div", { class: "look-foot" }, compare)),
+    el("div", { class: "look-page", "data-tab": "fades", hidden: true },
+      el("div", { class: "look-chips" }, ...OPT.fades.map((f) => el("button", { class: "look-chip", type: "button", "data-fade": f.key,
+        onclick: () => { look.fadeIn = f.in; look.fadeOut = f.out; look.fadeColor = f.color; applyLook(); } }, f.label))),
+      slider("look-fade-in", "Fade in", 0, OPT.fade_max, 0.1, 0, (e) => { look.fadeIn = Number(e.target.value); applyLook(); }, () => { look.fadeIn = 0; applyLook(); }),
+      slider("look-fade-out", "Fade out", 0, OPT.fade_max, 0.1, 0, (e) => { look.fadeOut = Number(e.target.value); applyLook(); }, () => { look.fadeOut = 0; applyLook(); }),
+      el("div", { class: "look-row look-colour" }, el("span", {}, "Fade from"),
+        el("div", { class: "seg" }, ...[["black", "Black"], ["white", "White"]].map(([k, name]) => el("button", { type: "button", "data-color": k,
+          onclick: () => { look.fadeColor = k; applyLook(); } }, name)))),
+      el("p", { class: "muted look-note" }, "The fade in starts at the left handle of the part you picked and the fade out ends at the right handle. You'll see them in the finished clip.")));
   applyLook();
 }
 async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
-  const colour = lookValues(), fade = look.fade || "none";
-  if (kind === "plain" && !caption && !Object.keys(colour).length && fade === "none") return toast("Add words, a colour look or a fade first");
+  const colour = lookValues(), fade = lookFade();
+  if (kind === "plain" && !caption && !Object.keys(colour).length && !(fade.in || fade.out)) return toast("Add words, a colour look or a fade first");
   if (kind !== "plain" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
@@ -870,6 +933,7 @@ function renderTrim() {
   $("#trim-fill").style.width = pct(trim.end - trim.start) + "%";
   const len = trim.end - trim.start;
   $("#trim-label").textContent = `${fmtDur(trim.start)} to ${fmtDur(trim.end)}  ·  ${len.toFixed(1)}s`;
+  if (OPT) renderFadeRamps();
   $("#trim-hint").textContent = trim.dur <= MAX_POST()
     ? "The whole clip fits. Drag the ends to post just part of it."
     : `This clip is ${fmtDur(trim.dur)} long. Verse posts can be up to ${MAX_POST()} seconds, so pick the best part.`;

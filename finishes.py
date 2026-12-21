@@ -11,7 +11,9 @@ A "recipe" is a plain dict saying what to do with one clip:
      "caption": "he never saw me",   words on screen for the whole clip, "" for none
      "caption_pos": "auto",          where the words go: "auto", "top", "middle" or "bottom"
      "colour": {"contrast": 1.12},   colour correction, only the controls that were moved (see CONTROLS)
-     "fade": "smooth"}               fade in and out, a name from FADES ("none" for no fade)
+     "fade": {"in": 0.5, "out": 0.8, "color": "black"}}
+                                     fade in and out in seconds (0 = none), from black or white. A name from FADES
+                                     ("smooth") works too. Fades sit at the start and end of the chosen part.
 
 `plan()` checks a recipe and works out the timings, `graph()` turns the plan into one FFmpeg filter graph
 (nothing here runs FFmpeg or touches files except `caption_png`). library.ClipLibrary.quick_edit does the rest:
@@ -64,6 +66,10 @@ FADES = [
 ]
 # What "brightness of a colour" means depends on how a clip's colours are stored. Our recordings are "601";
 # clips from elsewhere are often "709". Only the live preview needs to know (library.probe_matrix tells it).
+FADE_MAX = 3.0                    # the longest a fade in or a fade out can be, seconds
+# "How much of this look": every colour control is pulled towards (below 1) or pushed past (above 1) its setting.
+# The app works the final numbers out before it asks for an edit, so a recipe only ever holds final values.
+STRENGTH = {"min": 0.0, "max": 2.0, "default": 1.0, "step": 0.05}
 LUMAS = {"601": (0.299, 0.587, 0.114), "709": (0.2126, 0.7152, 0.0722)}
 # eq's whole-number sums land one step low on each colour-difference channel whenever saturation is changed;
 # on screen that is this small push to red, green and blue (it leans a hair green). Kept so the preview is exact.
@@ -75,7 +81,17 @@ WARM = 0.16                       # how far full warmth pushes red up and blue d
 def options():
     """Everything the app's panel needs to draw itself."""
     return {"controls": CONTROLS, "looks": LOOKS, "fades": FADES, "positions": list(POSITIONS),
-            "lumas": LUMAS, "sat_nudge": SAT_NUDGE}
+            "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX}
+
+
+def with_strength(colour, strength=1.0):
+    """A colour setting at some strength: each control moved that share of the way from its resting value."""
+    out = {}
+    for c in CONTROLS:
+        if isinstance(colour, dict) and colour.get(c["key"]) is not None:
+            v = c["default"] + (float(colour[c["key"]]) - c["default"]) * float(strength)
+            out[c["key"]] = min(c["max"], max(c["min"], v))
+    return clean_colour(out)
 
 
 def clean_colour(colour):
@@ -136,11 +152,21 @@ def colour_filters(colour):
     return out
 
 
-def fade_by_name(name):
-    for f in FADES:
-        if f["key"] == name:
-            return f
-    return FADES[0]
+def clean_fade(fade):
+    """A fade as {"in": seconds, "out": seconds, "color": "black" or "white"}. Takes that, or a name from FADES."""
+    if isinstance(fade, str):
+        fade = next((f for f in FADES if f["key"] == fade), None)
+    out = {"in": 0.0, "out": 0.0, "color": "black"}
+    if not isinstance(fade, dict):
+        return out
+    for k in ("in", "out"):
+        try:
+            out[k] = round(min(FADE_MAX, max(0.0, float(fade.get(k) or 0))), 2)
+        except (TypeError, ValueError):
+            pass
+    if fade.get("color") == "white":
+        out["color"] = "white"
+    return out
 
 
 class RecipeError(Exception):
@@ -176,7 +202,7 @@ def plan(recipe, duration):
     caption = clean_caption(r.get("caption"))
     caption_pos = r.get("caption_pos") if r.get("caption_pos") in POSITIONS else "auto"
     colour = clean_colour(r.get("colour"))
-    fade = fade_by_name(r.get("fade"))
+    fade = clean_fade(r.get("fade"))
     if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"]):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
@@ -205,7 +231,8 @@ def plan(recipe, duration):
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
             "slowmo": slowmo, "zoom": zoom, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
-            "colour": colour, "fade": fade["key"] if (fade_in or fade_out) else "",
+            "colour": colour,
+            "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
             "out_len": out_len, "moment_out": moment_out}
 
