@@ -111,6 +111,12 @@ def try_one(ff, name):
             row["note"] = attach_and_signal(p.pid, 0, 0)
         elif name == "attach + ctrl_break":
             row["note"] = attach_and_signal(p.pid, 1, p.pid)
+        elif name == "stop_gently":   # the recorder's own helper
+            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            import rewind_core as rc
+            stop.set()
+            p.stdin.close()
+            row["note"] = f"returned {rc.stop_gently(p)}"
     except Exception as e:
         row["note"] = f"{type(e).__name__}: {e}"
     try:
@@ -127,8 +133,8 @@ def try_one(ff, name):
 
 
 def child(ff, out):
-    names = (["terminate", "close stdin", "ctrl_break", "attach + ctrl_c", "attach + ctrl_break"] if WIN
-             else ["terminate", "close stdin", "sigint"])
+    names = (["terminate", "close stdin", "ctrl_break", "attach + ctrl_c", "attach + ctrl_break", "stop_gently",
+              "stop_gently"] if WIN else ["terminate", "close stdin", "sigint", "stop_gently"])
     rows = []
     for n in names:
         try:

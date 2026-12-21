@@ -274,6 +274,53 @@ def encoder_args(enc, bitrate, fps):
     return ["-c:v", enc, "-preset", "superfast", "-tune", "zerolatency"] + common
 
 
+_console_lock = threading.Lock()
+
+
+def stop_gently(proc, wait=3.0):
+    """Asks FFmpeg to finish up, the way Ctrl+C does, so the chunk it was writing is closed properly
+    instead of being lost. True if it exited; False means it couldn't be asked (or didn't listen) and
+    the caller should stop it the hard way.
+
+    Windows only delivers Ctrl+C through a console. FFmpeg runs with a hidden console of its own
+    (CREATE_NO_WINDOW), so the app joins that console for a moment, sends Ctrl+C to it, and leaves.
+    Only done when the app has no console itself (the installed app): from a developer's console it
+    would mean letting go of that console, so there FFmpeg is simply terminated as before."""
+    if proc.poll() is not None:
+        return True
+    try:
+        if not IS_WINDOWS:
+            import signal
+            proc.send_signal(signal.SIGINT)
+        else:
+            import ctypes
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.GetConsoleWindow.restype = ctypes.c_void_p
+            with _console_lock:
+                if k32.GetConsoleWindow() or not k32.AttachConsole(proc.pid):
+                    return False
+                try:
+                    # the app ignores Ctrl+C itself from here on. It's never switched back: a windowed
+                    # app has no console to get one from, and switching back too early could let this
+                    # very Ctrl+C close the app
+                    k32.SetConsoleCtrlHandler(None, True)
+                    if not k32.GenerateConsoleCtrlEvent(0, 0):
+                        return False
+                    try:
+                        proc.wait(wait)   # still on its console until it's gone, so the signal can't be missed
+                    except subprocess.TimeoutExpired:
+                        pass
+                finally:
+                    k32.FreeConsole()
+        proc.wait(wait if not IS_WINDOWS else 0.2)
+        return True
+    except subprocess.TimeoutExpired:
+        return False
+    except Exception:
+        log.debug("gentle stop failed", exc_info=True)
+        return False
+
+
 # --------------------------------------------------------------------------- desktop audio
 
 class AudioFeeder:
@@ -803,11 +850,12 @@ class Recorder:
                     self.proc.stdin.close()
             except OSError:
                 pass
-            self.proc.terminate()
-            try:
-                self.proc.wait(5)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
+            if not stop_gently(self.proc):
+                self.proc.terminate()
+                try:
+                    self.proc.wait(5)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
         self.proc = None
 
     def _ffmpeg_error(self):
