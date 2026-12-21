@@ -963,10 +963,13 @@ class Recorder:
                 # that way the clip includes the exact moment you hit the key, with no broken frames
                 current = segs[-1]
                 deadline = time.time() + SEGMENT_SECONDS + 1.5
-                while time.time() < deadline and self.segments()[-1] == current:
+                while time.time() < deadline:
+                    nxt = self.segments()
+                    if not nxt or nxt[-1] != current:   # (no chunks at all: the buffer was just cleared)
+                        break
                     time.sleep(0.05)
                 segs = self.segments()
-                if segs[-1] != current:
+                if segs and segs[-1] != current:
                     segs = segs[:segs.index(current) + 1] if current in segs else segs[:-1]
             segs = [x for x in segs if _size(x) > 4096]  # skip empty chunks left by a capture crash
             count = math.ceil(seconds / SEGMENT_SECONDS)
