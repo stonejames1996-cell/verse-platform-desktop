@@ -191,13 +191,21 @@ def run_quiet(cmd, timeout=20):
         return -1, str(e)
 
 
+# How many frames (or sound packets) each FFmpeg input may hold while the encoder catches up. In normal
+# play this queue is empty. It only fills when the encoder falls behind, and then every queued frame is
+# held until it's used: on the standard path that's raw picture in memory (8.3 MB a frame at 1080p,
+# 14.7 MB at 1440p, 33 MB at 4K), on the GPU-only path it's graphics memory. 128 is about 2 seconds of
+# slack at 60 fps and tops out near 1 GB at 1080p; the old 1024 allowed 17 seconds and over 8 GB.
+INPUT_QUEUE = 128
+
+
 def input_queue_args(ff):
     """Bigger input queues stop dropped frames on busy PCs, but newer FFmpeg builds refuse the option on
     inputs and then nothing records at all, so only use it when this FFmpeg takes it."""
-    code, err = run_quiet([ff, "-hide_banner", "-thread_queue_size", "1024", "-f", "lavfi",
+    code, err = run_quiet([ff, "-hide_banner", "-thread_queue_size", str(INPUT_QUEUE), "-f", "lavfi",
                            "-i", "color=black:s=64x36:r=5", "-frames:v", "1", "-f", "null", "-"])
     if code == 0:
-        return ["-thread_queue_size", "1024"]
+        return ["-thread_queue_size", str(INPUT_QUEUE)]
     log.info("This FFmpeg doesn't take thread_queue_size on inputs, recording without it")
     return []
 
