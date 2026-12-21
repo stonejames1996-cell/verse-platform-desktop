@@ -769,17 +769,21 @@ class MediaServer:
                 rng = self.headers.get("Range")
                 if rng and rng.startswith("bytes="):
                     a, _, b = rng[6:].split(",")[0].partition("-")
-                    if a:
-                        start = int(a)
-                        end = int(b) if b else end
-                    else:
-                        start = max(0, size - int(b))
+                    try:
+                        if a:
+                            start = int(a)
+                            end = int(b) if b else end
+                        else:
+                            start = max(0, size - int(b))
+                    except ValueError:   # a Range that isn't numbers: ignore it and send the whole file
+                        start, end, rng = 0, size - 1, None
                     end = min(end, size - 1)
                     if start > end:
                         self.send_response(416)
                         self.send_header("Content-Range", f"bytes */{size}")
                         self.end_headers()
                         return
+                if rng and rng.startswith("bytes="):
                     self.send_response(206)
                     self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
                 else:
