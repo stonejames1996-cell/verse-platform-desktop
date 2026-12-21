@@ -278,5 +278,21 @@ try:
 except Exception as e:
     print("WebView2 lean window check skipped or failed:", repr(e)[:200])
 
+# ---- memory used by saving a clip (fake footage, the recorder's real save_clip, the bundled FFmpeg)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import save_mem_check
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\nsaving a clip, memory used:")
+        rows = save_mem_check.run(ff)
+        save_mem_check.show(rows)
+        if not all(r.get("saved") and r.get("audio") for r in rows):
+            problems.append(f"saving a made-up clip failed or lost its sound: {rows}")
+except Exception as e:
+    import traceback
+    traceback.print_exc()
+    problems.append(f"save memory check crashed: {e}")
+
 print("\nPROBLEMS:" if problems else "\nAll good", *problems, sep="\n  ")
 sys.exit(1 if problems else 0)
