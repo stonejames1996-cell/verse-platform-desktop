@@ -5,8 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Fades now show in the clip viewer as the video plays (black or white), not only in the finished clip.
-* Trim bar looks like the website's: second marks above it, the handles sit inside the blue box, and a white line with a dot shows where the video is. Click or drag on the bar outside the box to move through the video. The big moment marker is now gold so it doesn't mix up with the white line.
+(nothing yet)
 
 Not in `main` yet (each needs a real game on a real PC first):
 

@@ -1068,6 +1068,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   the whole part (length kept); added videos (imported) start on 0-60s, recordings on the last 60s.
   RELEASED 1.6.1 21 Dec 21:57 (W: "lets push that release"): Video editor page, add videos from PC with progress, sliding 60s box.
   21 Dec 22:20 (held): fade preview = #fade-veil over the video (fadeAmount(t), same sums as the export, capped 0.55 when paused + hovered so the controls stay usable); trim bar restyle: #trim-ruler second marks, native thumbs see-through, grips drawn in the fill border, #trim-playhead white line + dot (rAF while playing), click/drag bar to scrub, moment marker gold.
+  RELEASED 1.6.2 21 Dec 22:22 (W: "we can release"): fade preview + website-style trim bar. X post graphic for the video editor: /home/claude/vepost/build.py (wide + square, colour panel beside the window, verseplatform.gg/download).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
