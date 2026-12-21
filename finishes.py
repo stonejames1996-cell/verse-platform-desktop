@@ -61,6 +61,11 @@ LOOKS = [
     {"key": "warm", "label": "Warm", "values": {"saturation": 1.05, "warmth": 0.40}},
     {"key": "cold", "label": "Cold", "values": {"contrast": 1.05, "warmth": -0.40}},
     {"key": "night", "label": "Night boost", "values": {"brightness": 0.07, "contrast": 1.05}},
+    {"key": "vivid", "label": "Vivid", "values": {"contrast": 1.15, "saturation": 1.50}},
+    {"key": "moody", "label": "Moody", "values": {"brightness": -0.04, "contrast": 1.22, "saturation": 0.78, "warmth": -0.15}},
+    {"key": "golden", "label": "Golden hour", "values": {"brightness": 0.02, "contrast": 1.05, "saturation": 1.15, "warmth": 0.85}},
+    {"key": "faded", "label": "Faded", "values": {"brightness": 0.04, "contrast": 0.84, "saturation": 0.85}},
+    {"key": "mono", "label": "Black and white", "values": {"contrast": 1.18, "saturation": 0.0}},
 ]
 # name, seconds in, seconds out, colour
 FADES = [
