@@ -947,21 +947,23 @@ class Recorder:
                              "Not recording right now. Start a game, or switch to Always record")
                 return None
             snap = tempfile.mkdtemp(prefix="verse_platform_save_")
-            # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this)
+            # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this). Copied through
+            # a 1 MB buffer, file to file: the clip itself never sits in the app's memory
             groups = collections.OrderedDict()
             for seg in pick:
                 run_id = os.path.basename(seg).split("_")[1]
+                path = groups.get(run_id) or os.path.join(snap, f"run_{run_id}.ts")
                 try:
-                    with open(seg, "rb") as r:
-                        groups.setdefault(run_id, bytearray()).extend(r.read())
+                    with open(seg, "rb") as r, open(path, "ab") as w:
+                        groups[run_id] = path
+                        good = w.tell()
+                        try:
+                            shutil.copyfileobj(r, w, 1 << 20)
+                        except OSError:
+                            w.truncate(good)   # half a chunk would knock the rest out of line: leave it out whole
                 except OSError:
                     pass
-            parts = []
-            for run_id, data in groups.items():
-                path = os.path.join(snap, f"run_{run_id}.ts")
-                with open(path, "wb") as w:
-                    w.write(data)
-                parts.append(path)
+            parts = list(groups.values())
             if len(parts) > 1:
                 # a piece cut off by a capture crash can be too broken to read, so drop those
                 parts = [p for p in parts if run_quiet([self.ff, "-v", "error", "-i", p, "-t", "0.2",
