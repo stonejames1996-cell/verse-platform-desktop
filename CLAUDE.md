@@ -1053,7 +1053,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Shape picker in Quick edits + two buttons "Make with slow-mo" / "Make without slow-mo" (TikTok ready gone). Panel
   button "Slow-mo, colour and fades", tabs Slow-mo | Colour | Fades. Known (W: leave for now): cards already burned
   into the saved clip slow down with the footage; proper fix = keep a clean copy per clip. Merged into main, 1.6.0.
-  VIDEO EDITOR PAGE (21 Dec 21:40, W, held for the next release): rail button data-view="editor" (icon i-editor) ->
+  VIDEO EDITOR PAGE (21 Dec 21:40, W, held for the next release): rail button data-view="editor" (clapperboard icon i-editor, W) ->
   #view-editor (renderEditor: tabs all/added/edits, 24 per page; card click = openEditor = setQuickOpen(true) +
   openPlayer). "Add videos from your PC" = Api.import_videos (OPEN_DIALOG, multiple, max 20) -> library.import_video
   (VIDEO_TYPES, probe_codecs; h264+yuv420p+aac/none = -c copy, else _run_encode to MP4; saved in <clips>/Added videos;
