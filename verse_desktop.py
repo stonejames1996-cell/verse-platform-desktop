@@ -1693,6 +1693,25 @@ class Api:
         a.bump()
         return {"ok": True, "id": c["id"], "title": c["title"]}
 
+    def quick_edit(self, clip_id, recipe):
+        """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical.
+        Makes a new clip and leaves the one it came from alone."""
+        if not self._from_library():
+            return None
+        a = self._app
+        r = recipe if isinstance(recipe, dict) else {}
+        try:
+            c = a.library.quick_edit(clip_id, r, a.rec.encoder if a.rec else "libx264",
+                                     watermark=a.cfg.get("clip_watermark", True), remove_voice=bool(r.get("remove_voice")))
+        except ExportError as e:
+            return {"error": str(e)}
+        except Exception as e:
+            log.exception("Quick edit failed")
+            return {"error": f"Couldn't make the edit ({e})"}
+        log.info("Quick edit made: %s (%.1fs)", c.get("edited"), c.get("duration") or 0)
+        a.bump()
+        return {"ok": True, "id": c["id"], "title": c["title"]}
+
     def recap_preview(self):
         if not self._from_library():
             return None

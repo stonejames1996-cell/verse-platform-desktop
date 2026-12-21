@@ -294,6 +294,20 @@ except Exception as e:
     traceback.print_exc()
     problems.append(f"save memory check crashed: {e}")
 
+# ---- quick edits (finishes.py): slow-mo, zoom, words and vertical with the bundled FFmpeg
+try:
+    import quick_edit_check
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\nquick edits on a made-up clip:")
+        rows, wrong = quick_edit_check.run(ff)
+        quick_edit_check.show(rows)
+        problems += [f"quick edit: {w}" for w in wrong]
+except Exception as e:
+    import traceback
+    traceback.print_exc()
+    problems.append(f"quick edit check crashed: {e}")
+
 # ---- the sound device check, with COM set up once on its thread (the way _device_loop does it)
 try:
     import threading

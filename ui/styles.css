@@ -688,3 +688,24 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .apex-steps ul { margin: 6px 0 6px; padding-left: 18px; list-style: disc; }
 .apex-steps ul li { margin: 2px 0; }
 .apex-steps em { font-style: normal; color: #e4e4e7; }
+
+/* quick edits in the clip viewer */
+.trim-moment { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+.trim-moment::after { content: ""; position: absolute; top: -1px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; background: #fff; border-radius: 2px; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+.quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.quick[hidden], .trim-head [hidden] { display: none; }
+.quick input[type=text] { flex: 1 1 200px; min-width: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 13px; }
+.quick input[type=text]:focus { outline: none; border-color: #0DA2E7; }
+.quick input[type=text]::placeholder { color: var(--haze); }
+.quick .btn svg, #moment-set svg, #quick-toggle svg { width: 15px; height: 15px; }
+#quick-toggle svg:first-child { color: #0DA2E7; }
+#quick-toggle .chev { transition: transform .15s; }
+#quick-toggle[aria-expanded=true] .chev { transform: rotate(180deg); }
+.quick .btn[disabled] { opacity: .55; cursor: default; }
+.trim-head .moment-label { margin-left: auto; font-size: 13px; }
+.trim-head .moment-label[hidden] + #moment-set[hidden] + #trim-play { margin-left: auto; }
+.trim-head #moment-set, .trim-head #trim-play { margin-left: 0; }
+/* with the quick edits row open the video gives up a little height so the Publish button stays on screen;
+   on a very short window the box scrolls instead */
+.player.quick-open #player-video { max-height: max(220px, calc(100vh - 458px)); }
+.player.quick-open .player-box { max-height: calc(100vh - 24px); overflow-y: auto; }

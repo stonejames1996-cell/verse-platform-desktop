@@ -583,7 +583,8 @@ function clipCard(c) {
       el("div", { class: "clip-thumb" },
         c.thumb_url ? el("img", { src: c.thumb_url, alt: "", loading: "lazy" }) : null,
         el("span", { class: "ups" },
-          c.highlight && !posted && !c.review && !c.squad ? el("span", { class: "up auto" }, "Auto") : null,
+          c.highlight && !posted && !c.review && !c.squad && !c.edited ? el("span", { class: "up auto" }, "Auto") : null,
+          c.edited ? el("span", { class: "up auto" }, "Edit") : null,
           c.recap ? el("span", { class: "up auto" }, "Recap") : null,
           c.vertical ? el("span", { class: "up auto" }, "9:16") : null,
           c.squad_combo ? el("span", { class: "up squad" }, "Squad POV") : c.squad ? el("span", { class: "up squad" }, "Squad") : null,
@@ -707,9 +708,58 @@ function openPlayer(id) {
   v.play().catch(() => {});
   renderPlayerBar();
   $("#player-star").setAttribute("aria-pressed", String(!!c.starred));
+  // auto highlights know when the big moment was; for other clips it's marked by hand
+  moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
+  $("#quick-caption").value = "";
+  renderMoment();
   $("#remove-voice").checked = false;
   $("#voice-row").hidden = true;
   call("clip_tracks", id).then((n) => { if (openClipId === id) $("#voice-row").hidden = !(n >= 2); });
+}
+let moment = null;   // the big moment of the open clip, seconds in (quick edits slow down around it)
+function quickOpen() {
+  try { return localStorage.getItem("quickOpen") === "1"; } catch (e) { return false; }
+}
+function setQuickOpen(on) {
+  try { localStorage.setItem("quickOpen", on ? "1" : "0"); } catch (e) { /* private mode: just not remembered */ }
+  renderMoment();
+}
+function renderMoment() {
+  const open = quickOpen();
+  $("#quick").hidden = !open;
+  $("#player").classList.toggle("quick-open", open);
+  $("#quick-toggle").setAttribute("aria-expanded", String(open));
+  $("#moment-label").hidden = $("#moment-set").hidden = !open;
+  const m = $("#trim-moment");
+  m.hidden = !open || moment == null;
+  if (moment != null) m.style.left = Math.min(100, (moment / trim.dur) * 100) + "%";
+  $("#moment-label").textContent = moment == null ? "No big moment marked yet" : `Big moment at ${fmtDur(moment)}`;
+  $("#moment-set").lastChild.textContent = moment == null ? "Mark the big moment here" : "Move it to here";
+}
+const QUICK = {
+  moment: { slowmo: true, zoom: true },
+  tiktok: { slowmo: true, zoom: true, vertical: "blur" },
+  caption: {},
+};
+async function quickEdit(b) {
+  if (b.disabled) return;
+  const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
+  if (kind === "caption" && !caption) return toast("Type the words you want on the clip first");
+  if (kind !== "caption" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
+  const btns = $$("[data-quick]");
+  btns.forEach((x) => (x.disabled = true));
+  const label = b.lastChild.textContent;
+  b.lastChild.textContent = "Making...";
+  $("#player-video").pause();
+  const r = await call("quick_edit", openClipId, { ...QUICK[kind], start: trim.start, end: trim.end, moment, caption,
+    remove_voice: $("#remove-voice").checked });
+  btns.forEach((x) => (x.disabled = false));
+  b.lastChild.textContent = label;
+  if (!r) return;
+  if (r.error) return toast(r.error);
+  toast("Edit saved to My clips");
+  await loadClips();
+  openPlayer(r.id);
 }
 function setupTrim(dur) {
   trim.dur = Math.max(1, dur);
@@ -719,6 +769,7 @@ function setupTrim(dur) {
   $("#trim-start").value = trim.start;
   $("#trim-end").value = trim.end;
   renderTrim();
+  renderMoment();
 }
 function renderTrim() {
   const pct = (x) => (x / trim.dur) * 100;
@@ -1058,6 +1109,14 @@ function wire() {
     toast("Vertical clip saved to My clips");
     await loadClips();
     openPlayer(r.id);
+  });
+  for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
+  $("#quick-toggle").addEventListener("click", () => setQuickOpen(!quickOpen()));
+  $("#moment-set").addEventListener("click", () => {
+    const v = $("#player-video");
+    moment = Math.round(v.currentTime * 10) / 10;
+    renderMoment();
+    toast(`Big moment set at ${fmtDur(moment)}`);
   });
   $("#recap-btn").addEventListener("click", async () => {
     const p = await call("recap_preview");

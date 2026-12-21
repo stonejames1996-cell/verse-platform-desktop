@@ -6,6 +6,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 Not in `main` yet (each needs a real game on a real PC first):
 
 * Recorder input queue 128 instead of 1024 (commit 5a4096a on the `recorder-memory` branch, taken back out of main for 1.5.9). Check for choppy clips or "Sound was held up" with a heavy game or Discord sharing before it goes in.
+* Quick edits (`one-click-finishes` branch): in the clip viewer, a Quick edits button opens a row with "Slow-mo the big moment", "TikTok ready" (slow-mo, zoom, vertical with blurred background) and "Words only", plus a box for words on the clip. Auto highlights already know their big moment; other clips get it marked by hand ("Mark the big moment here"). Each edit makes a new clip ("... (edit)") and leaves the original alone. Needs W to try it on real clips: is the slow part on the right moment, does the zoom look good in League and The Finals, how long an edit takes with the graphics card.
 * Clean FFmpeg stop (`recorder-clean-stop` branch): keeps the last 2 seconds when recording stops or restarts. Works on the build machine, not yet tried inside the installed app.
 
 

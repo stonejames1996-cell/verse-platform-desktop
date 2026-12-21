@@ -527,21 +527,31 @@
       <div class="trim-head">
         <strong>Choose the part to post</strong>
         <span class="muted" id="trim-label"></span>
+        <span class="muted moment-label" id="moment-label" hidden>No big moment marked yet</span>
+        <button class="btn btn-quiet btn-sm" id="moment-set" hidden title="Pause the video on the best bit, then press this. Quick edits slow down around it."><svg><use href="#i-target"/></svg>Mark the big moment here</button>
         <button class="btn btn-quiet btn-sm" id="trim-play"><svg><use href="#i-play"/></svg>Play selection</button>
       </div>
       <div class="trim-track" id="trim-track">
         <div class="trim-fill" id="trim-fill"></div>
         <input type="range" id="trim-start" min="0" max="60" step="0.1" value="0" aria-label="Start of the part to post">
         <input type="range" id="trim-end" min="0" max="60" step="0.1" value="60" aria-label="End of the part to post">
+        <div class="trim-moment" id="trim-moment" hidden title="The big moment"></div>
       </div>
       <p class="hint" id="trim-hint">Verse posts can be up to 60 seconds.</p>
       <div class="tools-row">
+        <button class="btn btn-quiet btn-sm" id="quick-toggle" aria-expanded="false" aria-controls="quick"><svg><use href="#i-bolt"/></svg>Quick edits<svg class="chev"><use href="#i-chev"/></svg></button>
         <label class="check" id="voice-row" hidden><input type="checkbox" id="remove-voice"> Remove my voice</label>
         <div class="vert">
           <span class="muted"><svg><use href="#i-phone"/></svg>Vertical for TikTok, Shorts and Reels:</span>
           <button class="btn btn-quiet btn-sm" data-vertical="blur">Blurred background</button>
           <button class="btn btn-quiet btn-sm" data-vertical="crop">Centre crop</button>
         </div>
+      </div>
+      <div class="quick" id="quick" hidden>
+        <input type="text" id="quick-caption" maxlength="80" spellcheck="true" autocomplete="off" placeholder="Words on the clip (optional)" aria-label="Words on the clip">
+        <button class="btn btn-sm" data-quick="moment" title="Slows down and pushes in on the big moment. Makes a new clip.">Slow-mo the big moment</button>
+        <button class="btn btn-sm" data-quick="tiktok" title="Slow-mo on the big moment, turned vertical for TikTok, Shorts and Reels. Makes a new clip."><svg><use href="#i-phone"/></svg>TikTok ready</button>
+        <button class="btn btn-quiet btn-sm" data-quick="caption" title="Only adds your words. Makes a new clip.">Words only</button>
       </div>
     </div>
     <div class="player-bar">
