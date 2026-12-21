@@ -60,12 +60,17 @@ def attach_and_signal(pid, event, group):
     k32.FreeConsole()
     if not k32.AttachConsole(pid):
         return f"AttachConsole failed ({ctypes.get_last_error()})"
-    k32.SetConsoleCtrlHandler(None, True)      # we ignore it ourselves
+    if event == 0:
+        # Ctrl+C goes to everything on the console, us included, so we have to ignore it ourselves.
+        # (That setting is inherited by programs started afterwards, which is why the app doesn't
+        # use this way: the next FFmpeg would ignore Ctrl+C too.)
+        k32.SetConsoleCtrlHandler(None, True)
     ok = k32.GenerateConsoleCtrlEvent(event, group)
     err = ctypes.get_last_error()
     time.sleep(0.5)
     k32.FreeConsole()
-    k32.SetConsoleCtrlHandler(None, False)
+    if event == 0:
+        k32.SetConsoleCtrlHandler(None, False)
     return "sent" if ok else f"GenerateConsoleCtrlEvent failed ({err})"
 
 
@@ -90,7 +95,7 @@ def try_one(ff, name):
     folder = tempfile.mkdtemp(prefix="verse_stoptest_")
     flags = 0
     if WIN:
-        flags = NO_WINDOW | (NEW_GROUP if "break" in name else 0)
+        flags = NO_WINDOW | (NEW_GROUP if "break" in name or name == "stop_gently" else 0)
     p, stop = launch(ff, folder, flags)
     time.sleep(5)
     row = {"how": name}
@@ -134,7 +139,7 @@ def try_one(ff, name):
 
 def child(ff, out):
     names = (["terminate", "close stdin", "ctrl_break", "attach + ctrl_c", "attach + ctrl_break", "stop_gently",
-              "stop_gently"] if WIN else ["terminate", "close stdin", "sigint", "stop_gently"])
+              "stop_gently", "stop_gently"] if WIN else ["terminate", "close stdin", "sigint", "stop_gently"])
     rows = []
     for n in names:
         try:
