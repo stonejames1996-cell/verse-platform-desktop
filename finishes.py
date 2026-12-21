@@ -97,6 +97,11 @@ def clean_slow(slow):
     out = {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED}
     if not isinstance(slow, dict):
         return out
+    for k in ("from", "to"):   # or the slow part's own start and end (seconds into the clip), picked by the player
+        try:
+            out[k] = round(max(0.0, float(slow[k])), 2)
+        except (KeyError, TypeError, ValueError):
+            pass
     for k, (lo, hi) in SLOW_LIMITS.items():
         try:
             out[k] = round(min(hi, max(lo, float(slow.get(k, out[k])))), 2)
@@ -251,10 +256,21 @@ def plan(recipe, duration):
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))
     a = b = None
-    if slowmo or zoom:
+    if moment is not None:
+        moment = float(moment) - start
+        if moment < 0 or moment > length:
+            moment = None if "from" in slow else moment
+    if (slowmo or zoom) and "from" in slow and "to" in slow:   # the player picked the slow part's start and end
+        a, b = max(0.0, slow["from"] - start), min(length, slow["to"] - start)
+        if b - a < 0.2:
+            raise RecipeError("The slow-mo part isn't inside the part you picked. Drag it on the trim bar")
+        if a < MIN_PART:
+            a = 0.0
+        if length - b < MIN_PART:
+            b = length
+    elif slowmo or zoom:
         if moment is None:
             raise RecipeError("Mark the big moment first: pause the video on it and press Mark the big moment")
-        moment = float(moment) - start
         if moment < 0 or moment > length:
             raise RecipeError("The big moment isn't inside the part you picked. Move the ends or mark it again")
         a, b = max(0.0, moment - slow["before"]), min(length, moment + slow["after"])
@@ -262,15 +278,14 @@ def plan(recipe, duration):
             a = 0.0
         if length - b < MIN_PART:
             b = length
-    elif moment is not None:
-        moment = float(moment) - start
-        if moment < 0 or moment > length:
-            moment = None
+    elif moment is not None and (moment < 0 or moment > length):
+        moment = None
     speed = slow["speed"] if slowmo else 1.0
     out_len, moment_out = length, moment
     if a is not None:
         out_len = length + (b - a) * (1 / speed - 1)
-        moment_out = a + (moment - a) / speed
+        if moment is not None:   # where the moment lands once the slow part is stretched
+            moment_out = moment if moment <= a else a + (min(moment, b) - a) / speed + max(0.0, moment - b)
     # fades never eat more than a third of a short clip each
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,

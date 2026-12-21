@@ -752,7 +752,7 @@ function openPlayer(id) {
   renderCaption();
   $("#quick-shape").value = "";
   look = freshLook();   // every clip starts untouched
-  lookOpen = false;
+  lookOpen = lookOpenSaved();
   lookTab = "slowmo";
   call("quick_edit_options", id).then((o) => { if (o && o.luma && openClipId === id) { lookLuma = o.luma; applyLook(); } });
   renderMoment();
@@ -761,18 +761,15 @@ function openPlayer(id) {
   call("clip_tracks", id).then((n) => { if (openClipId === id) $("#voice-row").hidden = !(n >= 2); });
 }
 let moment = null;   // the big moment of the open clip, seconds in (quick edits slow down around it)
-function quickOpen() {
-  try { return localStorage.getItem("quickOpen") === "1"; } catch (e) { return false; }
-}
-function setQuickOpen(on) {
-  try { localStorage.setItem("quickOpen", on ? "1" : "0"); } catch (e) { /* private mode: just not remembered */ }
-  renderMoment();
+function quickOpen() { return true; }   // the editing tools always show under the clip now
+function setQuickOpen() { renderMoment(); }
+function lookOpenSaved() {   // the Slow-mo, colour and fades panel starts open unless it was closed before
+  try { return localStorage.getItem("lookOpen") !== "0"; } catch (e) { return true; }
 }
 function renderMoment() {
   const open = quickOpen();
   $("#quick").hidden = !open;
   $("#player").classList.toggle("quick-open", open);
-  $("#quick-toggle").setAttribute("aria-expanded", String(open));
   $("#moment-label").hidden = $("#moment-set").hidden = !open;
   applyLook();
   const m = $("#trim-moment");
@@ -792,9 +789,9 @@ let OPT = null;
 // preset: the look chip picked (null = none or the sliders were moved by hand). strength only scales a preset;
 // values are the sliders as set by hand. slow*: the slow part around the big moment.
 const freshLook = () => ({ preset: null, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black",
-  slowBefore: OPT ? OPT.slow.before : 1.3, slowAfter: OPT ? OPT.slow.after : 0.3, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
+  slowFrom: null, slowTo: null, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
 let look = freshLook();
-let lookOpen = false;
+let lookOpen = true;
 let lookTab = "slowmo";
 let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
 const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom", custom: "Words: where you put them" };
@@ -848,15 +845,68 @@ function renderFadeRamps() {   // the fades drawn on the trim bar, at the two ha
     e.title = `${id === "#trim-fade-in" ? "Fade in" : "Fade out"}: ${part.toFixed(1)}s`;
   }
 }
-function renderSlowSpan() {   // the slow part drawn on the trim bar around the big moment
+// the slow part: picked by the player (drag it on the trim bar, or Starts here / Ends here), else around the big moment
+function fmtTenths(t) {   // 0:04.2
+  const m = Math.floor(t / 60), sec = t - m * 60;
+  return `${m}:${sec < 10 ? "0" : ""}${sec.toFixed(1)}`;
+}
+function slowSpan() {
+  if (look.slowFrom != null && look.slowTo != null) return [look.slowFrom, look.slowTo];
+  if (moment == null || !OPT) return null;
+  return [Math.max(0, moment - OPT.slow.before), Math.min(trim.dur || moment + OPT.slow.after, moment + OPT.slow.after)];
+}
+const SLOW_MIN = 0.3, SLOW_MAX = 10;
+function setSlow(a, b) {
+  a = Math.max(0, a); b = Math.min(trim.dur, b);
+  if (b - a < SLOW_MIN) b = Math.min(trim.dur, a + SLOW_MIN), a = Math.max(0, b - SLOW_MIN);
+  if (b - a > SLOW_MAX) b = a + SLOW_MAX;
+  look.slowFrom = Math.round(a * 10) / 10;
+  look.slowTo = Math.round(b * 10) / 10;
+  applyLook();
+}
+function setupSlowDrag() {   // drag the striped part to move it, or its ends to make it longer or shorter
+  const e = $("#trim-slow"), track = $("#trim-track");
+  let from = null;
+  e.addEventListener("pointerdown", (ev) => {
+    const span = slowSpan();
+    if (!span) return;
+    const end = ev.target.classList.contains("slow-grip") ? ev.target.dataset.end : "move";
+    from = { x: ev.clientX, a: span[0], b: span[1], end, w: track.getBoundingClientRect().width };
+    e.setPointerCapture(ev.pointerId);
+    e.classList.add("dragging");
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  e.addEventListener("pointermove", (ev) => {
+    if (!from) return;
+    const d = ((ev.clientX - from.x) / from.w) * trim.dur;
+    if (from.end === "a") setSlow(Math.min(from.a + d, from.b - SLOW_MIN), from.b);
+    else if (from.end === "b") setSlow(from.a, Math.max(from.b + d, from.a + SLOW_MIN));
+    else {
+      const len = from.b - from.a, a = Math.min(trim.dur - len, Math.max(0, from.a + d));
+      setSlow(a, a + len);
+    }
+  });
+  const up = () => {
+    if (!from) return;
+    from = null;
+    e.classList.remove("dragging");
+    const span = slowSpan();
+    if (span) $("#player-video").currentTime = Math.max(0, span[0] - 0.5);   // jump to just before it to watch
+  };
+  e.addEventListener("pointerup", up);
+  e.addEventListener("pointercancel", up);
+}
+function renderSlowSpan() {   // the slow part drawn on the trim bar
   const e = $("#trim-slow");
   if (!e) return;
-  e.hidden = !(quickOpen() && OPT && moment != null);
+  const span = OPT ? slowSpan() : null;
+  e.hidden = !span;
   if (e.hidden) return;
-  const a = Math.max(trim.start, moment - look.slowBefore), b = Math.min(trim.end, moment + look.slowAfter);
-  e.hidden = b <= a;
-  e.style.left = (a / trim.dur) * 100 + "%";
-  e.style.width = ((b - a) / trim.dur) * 100 + "%";
+  const a = Math.max(trim.start, span[0]), b = Math.min(trim.end, span[1]);
+  e.classList.toggle("outside", b <= a);
+  e.style.left = (span[0] / trim.dur) * 100 + "%";
+  e.style.width = ((span[1] - span[0]) / trim.dur) * 100 + "%";
   e.title = `Slow-mo: ${(b - a).toFixed(1)}s of the clip at ${Math.round(look.slowSpeed * 100)}% speed`;
 }
 function applyLook(show = true) {
@@ -894,14 +944,13 @@ function applyLook(show = true) {
   for (const chip of $$("#look-in .look-chip[data-look]"))
     chip.classList.toggle("on", chip.dataset.look === (look.preset || (Object.keys(v).length ? "" : "original")));
   // slow-mo tab
-  for (const [id, val] of [["#look-slow-before", look.slowBefore], ["#look-slow-after", look.slowAfter]]) {
-    if (Math.abs(Number($(id).value) - val) > 1e-6) $(id).value = val;
-    $(id + "-out").textContent = val.toFixed(1) + "s";
-  }
+  const span = slowSpan();
+  $("#look-slow-from-out").textContent = span ? fmtTenths(span[0]) : "not set";
+  $("#look-slow-to-out").textContent = span ? fmtTenths(span[1]) : "not set";
   for (const b of $$("#look-in .look-speed button")) b.setAttribute("aria-pressed", String(Number(b.dataset.speed) === look.slowSpeed));
   for (const b of $$("#look-in .look-zoom button")) b.setAttribute("aria-pressed", String((b.dataset.zoom === "on") === look.zoom));
-  const slowLen = look.slowBefore + look.slowAfter;
-  $("#look-slow-sum").textContent = `${slowLen.toFixed(1)}s of the clip plays at ${Math.round(look.slowSpeed * 100)}% speed, so it lasts ${(slowLen / look.slowSpeed).toFixed(1)}s in the edit.`;
+  const slowLen = span ? span[1] - span[0] : 0;
+  $("#look-slow-sum").textContent = !span ? "Play the clip, pause where the slow-mo should start and press Starts here." : `${slowLen.toFixed(1)}s of the clip plays at ${Math.round(look.slowSpeed * 100)}% speed, so it lasts ${(slowLen / look.slowSpeed).toFixed(1)}s in the edit.`;
   for (const chip of $$("#look-in .look-chip[data-fade]")) {
     const f = OPT.fades.find((x) => x.key === chip.dataset.fade);
     chip.classList.toggle("on", Math.abs(f.in - look.fadeIn) < 0.005 && Math.abs(f.out - look.fadeOut) < 0.005 && (f.color === look.fadeColor || !fadeOn));
@@ -936,10 +985,14 @@ function buildLookPanel() {
           onclick: () => { lookTab = k; applyLook(); } }, name))),
       el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
     el("div", { class: "look-page", "data-tab": "slowmo" },
-      slider("look-slow-before", "Before", OPT.slow.limits.before[0], OPT.slow.limits.before[1], 0.1, OPT.slow.before,
-        (e) => { look.slowBefore = Number(e.target.value); applyLook(); }, () => { look.slowBefore = OPT.slow.before; applyLook(); }),
-      slider("look-slow-after", "After", OPT.slow.limits.after[0], OPT.slow.limits.after[1], 0.1, OPT.slow.after,
-        (e) => { look.slowAfter = Number(e.target.value); applyLook(); }, () => { look.slowAfter = OPT.slow.after; applyLook(); }),
+      ...[["from", "Starts"], ["to", "Ends"]].map(([k, name]) => el("div", { class: "look-row look-slow-at" },
+        el("span", {}, name), el("output", { id: `look-slow-${k}-out` }, ""),
+        el("button", { class: "btn btn-quiet btn-sm", type: "button", title: `The slow-mo ${name.toLowerCase()} where the video is now`,
+          onclick: () => {
+            const t = $("#player-video").currentTime, span = slowSpan();
+            if (k === "from") setSlow(t, span && span[1] > t + SLOW_MIN ? span[1] : t + 1.6);
+            else setSlow(span && span[0] < t - SLOW_MIN ? span[0] : Math.max(0, t - 1.6), t);
+          } }, `${name} here`))),
       el("div", { class: "look-row look-colour" }, el("span", {}, "Speed"),
         el("div", { class: "seg look-speed" }, ...OPT.slow.speeds.map((x) => el("button", { type: "button", "data-speed": x.key, title: x.label,
           onclick: () => { look.slowSpeed = x.key; applyLook(); } }, Math.round(x.key * 100) + "%")))),
@@ -947,7 +1000,7 @@ function buildLookPanel() {
         el("div", { class: "seg look-zoom" }, ...[["on", "On"], ["off", "Off"]].map(([k, name]) => el("button", { type: "button", "data-zoom": k,
           onclick: () => { look.zoom = k === "on"; applyLook(); } }, name)))),
       el("p", { class: "muted look-note", id: "look-slow-sum" }, ""),
-      el("p", { class: "muted look-note" }, "Before and After are counted from the big moment (the white mark on the trim bar). The blue band shows the slow part.")),
+      el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter.")),
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
         onclick: () => { look.preset = l.key === "original" ? null : l.key; look.values = {}; look.strength = 1; applyLook(); } }, l.label))),
@@ -985,14 +1038,15 @@ async function quickEdit(b) {
   const cur = clips.find((x) => x.id === openClipId) || {};
   if (kind === "plain" && cur.watermarked && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
     return toast("Pick a vertical shape, or add words, a colour look or a fade first");
-  if (kind !== "plain" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
+  const span = slowSpan();
+  if (kind !== "plain" && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
   const label = b.lastChild.textContent;
   b.lastChild.textContent = "Making...";
   $("#player-video").pause();
   const q = { ...QUICK[kind], vertical: shape };
-  if (q.slowmo) { q.zoom = look.zoom; q.slow = { before: look.slowBefore, after: look.slowAfter, speed: look.slowSpeed }; }
+  if (q.slowmo) { q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
     caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
@@ -1528,8 +1582,12 @@ function wire() {
     loadClips();
   });
   for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
-  $("#quick-toggle").addEventListener("click", () => setQuickOpen(!quickOpen()));
-  $("#look-toggle").addEventListener("click", () => { lookOpen = !lookOpen; applyLook(); });
+  $("#look-toggle").addEventListener("click", () => {
+    lookOpen = !lookOpen;
+    try { localStorage.setItem("lookOpen", lookOpen ? "1" : "0"); } catch (e) { /* not remembered */ }
+    applyLook();
+  });
+  setupSlowDrag();
   $("#moment-set").addEventListener("click", () => {
     const v = $("#player-video");
     moment = Math.round(v.currentTime * 10) / 10;

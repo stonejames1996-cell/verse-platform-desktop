@@ -5,7 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-(nothing yet)
+* Pick exactly where the slow-mo starts and ends: drag the striped part on the trim bar (middle to move it, ends to resize), or pause and press Starts here / Ends here in the Slow-mo tab. No big moment needed any more.
+* The editing tools always show under the clip (no Quick edits button to find). The Slow-mo, colour and fades panel is open by default and remembers if you close it.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

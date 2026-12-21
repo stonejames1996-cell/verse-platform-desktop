@@ -1071,6 +1071,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   RELEASED 1.6.2 21 Dec 22:22 (W: "we can release"): fade preview + website-style trim bar. X post graphic for the video editor: /home/claude/vepost/build.py (wide + square, colour panel beside the window, verseplatform.gg/download).
   21 Dec 22:35 (held): words preview #cap-preview over the picture (videoBox() = letterbox-aware rect, same size/positions as caption_png for as recorded), drag up/down -> caption_pos "custom" + caption_y (top of words / height) in the recipe; finishes.caption_png(y_frac). Vertical shapes still preview on the 16:9 picture (approximate).
   RELEASED 1.6.3 21 Dec 22:31 (W: "you can push that"): words preview + drag to place.
+  22 Dec 08:20 (held, W): slow part by start/end: recipe slow {from, to, speed} (clip seconds; finishes.plan uses them when given, moment optional, moment_out handles a moment outside the span); UI slowSpan()/setSlow() (0.3-10s), #trim-slow draggable with .slow-grip ends, Starts here/Ends here buttons (old Before/After sliders gone; default span still 1.3s before/0.3s after a known moment). Quick edits toggle removed: tools always show; look panel open by default (localStorage lookOpen).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
