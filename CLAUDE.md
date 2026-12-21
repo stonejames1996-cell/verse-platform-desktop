@@ -35,6 +35,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   output (`Loopback`), follows default device changes; optional mic gives two tracks (mix, game only).
 - `library.py`: clip library (`clips.json`, `matches.json`), thumbnails, trimming/export, vertical export, weekly recap,
   watermark burn-in, stars, storage, Recycle Bin delete, local media server for the UI and Verse.
+- `finishes.py` (branch `one-click-finishes`, not in main yet): quick edits. A recipe dict (start, end, moment, slowmo,
+  zoom, vertical, caption) -> `plan()` (timings) -> `graph()` (FFmpeg filter graph: trim into up to 3 pieces, the middle
+  one at half speed with zoompan, concat, fps) ; `caption_png()` draws the words with Pillow. `ClipLibrary.quick_edit`
+  runs it (GPU encoder, CPU fallback, low priority) and adds a new clip with `edited`. `Api.quick_edit(clip_id, recipe)`.
 - `highlights.py`: League of Legends auto highlights via Riot's Live Client Data API (127.0.0.1:2999), match folders.
 - `gsi.py`: CS2 and Dota 2 highlights via Valve Game State Integration (writes cfg files, local server on port 3517).
   Dota needs `-gamestateintegration` in Steam launch options.
@@ -1001,6 +1005,23 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   STILL NEEDED: real-PC run (watch_mem idle / recording / saving, a long session, sound in clips, dropped frames with the smaller queue) before merging.
   21 Dec 15:55 RELEASED 1.5.9 (W: wants it light before the test with Michelle): recorder-memory merged into main EXCEPT the input queue change (reverted on main, stays 1024 until tried in a real game). recorder-clean-stop NOT merged. W to play a game on 1.5.9, save clips (60s + auto highlights), send the log: look for 'Saved', sound in clips, 'Clip needed the full read' only now and then.
   21 Dec 16:05 W updated to 1.5.9. From his developer friend, for LATER: (1) WEBSITE: the Download page's release notes box and the Patch notes page don't follow new releases (version text stuck on 1.5.5 since 16 Dec); make both read from desktopLatest (?all=1 has every version's notes) like the app does. Builder job, W to publish. (2) updater.py comment said 'every 6 hours', code is 2 hours: comment fixed in main (no release needed).
+- VIDEO EDITOR (21 Dec, W's developer friend's briefs v1 + v2; W asked to build it into the desktop app): phase 1 =
+  one-click finishes on the FFmpeg we ship, phase 2 = shared trimmer (web + app, browser export), phase 3 = full timeline
+  only if 1 and 2 get used. PHASE 1 BUILT on branch `one-click-finishes` (NOT in main, not released): finishes.py,
+  library.quick_edit / quick_edit_cmd / probe_video / _encoder_args, Api.quick_edit, clip viewer "Quick edits" button
+  (row opens: words box, Slow-mo the big moment, TikTok ready, Words only; "Mark the big moment here" + white marker on
+  the trim bar; open state kept in localStorage quickOpen; closed = viewer exactly as before). Numbers: slow part =
+  1.3s before to 0.3s after the moment at half speed (+1.6s), zoom 1.18 on the middle of the screen, sound slowed with
+  atempo. Moment = duration - moment_from_end for auto highlights (only thing saved per clip: highlight label, game,
+  moment_from_end, live_card), by hand otherwise. Cards: the saved clip already has Clipped by + highlight card burned
+  in, so they are only added again for a trimmed start, an unmarked clip or a vertical copy. LESSON: scale with
+  eval=frame + crop does NOT stay centred (crop keeps its first x/y), zoompan d=1 does. tools/quick_edit_check.py
+  (in win_checks): made-up clip, checks length, shape, sound, and that the zoom pushed in on the middle.
+  Local times, 2 CPU cores, no GPU, W's 1440p60 League clip: 20s slow-mo edit 32s, 12s TikTok ready 28s.
+  Brief v2 open questions: (3) the app window is WebView2 = Chromium Edge, so WebCodecs is there (check H.264 + AAC
+  encode with a tiny test page before phase 2); (5) answered above; (1) phone share of uploads + (2) can Base44 embed an
+  outside bundle or iframe: ask the builder; (4) speech to text: not decided. Not built: end card, speed ramps,
+  auto match montage, templates per game.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
