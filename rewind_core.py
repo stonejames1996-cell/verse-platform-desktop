@@ -442,13 +442,13 @@ def open_loopback():
 
 def default_output_id():
     """Windows' current default speakers/headset (its endpoint id), straight from Core Audio, so a
-    change is seen even while PortAudio still has the old device list. None if it can't be read."""
+    change is seen even while PortAudio still has the old device list. None if it can't be read.
+    The calling thread sets COM up once (see _device_loop), not on every call."""
     if not IS_WINDOWS:
         return None
     import ctypes
     from ctypes import POINTER, byref, c_void_p, c_wchar_p
     ole32 = ctypes.windll.ole32
-    ole32.CoInitializeEx(None, 0)          # fine if this thread already has COM
     clsid, iid = (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)()
     ole32.CLSIDFromString(c_wchar_p("{BCDE0395-E52F-467C-8E3D-C4579291692E}"), byref(clsid))
     ole32.CLSIDFromString(c_wchar_p("{A95664D2-9614-4F35-A746-DE8DB63617E6}"), byref(iid))
@@ -730,23 +730,34 @@ class Recorder:
         """Follows Windows' default speakers/headset. Switch to your headset after the app started
         (or turn it on) and recording follows within a few seconds."""
         failed = False
-        while self.running:
-            time.sleep(3)
-            try:
-                now = default_output_id()
-            except Exception:
-                if not failed:
-                    log.debug("Couldn't read the default sound device", exc_info=True)
-                failed = True
-                continue
-            if not now:
-                continue
-            if self._out_id and now != self._out_id:
-                log.info("Sound output changed, recording follows it")
-                self._audio_reload = True
-            elif self._out_id is None and not self.audio_info:
-                self._audio_reload = True    # no sound device at start, there is one now
-            self._out_id = now
+        # COM is set up once for this thread and let go when the thread ends. (It used to be set up
+        # again on every check, every 3 seconds, and never let go.)
+        com = False
+        if IS_WINDOWS:
+            import ctypes
+            ctypes.windll.ole32.CoInitializeEx.restype = ctypes.c_long
+            com = ctypes.windll.ole32.CoInitializeEx(None, 0) >= 0   # S_OK or S_FALSE: ours to undo
+        try:
+            while self.running:
+                time.sleep(3)
+                try:
+                    now = default_output_id()
+                except Exception:
+                    if not failed:
+                        log.debug("Couldn't read the default sound device", exc_info=True)
+                    failed = True
+                    continue
+                if not now:
+                    continue
+                if self._out_id and now != self._out_id:
+                    log.info("Sound output changed, recording follows it")
+                    self._audio_reload = True
+                elif self._out_id is None and not self.audio_info:
+                    self._audio_reload = True    # no sound device at start, there is one now
+                self._out_id = now
+        finally:
+            if com:
+                ctypes.windll.ole32.CoUninitialize()
 
     def _launch(self):
         if self._audio_reload:
