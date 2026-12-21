@@ -515,6 +515,7 @@ class Recorder:
         self._hmonitor_ok = None     # does this FFmpeg's gfxcapture take hmonitor=? (checked once)
         self._out_id = None
         self.save_lock = threading.Lock()
+        self._chunks_lock = threading.Lock()   # held by the clean-up while it deletes old chunks
         self.on_saved = None  # callback(path or None, message)
         self.tap = None       # callback(grey bytes, width, height, time) for tap frames, see TAP_W
         self.tap_for = lambda label: False   # which games want the tap
@@ -939,13 +940,16 @@ class Recorder:
             # keep at least 2 minutes: a CS round's kills, a death review and a squad mate's
             # highlight can reach further back than a short clip length
             keep = math.ceil((max(self.cfg["buffer_seconds"], 120) + 20) / SEGMENT_SECONDS)
-            if self.save_lock.locked():
-                continue  # don't delete chunks while a clip is being saved
-            for old in self.segments()[:-keep]:
-                try:
-                    os.remove(old)
-                except OSError:
-                    pass
+            with self._chunks_lock:
+                # checked while holding the lock: a save that starts right now waits for this pass to
+                # finish (see save_clip), so chunks can't vanish between a save listing and copying them
+                if self.save_lock.locked():
+                    continue  # don't delete chunks while a clip is being saved
+                for old in self.segments()[:-keep]:
+                    try:
+                        os.remove(old)
+                    except OSError:
+                        pass
 
     def save_clip(self, seconds=None, tag="", window=None, wait=False, quiet=False, folder_extra=""):
         """Saves the last 'seconds', or with window=(start, end) (time.time() values) just that stretch.
@@ -955,6 +959,8 @@ class Recorder:
         if not self.save_lock.acquire(timeout=60) if wait else not self.save_lock.acquire(blocking=False):
             return None  # already saving, ignore button mashing
         try:
+            with self._chunks_lock:
+                pass   # a clean-up pass that was already deleting old chunks finishes first
             self.last_tag = tag   # e.g. "Triple kill" when an auto highlight saved it
             seconds = seconds or self.cfg["buffer_seconds"]
             segs = self.segments()
