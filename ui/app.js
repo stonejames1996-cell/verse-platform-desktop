@@ -869,6 +869,7 @@ function applyLook(show = true) {
   $("#stage").classList.toggle("with-look", !$("#look").hidden);
   renderFadeRamps();
   renderSlowSpan();
+  updatePlayhead();
   if (!OPT) return;
   for (const tab of $$("#look-in .look-tab")) tab.setAttribute("aria-selected", String(tab.dataset.tab === lookTab));
   for (const page of $$("#look-in .look-page")) page.hidden = page.dataset.tab !== lookTab;
@@ -1013,6 +1014,47 @@ function setupTrim(dur) {
   $("#trim-end").value = trim.end;
   renderTrim();
   renderMoment();
+  renderRuler();
+  updatePlayhead();
+}
+function renderRuler() {   // second marks above the trim bar, like the website's
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300].find((s) => trim.dur / s <= 10) || 600;
+  const marks = [];
+  for (let t = 0; t <= trim.dur + 0.001; t += step)
+    marks.push(el("span", { style: `left:${(t / trim.dur) * 100}%` }, fmtDur(t)));
+  $("#trim-ruler").replaceChildren(...marks);
+}
+// where the video is, as a white line on the trim bar, and the fades shown over the picture
+function fadeAmount(t) {   // 0 = clear, 1 = fully black/white, the same sums the finished clip uses
+  if (!quickOpen() || !OPT) return 0;
+  const len = trim.end - trim.start;
+  const fin = Math.min(look.fadeIn, len / 3), fout = Math.min(look.fadeOut, len / 3);
+  let a = 0;
+  if (fin > 0 && t < trim.start + fin) a = Math.max(a, 1 - Math.max(0, t - trim.start) / fin);
+  if (fout > 0 && t > trim.end - fout) a = Math.max(a, 1 - Math.max(0, trim.end - t) / fout);
+  return Math.min(1, Math.max(0, a));
+}
+function updatePlayhead() {
+  const v = $("#player-video");
+  if (!v || !trim.dur) return;
+  const t = v.currentTime || 0;
+  $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
+  const veil = $("#fade-veil");
+  let a = fadeAmount(t);
+  if (a > 0.55 && v.paused && $("#stage").matches(":hover")) a = 0.55;   // keep the video's buttons usable
+  veil.style.opacity = a;
+  veil.classList.toggle("white", look.fadeColor === "white");
+  if (a > 0) Object.assign(veil.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px",
+    width: v.offsetWidth + "px", height: v.offsetHeight + "px" });
+}
+let headLoop = 0;
+function followVideo() {   // smooth while playing, the timeupdate event alone is only ~4 times a second
+  cancelAnimationFrame(headLoop);
+  const tick = () => {
+    updatePlayhead();
+    if (!$("#player-video").paused) headLoop = requestAnimationFrame(tick);
+  };
+  tick();
 }
 function renderTrim() {
   const pct = (x) => (x / trim.dur) * 100;
@@ -1357,6 +1399,26 @@ function wire() {
   $("#trim-play").addEventListener("click", playSelection);
   $("#player-video").addEventListener("timeupdate", (e) => {
     if (stopAt != null && e.target.currentTime >= stopAt) { e.target.pause(); stopAt = null; }
+    updatePlayhead();
+  });
+  for (const ev of ["play", "pause", "seeked", "loadedmetadata"]) $("#player-video").addEventListener(ev, followVideo);
+  $("#stage").addEventListener("pointerleave", updatePlayhead);
+  $("#stage").addEventListener("pointerenter", updatePlayhead);
+  // click or drag on the bar outside the blue box to move through the video
+  $("#trim-track").addEventListener("pointerdown", (e) => {
+    if (e.target !== e.currentTarget || !trim.dur) return;
+    const track = e.currentTarget, v = $("#player-video");
+    const seek = (x) => {
+      const r = track.getBoundingClientRect();
+      v.currentTime = Math.min(trim.dur, Math.max(0, ((x - r.left) / r.width) * trim.dur));
+      updatePlayhead();
+    };
+    seek(e.clientX);
+    track.setPointerCapture(e.pointerId);
+    const move = (m) => seek(m.clientX);
+    const up = () => { track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", up); };
+    track.addEventListener("pointermove", move);
+    track.addEventListener("pointerup", up);
   });
   setupTrimDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });

@@ -796,3 +796,25 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .ed-job.done .ed-job-state { color: #fff; }
 .ed-job.error .ed-job-state { color: #ff6b6b; }
 .ed-job.error .ed-job-bar i { background: #ff6b6b; }
+
+/* trim bar like the website's: handles inside the blue box, second marks above, a white line where the video is */
+.trim-ruler { position: relative; height: 18px; margin: 0 0 6px; font: 500 11px/1 "Space Grotesk", sans-serif; color: var(--haze); font-variant-numeric: tabular-nums; }
+.trim-ruler span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.trim-ruler span:first-child { transform: none; }
+.trim-ruler span:last-child:not(:first-child) { transform: translateX(-100%); }
+.trim-track { height: 56px; cursor: pointer; }
+.trim-track input[type=range]::-webkit-slider-runnable-track { height: 56px; }
+.trim-track input[type=range]::-webkit-slider-thumb { width: 18px; height: 56px; margin-top: 0; border-radius: 0; background: transparent; box-shadow: none; border: 0; cursor: ew-resize; }
+.trim-track input[type=range]:focus-visible::-webkit-slider-thumb { outline: 0; }
+.trim-track .trim-fill { box-sizing: border-box; border-width: 3px 14px; border-color: var(--cerulean); border-radius: 12px; }
+.trim-track .trim-fill::before, .trim-track .trim-fill::after { content: ""; position: absolute; top: 50%; width: 3px; height: 20px; margin-top: -10px; border-radius: 2px; background: rgba(255, 255, 255, .9); }
+.trim-track .trim-fill::before { left: -8.5px; }
+.trim-track .trim-fill::after { right: -8.5px; }
+.trim-track:has(input:focus-visible) .trim-fill { border-color: #49c0f5; }
+.trim-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; z-index: 3; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.trim-playhead::before { content: ""; position: absolute; top: 3px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.stage { position: relative; }
+.fade-veil { position: absolute; left: 0; top: 0; width: 0; height: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
+.fade-veil.white { background: #fff; }
+.trim-moment { background: #FFC542; z-index: 2; }
+.trim-moment::after { background: #FFC542; top: 3px; }
