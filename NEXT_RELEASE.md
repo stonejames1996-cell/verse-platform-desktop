@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Words show on the video in the viewer as you type them. Drag them up or down to put them where you want (the picker then says "Words: where you put them").
+(nothing yet)
 
 Not in `main` yet (each needs a real game on a real PC first):
 
