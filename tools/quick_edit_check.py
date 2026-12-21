@@ -127,6 +127,26 @@ def colour_checks(ff, lib, clip):
         bad.append("double strength isn't kept inside the controls' ranges")
     if finishes.with_strength({"contrast": 1.12}, 0) != {}:
         bad.append("zero strength should leave nothing to do")
+    # the slow part set by hand: 2s before, 0.5s after the moment, quarter speed, no zoom.
+    # 2.5s of clip at quarter speed lasts 10s, so 6s of clip comes out 13.5s long; sound must still be there
+    t = time.time()
+    wrong = []
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "moment": 4.0, "slowmo": True, "zoom": False,
+                                      "slow": {"before": 2.0, "after": 0.5, "speed": 0.25}}, "libx264", watermark=False)
+    out = lib.abs_path(new)
+    dur = library.probe_duration(ff, out)
+    if abs(dur - 13.5) > 0.3:
+        wrong.append(f"{dur:.2f}s long, wanted 13.5")
+    if library.probe_audio_tracks(ff, out) < 1:
+        wrong.append("no sound")
+    if not is_red(pixel(ff, out, 6.0, 20, 20)):
+        wrong.append("corner square gone with zoom off")
+    rows.append(("slow-mo set by hand", round(time.time() - t, 1), round(dur, 2), "", wrong))
+    bad += [f"slow-mo by hand: {w}" for w in wrong]
+    if finishes.clean_slow({"before": 99, "after": -1, "speed": 0.3}) != {"before": 4.0, "after": 0.0, "speed": 0.25}:
+        bad.append(f"slow settings aren't kept in range: {finishes.clean_slow({'before': 99, 'after': -1, 'speed': 0.3})}")
+    if finishes.atempo_chain(0.25) != "atempo=0.5,atempo=0.5" or finishes.atempo_chain(0.75) != "atempo=0.75":
+        bad.append("sound slow-down steps are off")
     # word placement: the words' own height tells top from middle from bottom
     ys = {}
     for pos in finishes.POSITIONS:

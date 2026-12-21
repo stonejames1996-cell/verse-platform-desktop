@@ -7,6 +7,9 @@ A "recipe" is a plain dict saying what to do with one clip:
      "moment": 18.5,                 the big moment (seconds into the clip), None if not marked
      "slowmo": True,                 slow down around the moment
      "zoom": True,                   push in on the middle of the screen around the moment
+     "slow": {"before": 1.3, "after": 0.3, "speed": 0.5},
+                                     optional: how far before and after the moment the slow part runs (seconds)
+                                     and how slow (a share of normal speed, one of SPEEDS). Defaults below.
      "vertical": "blur",             "" (as recorded), "blur" or "crop" (9:16)
      "caption": "he never saw me",   words on screen for the whole clip, "" for none
      "caption_pos": "auto",          where the words go: "auto", "top", "middle" or "bottom"
@@ -30,6 +33,9 @@ import tempfile
 SLOW_SPEED = 0.5      # half speed
 SLOW_BEFORE = 1.3     # the slow part starts this long before the moment (games report a kill just after it lands)
 SLOW_AFTER = 0.3      # ...and ends this long after it
+SLOW_LIMITS = {"before": (0.2, 4.0), "after": (0.0, 3.0)}    # what the sliders in the app allow
+SPEEDS = [{"key": 0.25, "label": "Quarter speed"}, {"key": 0.5, "label": "Half speed"},
+          {"key": 0.75, "label": "Three quarter speed"}]
 ZOOM = 1.18           # how far the picture pushes in
 ZOOM_RAMP = 0.18      # seconds of clip (not of output) for the push in, and again for the pull back
 MIN_PART = 0.25       # a piece shorter than this on either side of the slow part is folded into it
@@ -81,7 +87,38 @@ WARM = 0.16                       # how far full warmth pushes red up and blue d
 def options():
     """Everything the app's panel needs to draw itself."""
     return {"controls": CONTROLS, "looks": LOOKS, "fades": FADES, "positions": list(POSITIONS),
-            "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX}
+            "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX,
+            "slow": {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED,
+                     "limits": SLOW_LIMITS, "speeds": SPEEDS}}
+
+
+def clean_slow(slow):
+    """The slow part's settings: before and after the moment (seconds, inside SLOW_LIMITS) and the speed."""
+    out = {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED}
+    if not isinstance(slow, dict):
+        return out
+    for k, (lo, hi) in SLOW_LIMITS.items():
+        try:
+            out[k] = round(min(hi, max(lo, float(slow.get(k, out[k])))), 2)
+        except (TypeError, ValueError):
+            pass
+    try:
+        sp = float(slow.get("speed", SLOW_SPEED))
+        out["speed"] = min((x["key"] for x in SPEEDS), key=lambda x: abs(x - sp))
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def atempo_chain(speed):
+    """atempo only goes down to half speed in one step, so slower speeds are made of several steps."""
+    steps, left = [], speed
+    while left < 0.5 - 1e-9:
+        steps.append("atempo=0.5")
+        left /= 0.5
+    if abs(left - 1.0) > 1e-9:
+        steps.append(f"atempo={left:g}")
+    return ",".join(steps)
 
 
 def with_strength(colour, strength=1.0):
@@ -206,6 +243,7 @@ def plan(recipe, duration):
     if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"]):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
+    slow = clean_slow(r.get("slow"))
     a = b = None
     if slowmo or zoom:
         if moment is None:
@@ -213,7 +251,7 @@ def plan(recipe, duration):
         moment = float(moment) - start
         if moment < 0 or moment > length:
             raise RecipeError("The big moment isn't inside the part you picked. Move the ends or mark it again")
-        a, b = max(0.0, moment - SLOW_BEFORE), min(length, moment + SLOW_AFTER)
+        a, b = max(0.0, moment - slow["before"]), min(length, moment + slow["after"])
         if a < MIN_PART:
             a = 0.0
         if length - b < MIN_PART:
@@ -222,7 +260,7 @@ def plan(recipe, duration):
         moment = float(moment) - start
         if moment < 0 or moment > length:
             moment = None
-    speed = SLOW_SPEED if slowmo else 1.0
+    speed = slow["speed"] if slowmo else 1.0
     out_len, moment_out = length, moment
     if a is not None:
         out_len = length + (b - a) * (1 / speed - 1)
@@ -230,7 +268,7 @@ def plan(recipe, duration):
     # fades never eat more than a third of a short clip each
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
-            "slowmo": slowmo, "zoom": zoom, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
+            "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
             "colour": colour,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
@@ -296,7 +334,7 @@ def graph(p, width, height, fps, audio=None):
     for i, (cut, slow) in enumerate(pieces):
         chain = f"[ai{i}]atrim={cut},asetpts=PTS-STARTPTS"
         if slow:
-            chain += f",atempo={speed:g}"      # slower, same pitch
+            chain += "," + atempo_chain(speed)      # slower, same pitch
         s.append(chain + f"[ap{i}]")
     joined = "".join(f"[ap{i}]" for i in range(n))
     s.append(joined + (f"concat=n={n}:v=0:a=1[ta]" if n > 1 else "anull[ta]"))

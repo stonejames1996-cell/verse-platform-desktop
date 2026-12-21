@@ -658,7 +658,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "zoom", "vertical", "caption", "colour", "fade") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "fade") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True

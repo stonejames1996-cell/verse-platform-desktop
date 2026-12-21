@@ -525,7 +525,7 @@
     </div>
     <div class="stage" id="stage">
       <video id="player-video" controls preload="metadata"></video>
-      <aside class="look" id="look" hidden aria-label="Colour and fades"><div class="look-in" id="look-in"></div></aside>
+      <aside class="look" id="look" hidden aria-label="Slow-mo, colour and fades"><div class="look-in" id="look-in"></div></aside>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="look-filter" color-interpolation-filters="sRGB"><feColorMatrix id="look-matrix" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
     <div class="trim" id="trim">
@@ -538,6 +538,7 @@
       </div>
       <div class="trim-track" id="trim-track">
         <div class="trim-fill" id="trim-fill"></div>
+        <div class="trim-slow" id="trim-slow" hidden></div>
         <div class="trim-fade" id="trim-fade-in" hidden title="Fade in"></div>
         <div class="trim-fade out" id="trim-fade-out" hidden title="Fade out"></div>
         <input type="range" id="trim-start" min="0" max="60" step="0.1" value="0" aria-label="Start of the part to post">
@@ -557,8 +558,9 @@
       <div class="quick" id="quick" hidden>
         <input type="text" id="quick-caption" maxlength="80" spellcheck="true" autocomplete="off" placeholder="Words on the clip (optional)" aria-label="Words on the clip">
         <select id="quick-pos" aria-label="Where the words go" title="Where the words go"></select>
-        <button class="btn btn-quiet btn-sm" id="look-toggle" aria-expanded="false" aria-controls="look" title="Colour correction and fades for the next edit you make"><svg><use href="#i-sliders"/></svg><span>Colour and fades</span></button>
-        <span class="quick-gap"></span>
+        <button class="btn btn-quiet btn-sm" id="look-toggle" aria-expanded="false" aria-controls="look" title="Slow-mo length and speed, colour and fades for the next edit you make"><svg><use href="#i-sliders"/></svg><span>Slow-mo, colour and fades</span></button>
+        <span class="quick-break"></span>
+        <span class="muted quick-make">Make a new clip:</span>
         <button class="btn btn-sm" data-quick="moment" title="Slows down and pushes in on the big moment. Makes a new clip.">Slow-mo the big moment</button>
         <button class="btn btn-sm" data-quick="tiktok" title="Slow-mo on the big moment, turned vertical for TikTok, Shorts and Reels. Makes a new clip."><svg><use href="#i-phone"/></svg>TikTok ready</button>
         <button class="btn btn-quiet btn-sm" data-quick="plain" title="Only your words, colour and fades. Makes a new clip.">Without slow-mo</button>

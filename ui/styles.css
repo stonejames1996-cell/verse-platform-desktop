@@ -707,7 +707,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .trim-head #moment-set, .trim-head #trim-play { margin-left: 0; }
 /* with the quick edits row open the video gives up a little height so the Publish button stays on screen;
    on a very short window the box scrolls instead */
-.player.quick-open #player-video { max-height: max(220px, calc(100vh - 458px)); }
+.player.quick-open #player-video { max-height: max(220px, calc(100vh - 508px)); }
 .player.quick-open .player-box { max-height: calc(100vh - 24px); overflow-y: auto; }
 
 /* colour and fades panel: sits beside the video, in the space a short video leaves at its sides */
@@ -727,7 +727,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-strength { padding: 7px 8px; margin: 0 -8px; border-radius: 9px; background: rgba(13, 162, 231, .1); }
 .look-strength span { color: #fff; font-weight: 600; }
 .look-strength.off { opacity: .4; background: none; }
-.look-colour { grid-template-columns: 78px 1fr; }
+.look-colour { grid-template-columns: 96px 1fr; }
 .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #0A0A0C; border: 1px solid rgba(255, 255, 255, .1); justify-self: start; }
 .seg button { height: 24px; padding: 0 12px; border-radius: 6px; border: 0; background: none; color: #a1a1aa; font: inherit; font-size: 12.5px; cursor: pointer; }
 .seg button[aria-pressed=true] { background: #fff; color: #000; font-weight: 600; }
@@ -741,7 +741,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-chip { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: none; color: #d4d4d8; font: inherit; font-size: 12px; cursor: pointer; }
 .look-chip:hover { border-color: rgba(255, 255, 255, .3); color: #fff; }
 .look-chip.on { background: #fff; border-color: #fff; color: #000; font-weight: 600; }
-.look-row { display: grid; grid-template-columns: 78px 1fr 38px; align-items: center; gap: 8px; font-size: 12.5px; color: #d4d4d8; }
+.look-row { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 8px; font-size: 12.5px; color: #d4d4d8; }
 .look-row input[type=range] { width: 100%; margin: 0; accent-color: #0DA2E7; height: 18px; }
 .look-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--haze); }
 .look-row select, #quick-pos { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
@@ -754,3 +754,9 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 #look-toggle.on { border-color: #0DA2E7; color: #fff; }
 #look-toggle.on svg { color: #0DA2E7; }
 .quick-gap { flex: 0 0 4px; }
+
+.trim-slow { position: absolute; top: 2px; bottom: 2px; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(13, 162, 231, .38) 0 6px, rgba(13, 162, 231, .2) 6px 12px); border-left: 1px solid rgba(13, 162, 231, .9); border-right: 1px solid rgba(13, 162, 231, .9); }
+.trim-slow[hidden] { display: none; }
+.quick-break { flex-basis: 100%; height: 0; }
+.quick-make { font-size: 13px; margin-right: 2px; }
+.look-speed, .look-zoom { flex-wrap: nowrap; white-space: nowrap; }
