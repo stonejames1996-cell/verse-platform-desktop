@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* **Video editor** button in the left rail (under My clips): a page with every clip (tabs All, Added from your PC, Your edits) and an **Add videos from your PC** button (mp4, mov, mkv, webm, avi, wmv, flv, ts; up to 20 at once). Added videos are copied into the clips folder under "Added videos" (H.264 + AAC copied as is, anything else converted to MP4); the original file is left alone. Picking a clip opens the clip viewer with Quick edits open. Every edit of an added video gets the Clipped by Verse Platform card, even "Make without slow-mo" with nothing else picked.
+(nothing yet)
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -14,6 +14,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* 1.6.1 Video editor: add a few of your own videos (one long, one not mp4): progress bars move, the first opens by itself, sliding the blue box works, a plain edit gets the Clipped by card. Log "Video added to the editor".
 * 1.6.0 Quick edits: make a slow-mo edit of a League and a Finals auto highlight (is the slow part on the kill, does the zoom look good), a vertical copy of each shape, a look at 50% and a fade; check the time an edit takes with the graphics card and that the colour in the finished clip matches what the viewer showed. Known: cards already in the saved clip (the "Double kill" card, and the Clipped by card if the slow part reaches the first 3 seconds) slow down with the footage (W: leave for now).
 * 1.5.9: run `python tools/watch_mem.py <app pid> 120` while idle in the tray, while recording a game, and while saving 60s and 120s clips. The app's own memory should rise only a few MB during a save and FFmpeg's should stay flat. Clips must still have sound; a log line "Clip needed the full read" is fine now and then but shouldn't be on every save. Leave a long session running (6 hours) and check neither process creeps up.
 * Apex results: Settings key box says "Linked to <event> as <observer>"; after a lobby game the log says
@@ -63,6 +64,3 @@ Not in `main` yet (each needs a real game on a real PC first):
 * 1.3.6: the save pop-up appears in a clip saved within 60s of another one, and Settings groups open and close.
 * 1.3.4: dragging overlays in move mode in a real game, the new chart and closed analysis in My clips.
 
-- Video editor: new clapperboard icon on the left. Adding videos from your PC now shows a progress bar for each one,
-  and the first video opens as soon as it's in. Longer than 60 seconds? Drag the blue box on the trim bar to slide the
-  60 seconds along. Added videos start on their first 60 seconds (recordings still start on the last 60).

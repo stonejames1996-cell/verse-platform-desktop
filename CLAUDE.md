@@ -1066,6 +1066,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   state waiting/adding/done/error + pct (library.import_video(progress=) reads FFmpeg -progress out_time_us / duration).
   Editor page shows #ed-jobs rows and opens the first finished video. Trim bar: #trim-fill takes pointer drags and slides
   the whole part (length kept); added videos (imported) start on 0-60s, recordings on the last 60s.
+  RELEASED 1.6.1 21 Dec 21:57 (W: "lets push that release"): Video editor page, add videos from PC with progress, sliding 60s box.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
