@@ -3,6 +3,10 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
+In `main`, held:
+
+* **Video editor** button in the left rail (under My clips): a page with every clip (tabs All, Added from your PC, Your edits) and an **Add videos from your PC** button (mp4, mov, mkv, webm, avi, wmv, flv, ts; up to 20 at once). Added videos are copied into the clips folder under "Added videos" (H.264 + AAC copied as is, anything else converted to MP4); the original file is left alone. Picking a clip opens the clip viewer with Quick edits open. Every edit of an added video gets the Clipped by Verse Platform card, even "Make without slow-mo" with nothing else picked.
+
 Not in `main` yet (each needs a real game on a real PC first):
 
 * Recorder input queue 128 instead of 1024 (commit 5a4096a on the `recorder-memory` branch, taken back out of main for 1.5.9). Check for choppy clips or "Sound was held up" with a heavy game or Discord sharing before it goes in.

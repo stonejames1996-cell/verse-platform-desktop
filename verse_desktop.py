@@ -1693,6 +1693,35 @@ class Api:
         a.bump()
         return {"ok": True, "id": c["id"], "title": c["title"]}
 
+    def import_videos(self):
+        """Editor: pick videos on the PC and bring them into My clips so Quick edits can work on them."""
+        if not self._from_library():
+            return None
+        import webview
+        a = self._app
+        from library import VIDEO_TYPES
+        types = ("Videos (" + ";".join("*" + e for e in VIDEO_TYPES) + ")",)
+        try:
+            res = a.window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=True, file_types=types)
+        except Exception:
+            log.exception("Video picker failed")
+            return {"error": "Couldn't open the file picker"}
+        if not res:
+            return {"ids": []}
+        ids, errors = [], []
+        for path in (res if isinstance(res, (list, tuple)) else [res])[:20]:
+            try:
+                c = a.library.import_video(path, a.rec.encoder if a.rec else "libx264")
+                ids.append(c["id"])
+                log.info("Video added to the editor: %s (%.1fs)", os.path.basename(path), c.get("duration") or 0)
+            except ExportError as e:
+                errors.append(str(e))
+            except Exception as e:
+                log.exception("Adding a video failed")
+                errors.append(f"Couldn't bring in {os.path.basename(path)} ({e})")
+        a.bump()
+        return {"ids": ids, "error": errors[0] if errors else ""}
+
     def quick_edit_options(self, clip_id=None):
         """What the Quick edits panel can offer: colour controls, looks, fades and word spots. With a clip,
         also how its colours are stored ("luma"), so the live preview matches the finished edit."""

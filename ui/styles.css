@@ -762,3 +762,22 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-speed, .look-zoom { flex-wrap: nowrap; white-space: nowrap; }
 #quick-shape { flex: 0 0 auto; width: 236px; height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
 .quick-shape-hint { font-size: 12px; margin-left: 4px; }
+
+/* video editor page */
+.ed-intro { color: var(--haze); max-width: 760px; margin: -8px 0 18px; line-height: 1.5; font-size: 14px; }
+.ed-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #0A0A0C; border: 1px solid rgba(255, 255, 255, .1); margin-bottom: 18px; }
+.ed-tab { height: 30px; padding: 0 14px; border-radius: 999px; border: 0; background: none; color: #a1a1aa; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ed-tab[aria-selected=true] { background: #fff; color: #000; }
+.ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.ed-card { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: #fff; text-align: left; font: inherit; cursor: pointer; }
+.ed-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #111114; border: 1px solid rgba(255, 255, 255, .08); transition: border-color .15s, transform .15s; }
+.ed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ed-card:hover .ed-thumb { border-color: #0DA2E7; transform: translateY(-2px); }
+.ed-dur { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .7); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ed-badge { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(13, 162, 231, .9); color: #000; font-size: 11.5px; font-weight: 700; }
+.ed-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ed-logo { width: 18px; height: 18px; object-fit: contain; flex: 0 0 auto; }
+.ed-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ed-more { margin: 18px auto 0; display: block; }
+#ed-more[hidden] { display: none; }
+#ed-add svg { width: 16px; height: 16px; }

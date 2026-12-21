@@ -95,6 +95,23 @@ def probe_matrix(ff, path):
     return "709"
 
 
+def probe_codecs(ff, path):
+    """(video codec, pixel format, audio codec or "") of a file, from FFmpeg's description. ("", "", "") if unreadable."""
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=20, creationflags=NO_WINDOW)
+        text = r.stderr.decode("utf-8", "replace")
+        v = re.search(r"Stream #0:\d+.*?: Video: (\w+)[^,]*, (\w+)", text)
+        a = re.search(r"Stream #0:\d+.*?: Audio: (\w+)", text)
+        return (v.group(1) if v else "", v.group(2) if v else "", a.group(1) if a else "")
+    except Exception:
+        return ("", "", "")
+
+
+VIDEO_TYPES = (".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".flv", ".ts")
+IMPORT_FOLDER = "Added videos"
+
+
 def probe_audio_tracks(ff, path):
     try:
         r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -528,6 +545,54 @@ class ClipLibrary:
         stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         return os.path.join(folder, f"{safe_file(clip_like.get('title') or 'Clip')} {suffix} {stamp}.mp4")
 
+    # ---- videos from elsewhere on the PC, for the editor
+    def import_video(self, path, encoder="libx264"):
+        """Brings a video from the PC into the library as an MP4 the app's player can show: a straight copy
+        when it's already H.264 with AAC sound, otherwise converted. The original file is left alone.
+        Added videos never had the Clipped by card, so every edit made from one gets it."""
+        if not os.path.isfile(path) or not path.lower().endswith(VIDEO_TYPES):
+            raise ExportError("That isn't a video file the editor can use")
+        vcodec, pix, acodec = probe_codecs(self.ff, path)
+        if not vcodec:
+            raise ExportError(f"Couldn't read {os.path.basename(path)}")
+        dur = probe_duration(self.ff, path)
+        if dur < 1:
+            raise ExportError(f"{os.path.basename(path)} is shorter than a second")
+        name = os.path.splitext(os.path.basename(path))[0]
+        folder = os.path.join(self.clips_folder, IMPORT_FOLDER)
+        os.makedirs(folder, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        out = os.path.join(folder, f"{safe_file(name) or 'Video'} {stamp}.mp4")
+        tmp = out + ".part.mp4"
+        copy_ok = vcodec == "h264" and pix in ("yuv420p", "yuvj420p") and acodec in ("aac", "")
+        ok, err = False, ""
+        if copy_ok:
+            r = subprocess.run([self.ff, "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-map", "0:v:0",
+                                "-map", "0:a?", "-c", "copy", "-movflags", "+faststart", tmp],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=1800,
+                               creationflags=NO_WINDOW | LOW_PRIORITY)
+            ok = r.returncode == 0 and os.path.exists(tmp)
+            err = r.stderr.decode(errors="replace")[-300:]
+        if not ok:
+            ok, err = self._run_encode(lambda enc: [self.ff, "-hide_banner", "-loglevel", "error", "-y", "-i", path,
+                                                     "-map", "0:v:0", "-map", "0:a?", "-vf", "format=yuv420p"]
+                                       + self._encoder_args(enc) + [tmp], encoder)
+            ok = ok and os.path.exists(tmp)
+        if not ok:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise ExportError(f"Couldn't bring in {os.path.basename(path)}: {err}")
+        os.replace(tmp, out)
+        clip = self.add(out, extra={"imported": True})
+        with self.lock:
+            c = self.clips.get(clip["id"])
+            if c:
+                c["title"] = name[:80] or "Video"
+                self._save()
+        return self.get(clip["id"])
+
     # ---- vertical (9:16) copies for TikTok, Shorts and Reels
     def export_vertical(self, clip_id, start, end, mode="blur", encoder="libx264", watermark=True, remove_voice=False):
         clip = self.get(clip_id)
@@ -644,7 +709,10 @@ class ClipLibrary:
         plan = {}
 
         def cmd(enc):
-            c, p = self.quick_edit_cmd(clip, recipe, out, enc, watermark=watermark, remove_voice=remove_voice)
+            r = dict(recipe or {})
+            if watermark and not clip.get("watermarked"):
+                r["card"] = True      # never had the Clipped by card: adding it is enough of an edit
+            c, p = self.quick_edit_cmd(clip, r, out, enc, watermark=watermark, remove_voice=remove_voice)
             plan.update(p)
             return c
         try:

@@ -8,6 +8,8 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-editor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19.5h18M7 17.5v4M12 17.5v4M17 17.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.8 7.6l1.6 1.6-4.4 4.4-2.1.5.5-2.1z" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-clips" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1.3-3.6 4.2-5.4 7.5-5.4s6.2 1.8 7.5 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -45,6 +47,7 @@
     <button class="rail-logo-btn" id="go-verse-logo" aria-label="Back to Verse" title="Back to Verse"><img class="rail-logo" src="logo.png" alt="" width="40" height="40"></button>
     <button class="rail-btn" id="go-verse" aria-label="Verse feed" title="Verse feed"><svg><use href="#i-home"/></svg></button>
     <button class="rail-btn" data-view="clips" aria-label="My clips" title="My clips"><svg><use href="#i-clips"/></svg></button>
+    <button class="rail-btn" data-view="editor" aria-label="Video editor" title="Video editor"><svg><use href="#i-editor"/></svg></button>
     <button class="rail-btn" data-view="settings" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
   </nav>
 
@@ -79,6 +82,27 @@
         <img src="logo.png" alt="" width="64" height="64">
         <h3>No clips yet</h3>
         <p>Start a game, then press <span class="keycap keycap-sm" data-hotkey>ALT + F10</span> after a good play. Clips are saved on this PC and show up here. Post the good ones to Verse.</p>
+      </div>
+    </section>
+
+    <!-- VIDEO EDITOR -->
+    <section class="view" id="view-editor" aria-label="Video editor" hidden>
+      <div class="view-head">
+        <h2>Video editor</h2>
+        <button class="btn btn-primary" id="ed-add"><svg><use href="#i-plus"/></svg>Add videos from your PC</button>
+      </div>
+      <p class="ed-intro">Pick a clip or add a video, then add slow-mo, words, colour and fades, or turn it vertical for TikTok, Shorts and Reels. Every edit gets the Clipped by Verse Platform card and is saved as a new clip, so the original stays as it is.</p>
+      <div class="ed-tabs" role="tablist">
+        <button class="ed-tab" data-ed="all" role="tab" aria-selected="true">All</button>
+        <button class="ed-tab" data-ed="added" role="tab" aria-selected="false">Added from your PC</button>
+        <button class="ed-tab" data-ed="edits" role="tab" aria-selected="false">Your edits</button>
+      </div>
+      <div class="ed-grid" id="ed-grid"></div>
+      <button class="btn btn-quiet" id="ed-more" hidden>Show more</button>
+      <div class="empty" id="ed-empty" hidden>
+        <img src="logo.png" alt="" width="64" height="64">
+        <h3>Nothing here yet</h3>
+        <p>Add a video from your PC, or save a clip in a game and it shows up here.</p>
       </div>
     </section>
 

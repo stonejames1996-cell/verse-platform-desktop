@@ -69,7 +69,7 @@ def near(a, b, slack):
     return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
 
 
-def colour_checks(ff, lib, clip):
+def colour_checks(ff, lib, clip, root):
     """Colour, fades, word placement and the card rule. Returns (rows, what's wrong)."""
     import finishes
     import library
@@ -147,6 +147,43 @@ def colour_checks(ff, lib, clip):
         bad.append(f"slow settings aren't kept in range: {finishes.clean_slow({'before': 99, 'after': -1, 'speed': 0.3})}")
     if finishes.atempo_chain(0.25) != "atempo=0.5,atempo=0.5" or finishes.atempo_chain(0.75) != "atempo=0.75":
         bad.append("sound slow-down steps are off")
+    # videos from elsewhere on the PC (the editor's Add videos button): an H.264 one is copied, a VP9 WebM one
+    # is converted; both land in My clips, and a plain edit of one gets the Clipped by card
+    for name, args in (("phone video.mp4", ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"]),
+                       ("screen grab.webm", ["-c:v", "libvpx-vp9", "-deadline", "realtime", "-c:a", "libopus"])):
+        t = time.time()
+        wrong = []
+        try:
+            outside = os.path.join(root, name)
+            subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "color=c=0x305070:s=640x360:r=30:d=4", "-f", "lavfi", "-i", "sine=frequency=330:duration=4",
+                            "-shortest", *args, outside], check=True, creationflags=NO_WINDOW)
+            added = lib.import_video(outside, "libx264")
+            if not added.get("imported") or added.get("watermarked"):
+                wrong.append(f"not marked as added ({added})")
+            if not os.path.exists(outside):
+                wrong.append("the original file was moved")
+            got = lib.abs_path(added)
+            if not got.endswith(".mp4") or library.probe_codecs(ff, got)[0] != "h264":
+                wrong.append(f"not an H.264 MP4: {library.probe_codecs(ff, got)}")
+            new = lib.quick_edit(added["id"], {"start": 0, "end": 4}, "libx264", watermark=True)
+            out = lib.abs_path(new)
+            # the card sits top left for the first 3 seconds: that corner must change from the plain background
+            before, after = pixel(ff, got, 1.0, 60, 30), pixel(ff, out, 1.0, 60, 30)
+            if not before or not after or max(abs(x - y) for x, y in zip(before, after)) < 25:
+                wrong.append(f"no Clipped by card on the edit ({before} -> {after})")
+            if library.probe_audio_tracks(ff, out) < 1:
+                wrong.append("no sound")
+            rows.append((f"added: {name}", round(time.time() - t, 1), new["duration"], "", wrong))
+        except Exception as e:
+            wrong.append(repr(e)[:200])
+            rows.append((f"added: {name}", round(time.time() - t, 1), 0, "", wrong))
+        bad += [f"added {name}: {w}" for w in wrong]
+    try:
+        lib.import_video(os.path.join(root, "notes.txt"), "libx264")
+        bad.append("a text file was let in as a video")
+    except library.ExportError:
+        pass
     # word placement: the words' own height tells top from middle from bottom
     ys = {}
     for pos in finishes.POSITIONS:
@@ -244,7 +281,7 @@ def run(ff):
                 wrong.append(repr(e)[:300])
                 rows.append((name, round(time.time() - t, 1), 0, "", wrong))
             problems += [f"{name}: {x}" for x in wrong]
-        more, bad = colour_checks(ff, lib, clip)
+        more, bad = colour_checks(ff, lib, clip, root)
         rows += more
         problems += bad
     finally:

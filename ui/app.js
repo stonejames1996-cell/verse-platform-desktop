@@ -90,6 +90,7 @@ function show(v) {
   }
   for (const s of $$(".view")) s.hidden = s.id !== "view-" + v;
   if (v === "settings") loadSettings();
+  if (v === "editor") renderEditor();
   if (v !== "clips" && selecting) setSelecting(false);
 }
 
@@ -137,7 +138,32 @@ async function loadClips() {
   matches = Object.fromEntries((m || []).map((x) => [x.id, x]));
   if (!ddVersion && Object.keys(matches).length) loadDD();
   renderClips();
+  if (view === "editor") renderEditor();
   if (openClipId) renderPlayerBar();
+}
+// ---------------------------------------------------------------- video editor page
+let edTab = "all", edShown = 24;
+function renderEditor() {
+  const list = clips.filter((c) => !c.review && !c.squad && (edTab === "all" || (edTab === "added" ? c.imported : c.edited)));
+  const grid = $("#ed-grid");
+  grid.replaceChildren(...list.slice(0, edShown).map((c) => {
+    const logo = logoSrc(c.game);
+    return el("button", { class: "ed-card", type: "button", title: "Open in the editor", onclick: () => openEditor(c.id) },
+      el("div", { class: "ed-thumb" },
+        c.thumb_url ? el("img", { src: c.thumb_url, alt: "", loading: "lazy" }) : null,
+        el("span", { class: "ed-dur" }, fmtDur(c.duration || 0)),
+        c.imported ? el("span", { class: "ed-badge" }, "Added") : c.edited ? el("span", { class: "ed-badge" }, "Edit") : null),
+      el("div", { class: "ed-meta" },
+        logo ? el("img", { class: "ed-logo", src: logo, alt: "" }) : null,
+        el("span", { class: "ed-title" }, c.title || "Clip")));
+  }));
+  $("#ed-empty").hidden = list.length > 0;
+  $("#ed-more").hidden = list.length <= edShown;
+  for (const t of $$(".ed-tab")) t.setAttribute("aria-selected", String(t.dataset.ed === edTab));
+}
+function openEditor(id) {
+  setQuickOpen(true);   // the editor is the clip viewer with Quick edits open
+  openPlayer(id);
 }
 // game logos for the filter tabs and headings (ui/games), or a letter badge for games without one
 const GAME_LOGOS = new Set(["apex-legends", "counter-strike-2", "dead-by-daylight", "destiny-2", "dota-2", "escape-from-tarkov", "fortnite", "gta-v", "league-of-legends", "marvel-rivals", "minecraft", "old-school-runescape", "overwatch-2", "pubg", "rainbow-six-siege", "roblox", "rust", "the-finals", "valorant", "world-of-warcraft"]);
@@ -942,7 +968,8 @@ async function quickEdit(b) {
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
   const colour = lookValues(), fade = lookFade();
   const shape = $("#quick-shape").value;
-  if (kind === "plain" && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
+  const cur = clips.find((x) => x.id === openClipId) || {};
+  if (kind === "plain" && cur.watermarked && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
     return toast("Pick a vertical shape, or add words, a colour look or a fade first");
   if (kind !== "plain" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
   const btns = $$("[data-quick]");
@@ -1286,6 +1313,27 @@ function wire() {
   $("#trim-play").addEventListener("click", playSelection);
   $("#player-video").addEventListener("timeupdate", (e) => {
     if (stopAt != null && e.target.currentTime >= stopAt) { e.target.pause(); stopAt = null; }
+  });
+  for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
+  $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });
+  $("#ed-add").addEventListener("click", async () => {
+    const b = $("#ed-add");
+    if (b.disabled) return;
+    b.disabled = true;
+    const label = b.lastChild.textContent;
+    b.lastChild.textContent = "Adding...";
+    const r = await call("import_videos");
+    b.disabled = false;
+    b.lastChild.textContent = label;
+    if (!r) return;
+    if (r.error) toast(r.error);
+    if (r.ids && r.ids.length) {
+      if (!r.error) toast(r.ids.length > 1 ? `${r.ids.length} videos added` : "Video added");
+      await loadClips();
+      edTab = "added";
+      renderEditor();
+      openEditor(r.ids[0]);
+    }
   });
   for (const id of ["#go-verse", "#go-verse-logo"]) $(id).addEventListener("click", () => call("go_verse", "/Home"));
   $("#player-folder").addEventListener("click", () => call("show_in_folder", openClipId));

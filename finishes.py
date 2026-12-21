@@ -240,7 +240,7 @@ def plan(recipe, duration):
     caption_pos = r.get("caption_pos") if r.get("caption_pos") in POSITIONS else "auto"
     colour = clean_colour(r.get("colour"))
     fade = clean_fade(r.get("fade"))
-    if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"]):
+    if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"] or r.get("card")):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))

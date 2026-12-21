@@ -1053,6 +1053,14 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Shape picker in Quick edits + two buttons "Make with slow-mo" / "Make without slow-mo" (TikTok ready gone). Panel
   button "Slow-mo, colour and fades", tabs Slow-mo | Colour | Fades. Known (W: leave for now): cards already burned
   into the saved clip slow down with the footage; proper fix = keep a clean copy per clip. Merged into main, 1.6.0.
+  VIDEO EDITOR PAGE (21 Dec 21:40, W, held for the next release): rail button data-view="editor" (icon i-editor) ->
+  #view-editor (renderEditor: tabs all/added/edits, 24 per page; card click = openEditor = setQuickOpen(true) +
+  openPlayer). "Add videos from your PC" = Api.import_videos (OPEN_DIALOG, multiple, max 20) -> library.import_video
+  (VIDEO_TYPES, probe_codecs; h264+yuv420p+aac/none = -c copy, else _run_encode to MP4; saved in <clips>/Added videos;
+  extra imported=True, never watermarked, title = file name). quick_edit sets recipe card=True for any clip never
+  watermarked, so a plain edit just adds the Clipped by card (finishes.plan counts "card" as something to do).
+  Added videos are NOT put on the watermark queue (only App.add_clip queues), so the added copy itself stays clean.
+  quick_edit_check now brings in an H.264 MP4 and a VP9 WebM and checks the card lands on a plain edit.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
