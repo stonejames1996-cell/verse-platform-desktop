@@ -52,6 +52,49 @@ def probe_height(ff, path):
     return 1080
 
 
+def probe_video(ff, path):
+    """(width, height, frames a second) of a clip's picture. Falls back to 1920x1080 at 60."""
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=20, creationflags=NO_WINDOW)
+        line = re.search(rb"Stream #0:\d+.*?: Video:.*", r.stderr)
+        if line:
+            size = re.search(rb", (\d{2,5})x(\d{2,5})", line.group(0))
+            rate = re.search(rb"([\d.]+) tbr", line.group(0)) or re.search(rb"([\d.]+) fps", line.group(0))
+            fps = float(rate.group(1)) if rate else 60.0
+            if abs(fps - round(fps)) < 0.6:      # 59.94 and a capture's "59.55" are 60 for our purposes
+                fps = float(round(fps))
+            if size:
+                return int(size.group(1)), int(size.group(2)), min(240.0, max(15.0, fps))
+    except Exception:
+        pass
+    return 1920, 1080, 60.0
+
+
+def probe_matrix(ff, path):
+    """ "601" or "709": how the clip's colours are stored, the way a browser will read them (the tag if
+    there is one, else 709 for HD and 601 for smaller pictures)."""
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=20, creationflags=NO_WINDOW)
+        line = re.search(rb"Stream #0:\d+.*?: Video:.*", r.stderr)
+        if line:
+            text = line.group(0)
+            tags = re.search(rb"yuv\w+\(([^)]*)\)", text)
+            for part in (tags.group(1).split(b",") if tags else []):
+                space = part.strip().split(b"/")[0]
+                if space in (b"bt470bg", b"smpte170m", b"bt470m"):
+                    return "601"
+                if space == b"bt709":
+                    return "709"
+            size = re.search(rb", (\d{2,5})x(\d{2,5})", text)
+            if size and int(size.group(2)) < 720:
+                return "601"
+    except Exception:
+        pass
+    return "709"
+
+
 def probe_audio_tracks(ff, path):
     try:
         r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -448,7 +491,13 @@ class ClipLibrary:
         cmd += ["-t", f"{end - start:.3f}"]
         if graph:
             cmd += ["-filter_complex", graph]
-        cmd += ["-map", vlabel, "-map", "0:a?" if audio is None else f"0:a:{audio}?", "-c:v", encoder]
+        cmd += ["-map", vlabel, "-map", "0:a?" if audio is None else f"0:a:{audio}?"]
+        return cmd + self._encoder_args(encoder) + [out]
+
+    @staticmethod
+    def _encoder_args(encoder):
+        """Picture and sound settings for a finished clip, for the GPU encoders and the CPU one."""
+        cmd = ["-c:v", encoder]
         if "nvenc" in encoder:
             cmd += ["-preset", "p5", "-rc", "vbr", "-cq", "21", "-b:v", "0"]
         elif "amf" in encoder:
@@ -457,7 +506,7 @@ class ClipLibrary:
             cmd += ["-global_quality", "21"]
         else:
             cmd += ["-preset", "veryfast", "-crf", "20"]
-        return cmd + ["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+        return cmd + ["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
 
     def _run_encode(self, make_cmd, encoder, timeout=900):
         """Runs an encode on the GPU, falling back to the CPU if that fails."""
@@ -492,7 +541,8 @@ class ClipLibrary:
             raise ExportError("Pick at least 1 second of the clip")
         out = self._new_clip_path(clip, "(vertical)")
         track = self.audio_track(src, remove_voice)
-        ok, err = self._run_encode(lambda enc: self._encode_cmd(src, start, end, out, enc, wm=watermark,
+        wm = self._cards_needed(clip, start, mode, watermark)[0]    # never the Clipped by card twice
+        ok, err = self._run_encode(lambda enc: self._encode_cmd(src, start, end, out, enc, wm=wm,
                                                                 audio=track, vertical=mode, clip=clip), encoder)
         if not ok or not os.path.exists(out):
             raise ExportError("Couldn't make the vertical clip: " + err)
@@ -507,13 +557,122 @@ class ClipLibrary:
         self.bump_stat("vertical_exports")
         return self.get(new["id"])
 
+    # ---- quick edits (one-click finishes, see finishes.py)
+    def quick_edit_cmd(self, clip, recipe, out, encoder, watermark=True, remove_voice=False):
+        """The FFmpeg command for a quick edit, and the plan it came from. Raises finishes.RecipeError
+        with words for the person when the recipe can't be done."""
+        import finishes
+        import watermark as wmk
+        src = self.abs_path(clip)
+        dur = clip.get("duration") or probe_duration(self.ff, src)
+        p = finishes.plan(recipe, dur)
+        width, height, fps = probe_video(self.ff, src)
+        tracks = probe_audio_tracks(self.ff, src)
+        track = None if not tracks else (1 if remove_voice and tracks >= 2 else 0)
+        cmd = [self.ff, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{p['start']:.3f}",
+               "-t", f"{p['length']:.3f}", "-i", src]
+        n_in = 1
+        parts = []
+        g, vlabel, alabel = finishes.graph(p, width, height, fps, track)
+        if g:
+            parts.append(g)
+        if not vlabel.startswith("["):
+            vlabel = f"[{vlabel}]"
+        if p["colour"]:      # before the cards and the words, so only the game picture changes colour
+            parts.append(f"{vlabel}{','.join(finishes.colour_filters(p['colour']))}[cv]")
+            vlabel = "[cv]"
+        out_w, out_h = (1080, 1920) if p["vertical"] else (width, height)
+        if p["vertical"]:
+            g, vlabel = finishes.vertical_graph(p["vertical"], vlabel)
+            parts.append(g)
+        tag, hl_card = self._cards_needed(clip, p["start"], p["vertical"], watermark)
+        if tag:
+            card_h = 1080 if p["vertical"] else height
+            pos = "x='W*0.022':y='H*0.035':eof_action=pass"
+            cmd += wmk.inputs(wmk.png_for(card_h))
+            parts.append(f"[{n_in}:v]format=rgba[wm];{vlabel}[wm]overlay={pos}[w1]")
+            vlabel, n_in = "[w1]", n_in + 1
+            hl = self._highlight_at(clip, p["start"], p["end"]) if hl_card else None
+            if hl:
+                at = p["moment_out"] if p["moment_out"] is not None else hl[2]
+                when = wmk.highlight_time(p["out_len"], at)
+                if when is not None:
+                    try:
+                        cmd += wmk.inputs(wmk.highlight_png_for(card_h, hl[0], hl[1]), when)
+                        parts.append(f"[{n_in}:v]format=rgba[hl];{vlabel}[hl]overlay={pos}[w2]")
+                        vlabel, n_in = "[w2]", n_in + 1
+                    except Exception:
+                        log.exception("Couldn't draw the highlight card, the edit goes on without it")
+        if p["caption"]:
+            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height, p["caption_pos"])
+            cmd += ["-i", png]
+            parts.append(f"{vlabel}[{n_in}:v]overlay={x}:{y}[cap]")
+            vlabel, n_in = "[cap]", n_in + 1
+        vfade, afade = finishes.fade_filters(p)      # last, so a fade reaches true black (or white)
+        if vfade:
+            parts.append(f"{vlabel}{','.join(vfade)}[fv]")
+            vlabel = "[fv]"
+            if alabel:
+                parts.append(f"{alabel if alabel.startswith('[') else '[' + alabel + ']'}{','.join(afade)}[fa]")
+                alabel = "[fa]"
+        cmd += ["-filter_complex", ";".join(parts), "-map", vlabel]
+        if alabel:
+            cmd += ["-map", alabel if alabel.startswith("[") else alabel + "?"]
+        return cmd + ["-t", f"{p['out_len']:.3f}"] + self._encoder_args(encoder) + [out], p
+
+    @staticmethod
+    def _cards_needed(clip, start, vertical, watermark=True):
+        """(Clipped by card, highlight card): which ones a copy needs put on. Never twice: a saved clip
+        already carries both in its top left corner, and they come along into every copy.
+          * as recorded or vertical with a blurred background: only a clip that was never marked gets them,
+            or a new Clipped by card when the start (where the old one sits) was trimmed off
+          * vertical centre crop: the crop cuts the corner off, so both go on again"""
+        if not watermark:
+            return False, False
+        if not clip.get("watermarked") or vertical == "crop":
+            return True, True
+        return start >= 0.05, False
+
+    def quick_edit(self, clip_id, recipe, encoder="libx264", watermark=True, remove_voice=False):
+        """Makes a finished copy of a clip from a recipe (slow-mo and zoom on the big moment, a caption,
+        vertical) and adds it to the library. The clip it came from is left as it is."""
+        import finishes
+        clip = self.get(clip_id)
+        if not clip or not os.path.exists(self.abs_path(clip)):
+            raise ExportError("That clip isn't on this PC any more")
+        out = self._new_clip_path(clip, "(edit)")
+        plan = {}
+
+        def cmd(enc):
+            c, p = self.quick_edit_cmd(clip, recipe, out, enc, watermark=watermark, remove_voice=remove_voice)
+            plan.update(p)
+            return c
+        try:
+            ok, err = self._run_encode(cmd, encoder)
+        except finishes.RecipeError as e:
+            raise ExportError(str(e))
+        if not ok or not os.path.exists(out):
+            raise ExportError("Couldn't make the edit: " + err)
+        new = self.add(out, game=clip.get("game", ""), highlight=clip.get("highlight", ""), match=clip.get("match"))
+        with self.lock:
+            c = self.clips.get(new["id"])
+            if c:
+                c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "fade") if plan.get(k)}
+                c["watermarked"] = True
+                if plan.get("vertical"):
+                    c["vertical"] = True
+                self._save()
+        self.bump_stat("quick_edits")
+        return self.get(new["id"])
+
     # ---- weekly recap
     def recap_candidates(self, days=7, max_seconds=60):
         """Best clips of the last few days, in the order they happened, trimmed to fit max_seconds."""
         since = (datetime.datetime.now() - datetime.timedelta(days=days)).isoformat(timespec="seconds")
         pool = []
         for c in self.list():
-            if c.get("created", "") < since or c.get("vertical") or c.get("recap"):
+            if c.get("created", "") < since or c.get("vertical") or c.get("recap") or c.get("edited"):
                 continue
             score = highlight_score(c.get("highlight")) if c.get("highlight") else 3
             score += 3 if c.get("starred") else 0

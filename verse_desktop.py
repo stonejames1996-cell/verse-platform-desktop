@@ -1693,6 +1693,39 @@ class Api:
         a.bump()
         return {"ok": True, "id": c["id"], "title": c["title"]}
 
+    def quick_edit_options(self, clip_id=None):
+        """What the Quick edits panel can offer: colour controls, looks, fades and word spots. With a clip,
+        also how its colours are stored ("luma"), so the live preview matches the finished edit."""
+        if not self._from_library():
+            return None
+        import finishes
+        out = finishes.options()
+        c = self._app.library.get(clip_id) if clip_id else None
+        if c:
+            from library import probe_matrix
+            out["luma"] = probe_matrix(self._app.ff, self._app.library.abs_path(c))
+        return out
+
+    def quick_edit(self, clip_id, recipe):
+        """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical,
+        colour correction and fades.
+        Makes a new clip and leaves the one it came from alone."""
+        if not self._from_library():
+            return None
+        a = self._app
+        r = recipe if isinstance(recipe, dict) else {}
+        try:
+            c = a.library.quick_edit(clip_id, r, a.rec.encoder if a.rec else "libx264",
+                                     watermark=a.cfg.get("clip_watermark", True), remove_voice=bool(r.get("remove_voice")))
+        except ExportError as e:
+            return {"error": str(e)}
+        except Exception as e:
+            log.exception("Quick edit failed")
+            return {"error": f"Couldn't make the edit ({e})"}
+        log.info("Quick edit made: %s (%.1fs)", c.get("edited"), c.get("duration") or 0)
+        a.bump()
+        return {"ok": True, "id": c["id"], "title": c["title"]}
+
     def recap_preview(self):
         if not self._from_library():
             return None

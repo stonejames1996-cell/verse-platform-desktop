@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Do quick edits (finishes.py) come out right with this FFmpeg?
+
+Makes a 10 second test clip (black, a white square in the middle, a red square in the top left corner,
+a tone for sound), runs the real ClipLibrary.quick_edit on it and checks each result:
+  * it's as long as the plan said (the slow part really is half speed)
+  * the picture is the right shape and the sound is still there
+  * during the slow part the middle is still white and the corner square has left the frame
+    (so the zoom happened, and it pushed in on the middle rather than a corner)
+  * outside the slow part the corner square is back
+  * colour correction changes two test colours the way finishes.colour_matrix says it will (that sum is
+    what the app's live preview shows, so this is the "what you see is what gets made" check)
+  * a fade starts and ends on black, and the middle of the clip is untouched by it
+  * words go where they were asked to go (top, middle, bottom)
+  * the Clipped by card is never put on twice
+
+    python tools/quick_edit_check.py [--ffmpeg PATH]
+
+No game or graphics card needed, so it also runs on the build machine with the bundled FFmpeg.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+def make_clip(ff, path, seconds=10):
+    cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
+           "-f", "lavfi", "-i", f"color=c=black:s=1280x720:r=60:d={seconds}",
+           "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={seconds}",
+           "-vf", "drawbox=x=600:y=320:w=80:h=80:color=white:t=fill,drawbox=x=0:y=0:w=60:h=60:color=red:t=fill,"
+                  "drawbox=x=200:y=0:w=60:h=60:color=0x6080A8:t=fill,drawbox=x=300:y=0:w=60:h=60:color=0xC09050:t=fill",
+           "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "120",
+           "-c:a", "aac", "-b:a", "128k", "-shortest", path]
+    subprocess.run(cmd, check=True, creationflags=NO_WINDOW)
+
+
+def pixel(ff, path, t, x, y):
+    """(r, g, b) at a point of the frame at time t."""
+    r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
+                        "-vf", f"crop=2:2:{x}:{y},scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW)
+    return tuple(r.stdout[:3]) if len(r.stdout) >= 3 else None
+
+
+def is_white(p):
+    return bool(p) and min(p) > 180
+
+
+def is_red(p):
+    return bool(p) and p[0] > 150 and p[1] < 90 and p[2] < 90
+
+
+def predicted(colour, rgb):
+    """What finishes.colour_matrix says a colour turns into."""
+    import finishes
+    m = finishes.colour_matrix(colour)
+    x = [v / 255 for v in rgb]
+    return tuple(int(round(255 * min(1, max(0, sum(m[i][j] * x[j] for j in range(3)) + m[i][3])))) for i in range(3))
+
+
+def near(a, b, slack):
+    return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
+
+
+def colour_checks(ff, lib, clip):
+    """Colour, fades, word placement and the card rule. Returns (rows, what's wrong)."""
+    import finishes
+    import library
+    rows, bad = [], []
+    src = lib.abs_path(clip)
+    blue, sand = pixel(ff, src, 5.0, 230, 30), pixel(ff, src, 5.0, 330, 30)
+    for look in finishes.LOOKS[1:]:
+        t = time.time()
+        wrong = []
+        new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "colour": look["values"]}, "libx264", watermark=False)
+        out = lib.abs_path(new)
+        for name, before, at in (("blue", blue, (230, 30)), ("sand", sand, (330, 30))):
+            got, want = pixel(ff, out, 3.0, *at), predicted(look["values"], before)
+            if not near(got, want, 5):
+                wrong.append(f"{name} {before} came out {got}, the preview sum says {want}")
+        rows.append((f"look: {look['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
+        bad += [f"{look['label']}: {w}" for w in wrong]
+    # fades: black at both ends, untouched in the middle; sound still there
+    for fade in finishes.FADES[1:]:
+        t = time.time()
+        wrong = []
+        new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "fade": fade["key"]}, "libx264", watermark=False)
+        out = lib.abs_path(new)
+        first, mid, last = pixel(ff, out, 0.0, 640, 360), pixel(ff, out, 3.0, 640, 360), pixel(ff, out, 5.95, 640, 360)
+        edge = pixel(ff, out, 0.0, 900, 600)       # a black part of the picture: white at the ends of a white flash
+        if fade["color"] == "black" and not (first and max(first) < 60 and last and max(last) < 90):
+            wrong.append(f"ends aren't dark ({first}, {last})")
+        if fade["color"] == "white" and not (edge and min(edge) > 150):
+            wrong.append(f"start isn't white ({edge})")
+        if not is_white(mid):
+            wrong.append(f"middle changed ({mid})")
+        if library.probe_audio_tracks(ff, out) < 1:
+            wrong.append("no sound")
+        rows.append((f"fade: {fade['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
+        bad += [f"{fade['label']}: {w}" for w in wrong]
+    # a fade set by hand: 1.2 seconds in, none out. Still dark half way through the fade, bright at the very end
+    t = time.time()
+    wrong = []
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "fade": {"in": 1.2, "out": 0}}, "libx264", watermark=False)
+    out = lib.abs_path(new)
+    half, done, last = pixel(ff, out, 0.6, 640, 360), pixel(ff, out, 1.5, 640, 360), pixel(ff, out, 5.95, 640, 360)
+    if not (half and 70 < max(half) < 200):
+        wrong.append(f"half way through a 1.2s fade in the white square is {half}")
+    if not (is_white(done) and is_white(last)):
+        wrong.append(f"after the fade in ({done}) or at the end with no fade out ({last}) it isn't white")
+    if new.get("edited", {}).get("fade") != {"in": 1.2, "out": 0.0, "color": "black"}:
+        wrong.append(f"the clip remembers the fade as {new.get('edited', {}).get('fade')}")
+    rows.append(("fade: 1.2s in, by hand", round(time.time() - t, 1), new["duration"], "", wrong))
+    bad += [f"fade by hand: {w}" for w in wrong]
+    # strength: half of Punchy is half way there, double is clamped inside each control's range
+    half_look = finishes.with_strength({"contrast": 1.12, "saturation": 1.30}, 0.5)
+    if half_look != {"contrast": 1.06, "saturation": 1.15}:
+        bad.append(f"Punchy at half strength came out {half_look}")
+    if finishes.with_strength({"contrast": 1.5, "warmth": 0.8}, 2.0) != {"contrast": 1.6, "warmth": 1.0}:
+        bad.append("double strength isn't kept inside the controls' ranges")
+    if finishes.with_strength({"contrast": 1.12}, 0) != {}:
+        bad.append("zero strength should leave nothing to do")
+    # the slow part set by hand: 2s before, 0.5s after the moment, quarter speed, no zoom.
+    # 2.5s of clip at quarter speed lasts 10s, so 6s of clip comes out 13.5s long; sound must still be there
+    t = time.time()
+    wrong = []
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "moment": 4.0, "slowmo": True, "zoom": False,
+                                      "slow": {"before": 2.0, "after": 0.5, "speed": 0.25}}, "libx264", watermark=False)
+    out = lib.abs_path(new)
+    dur = library.probe_duration(ff, out)
+    if abs(dur - 13.5) > 0.3:
+        wrong.append(f"{dur:.2f}s long, wanted 13.5")
+    if library.probe_audio_tracks(ff, out) < 1:
+        wrong.append("no sound")
+    if not is_red(pixel(ff, out, 6.0, 20, 20)):
+        wrong.append("corner square gone with zoom off")
+    rows.append(("slow-mo set by hand", round(time.time() - t, 1), round(dur, 2), "", wrong))
+    bad += [f"slow-mo by hand: {w}" for w in wrong]
+    if finishes.clean_slow({"before": 99, "after": -1, "speed": 0.3}) != {"before": 4.0, "after": 0.0, "speed": 0.25}:
+        bad.append(f"slow settings aren't kept in range: {finishes.clean_slow({'before': 99, 'after': -1, 'speed': 0.3})}")
+    if finishes.atempo_chain(0.25) != "atempo=0.5,atempo=0.5" or finishes.atempo_chain(0.75) != "atempo=0.75":
+        bad.append("sound slow-down steps are off")
+    # word placement: the words' own height tells top from middle from bottom
+    ys = {}
+    for pos in finishes.POSITIONS:
+        for vertical, size in (("", (1280, 720)), ("blur", (1080, 1920)), ("crop", (1080, 1920))):
+            ys[(pos, vertical)] = finishes.caption_png("some words", size[0], size[1], vertical, 1280, 720, pos)[2]
+    for vertical in ("", "blur", "crop"):
+        if not ys[("top", vertical)] < ys[("middle", vertical)] < ys[("bottom", vertical)]:
+            bad.append(f"word placement order is off ({vertical or 'as recorded'}): "
+                       + ", ".join(f"{p} {ys[(p, vertical)]}" for p in finishes.POSITIONS))
+    # the card rule
+    marked, plain = {"watermarked": True}, {}
+    want = {(True, 0.0, ""): (False, False), (True, 0.0, "blur"): (False, False), (True, 0.0, "crop"): (True, True),
+            (True, 4.0, ""): (True, False), (True, 4.0, "blur"): (True, False), (False, 0.0, ""): (True, True),
+            (False, 0.0, "blur"): (True, True)}
+    for (was_marked, start, vertical), cards in want.items():
+        got = library.ClipLibrary._cards_needed(marked if was_marked else plain, start, vertical, True)
+        if got != cards:
+            bad.append(f"cards for marked={was_marked} start={start} {vertical or 'as recorded'}: {got}, wanted {cards}")
+    if library.ClipLibrary._cards_needed(plain, 0.0, "crop", False) != (False, False):
+        bad.append("cards put on with the Clipped by setting off")
+    return rows, bad
+
+
+def plan_checks():
+    """The timing sums, no FFmpeg needed. Returns a list of what's wrong."""
+    import finishes
+    bad = []
+    p = finishes.plan({"start": 2, "end": 10, "moment": 6, "slowmo": True, "zoom": True}, 10)
+    if not (abs(p["a"] - 2.7) < 1e-6 and abs(p["b"] - 4.3) < 1e-6 and abs(p["out_len"] - 9.6) < 1e-6
+            and abs(p["moment_out"] - (2.7 + 1.3 * 2)) < 1e-6):
+        bad.append(f"plain plan is off: {p}")
+    p = finishes.plan({"start": 0, "end": 10, "moment": 0.1, "slowmo": True}, 10)     # moment right at the start
+    if p["a"] != 0 or abs(p["b"] - 0.4) > 1e-6:
+        bad.append(f"moment at the start: {p}")
+    p = finishes.plan({"start": 0, "end": 10, "moment": 9.9, "slowmo": True}, 10)     # ...and right at the end
+    if p["b"] != 10:
+        bad.append(f"moment at the end: {p}")
+    for recipe, why in (({"slowmo": True}, "no moment"), ({"slowmo": True, "moment": 1, "start": 3, "end": 9}, "moment outside"),
+                        ({}, "nothing to do"), ({"caption": "x", "start": 5, "end": 5.5}, "too short")):
+        try:
+            finishes.plan(recipe, 10)
+            bad.append(f"no complaint about: {why}")
+        except finishes.RecipeError:
+            pass
+    if finishes.clean_caption("  gg \U0001F60E  ez\n") != "gg ez":
+        bad.append("caption clean-up is off: %r" % finishes.clean_caption("  gg \U0001F60E  ez\n"))
+    return bad
+
+
+def run(ff):
+    """Returns (rows, problems). Each row: name, seconds it took, length, size, what was wrong."""
+    import library
+    problems = plan_checks()
+    rows = []
+    root = tempfile.mkdtemp(prefix="verse_quick_")
+    try:
+        os.makedirs(os.path.join(root, "clips", "Test game"))
+        src = os.path.join(root, "clips", "Test game", "Test clip.mp4")
+        make_clip(ff, src)
+        lib = library.ClipLibrary(os.path.join(root, "clips"), os.path.join(root, "data"), ff)
+        clip = lib.add(src, game="Test game", highlight="Double kill", extra={"moment_from_end": 4.0})
+        # moment at 6.0: slow part is 4.7 to 6.3 of the clip, 3.2 seconds of output
+        jobs = [
+            ("slow-mo + zoom", {"start": 0, "end": 10, "moment": 6.0, "slowmo": True, "zoom": True}, (1280, 720), 11.6),
+            ("TikTok ready", {"start": 2, "end": 10, "moment": 6.0, "slowmo": True, "zoom": True, "vertical": "blur",
+                              "caption": "it's 4:20, c'était 100% \"clean\" [gg]"}, (1080, 1920), 9.6),
+            ("vertical crop + words", {"start": 0, "end": 6, "vertical": "crop", "caption": "words only: no slow-mo"}, (1080, 1920), 6.0),
+            ("words only", {"start": 0, "end": 5, "caption": "a long line of words that has to wrap on to a second line to fit the picture"}, (1280, 720), 5.0),
+        ]
+        for name, recipe, size, want_len in jobs:
+            t = time.time()
+            wrong = []
+            try:
+                new = lib.quick_edit(clip["id"], recipe, "libx264", watermark=True)
+                out = lib.abs_path(new)
+                w, h, fps = library.probe_video(ff, out)
+                dur = library.probe_duration(ff, out)
+                if (w, h) != size:
+                    wrong.append(f"size {w}x{h}")
+                if abs(dur - want_len) > 0.25:
+                    wrong.append(f"{dur:.2f}s long, wanted {want_len}")
+                if library.probe_audio_tracks(ff, out) < 1:
+                    wrong.append("no sound")
+                if name == "slow-mo + zoom":
+                    mid, corner = pixel(ff, out, 6.3, 640, 360), pixel(ff, out, 6.3, 20, 20)   # inside the slow part
+                    before, after = pixel(ff, out, 2.0, 20, 20), pixel(ff, out, 10.5, 20, 20)
+                    if not is_white(mid):
+                        wrong.append(f"middle isn't white in the zoom ({mid})")
+                    if is_red(corner):
+                        wrong.append("corner square still there in the zoom (no zoom?)")
+                    if not (is_red(before) and is_red(after)):
+                        wrong.append(f"corner square missing outside the slow part ({before}, {after})")
+                rows.append((name, round(time.time() - t, 1), round(dur, 2), f"{w}x{h}", wrong))
+            except Exception as e:
+                wrong.append(repr(e)[:300])
+                rows.append((name, round(time.time() - t, 1), 0, "", wrong))
+            problems += [f"{name}: {x}" for x in wrong]
+        more, bad = colour_checks(ff, lib, clip)
+        rows += more
+        problems += bad
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    return rows, problems
+
+
+def show(rows):
+    for name, took, dur, size, wrong in rows:
+        print(f"  {name:24} {took:5.1f}s to make   {dur:5.2f}s long   {size:10} {'OK' if not wrong else 'WRONG: ' + '; '.join(wrong)}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or "ffmpeg")
+    a = ap.parse_args()
+    rows, problems = run(a.ffmpeg)
+    show(rows)
+    print("All good" if not problems else "Problems:\n  " + "\n  ".join(problems))
+    sys.exit(1 if problems else 0)

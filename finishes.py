@@ -1,0 +1,432 @@
+"""
+Quick edits: one-click finishes for a saved clip, made with the FFmpeg the app already ships.
+
+A "recipe" is a plain dict saying what to do with one clip:
+
+    {"start": 4.0, "end": 24.0,      the part of the clip to use (seconds into the clip)
+     "moment": 18.5,                 the big moment (seconds into the clip), None if not marked
+     "slowmo": True,                 slow down around the moment
+     "zoom": True,                   push in on the middle of the screen around the moment
+     "slow": {"before": 1.3, "after": 0.3, "speed": 0.5},
+                                     optional: how far before and after the moment the slow part runs (seconds)
+                                     and how slow (a share of normal speed, one of SPEEDS). Defaults below.
+     "vertical": "blur",             "" (as recorded), "blur" or "crop" (9:16)
+     "caption": "he never saw me",   words on screen for the whole clip, "" for none
+     "caption_pos": "auto",          where the words go: "auto", "top", "middle" or "bottom"
+     "colour": {"contrast": 1.12},   colour correction, only the controls that were moved (see CONTROLS)
+     "fade": {"in": 0.5, "out": 0.8, "color": "black"}}
+                                     fade in and out in seconds (0 = none), from black or white. A name from FADES
+                                     ("smooth") works too. Fades sit at the start and end of the chosen part.
+
+`plan()` checks a recipe and works out the timings, `graph()` turns the plan into one FFmpeg filter graph
+(nothing here runs FFmpeg or touches files except `caption_png`). library.ClipLibrary.quick_edit does the rest:
+probing, the Clipped by card, encoding and adding the new clip.
+
+No timeline and no preview engine: this is phase 1. The recipe is kept small and readable on purpose,
+so a later editor can grow it instead of replacing it.
+"""
+
+import hashlib
+import os
+import tempfile
+
+SLOW_SPEED = 0.5      # half speed
+SLOW_BEFORE = 1.3     # the slow part starts this long before the moment (games report a kill just after it lands)
+SLOW_AFTER = 0.3      # ...and ends this long after it
+SLOW_LIMITS = {"before": (0.2, 4.0), "after": (0.0, 3.0)}    # what the sliders in the app allow
+SPEEDS = [{"key": 0.25, "label": "Quarter speed"}, {"key": 0.5, "label": "Half speed"},
+          {"key": 0.75, "label": "Three quarter speed"}]
+ZOOM = 1.18           # how far the picture pushes in
+ZOOM_RAMP = 0.18      # seconds of clip (not of output) for the push in, and again for the pull back
+MIN_PART = 0.25       # a piece shorter than this on either side of the slow part is folded into it
+CAPTION_MAX = 80
+
+
+POSITIONS = ("auto", "top", "middle", "bottom")
+
+# Colour correction. The panel in the app is drawn from this list, so a new control is one more line here
+# (plus its sum in colour_matrix and its filter in colour_filters).
+CONTROLS = [
+    {"key": "brightness", "label": "Brightness", "min": -0.3, "max": 0.3, "default": 0.0, "step": 0.01},
+    {"key": "contrast", "label": "Contrast", "min": 0.6, "max": 1.6, "default": 1.0, "step": 0.01},
+    {"key": "saturation", "label": "Saturation", "min": 0.0, "max": 2.0, "default": 1.0, "step": 0.01},
+    {"key": "warmth", "label": "Warmth", "min": -1.0, "max": 1.0, "default": 0.0, "step": 0.01},
+]
+# One tap fills the sliders. "original" puts everything back.
+LOOKS = [
+    {"key": "original", "label": "Original", "values": {}},
+    {"key": "clean", "label": "Clean", "values": {"contrast": 1.08, "saturation": 1.10}},
+    {"key": "punchy", "label": "Punchy", "values": {"contrast": 1.12, "saturation": 1.30}},
+    {"key": "cinematic", "label": "Cinematic", "values": {"contrast": 1.15, "saturation": 0.95, "warmth": 0.25}},
+    {"key": "warm", "label": "Warm", "values": {"saturation": 1.05, "warmth": 0.40}},
+    {"key": "cold", "label": "Cold", "values": {"contrast": 1.05, "warmth": -0.40}},
+    {"key": "night", "label": "Night boost", "values": {"brightness": 0.07, "contrast": 1.05}},
+]
+# name, seconds in, seconds out, colour
+FADES = [
+    {"key": "none", "label": "No fade", "in": 0.0, "out": 0.0, "color": "black"},
+    {"key": "quick", "label": "Quick fade", "in": 0.3, "out": 0.6, "color": "black"},
+    {"key": "smooth", "label": "Smooth fade", "in": 0.5, "out": 0.8, "color": "black"},
+    {"key": "cinematic", "label": "Slow fade", "in": 0.8, "out": 1.2, "color": "black"},
+    {"key": "flash", "label": "White flash", "in": 0.2, "out": 0.2, "color": "white"},
+]
+# What "brightness of a colour" means depends on how a clip's colours are stored. Our recordings are "601";
+# clips from elsewhere are often "709". Only the live preview needs to know (library.probe_matrix tells it).
+FADE_MAX = 3.0                    # the longest a fade in or a fade out can be, seconds
+# "How much of this look": every colour control is pulled towards (below 1) or pushed past (above 1) its setting.
+# The app works the final numbers out before it asks for an edit, so a recipe only ever holds final values.
+STRENGTH = {"min": 0.0, "max": 2.0, "default": 1.0, "step": 0.05}
+LUMAS = {"601": (0.299, 0.587, 0.114), "709": (0.2126, 0.7152, 0.0722)}
+# eq's whole-number sums land one step low on each colour-difference channel whenever saturation is changed;
+# on screen that is this small push to red, green and blue (it leans a hair green). Kept so the preview is exact.
+SAT_NUDGE = {"601": (-1.402 / 224, (0.344136 + 0.714136) / 224, -1.772 / 224),
+             "709": (-1.5748 / 224, (0.1873 + 0.4681) / 224, -1.8556 / 224)}
+WARM = 0.16                       # how far full warmth pushes red up and blue down
+
+
+def options():
+    """Everything the app's panel needs to draw itself."""
+    return {"controls": CONTROLS, "looks": LOOKS, "fades": FADES, "positions": list(POSITIONS),
+            "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX,
+            "slow": {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED,
+                     "limits": SLOW_LIMITS, "speeds": SPEEDS}}
+
+
+def clean_slow(slow):
+    """The slow part's settings: before and after the moment (seconds, inside SLOW_LIMITS) and the speed."""
+    out = {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED}
+    if not isinstance(slow, dict):
+        return out
+    for k, (lo, hi) in SLOW_LIMITS.items():
+        try:
+            out[k] = round(min(hi, max(lo, float(slow.get(k, out[k])))), 2)
+        except (TypeError, ValueError):
+            pass
+    try:
+        sp = float(slow.get("speed", SLOW_SPEED))
+        out["speed"] = min((x["key"] for x in SPEEDS), key=lambda x: abs(x - sp))
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def atempo_chain(speed):
+    """atempo only goes down to half speed in one step, so slower speeds are made of several steps."""
+    steps, left = [], speed
+    while left < 0.5 - 1e-9:
+        steps.append("atempo=0.5")
+        left /= 0.5
+    if abs(left - 1.0) > 1e-9:
+        steps.append(f"atempo={left:g}")
+    return ",".join(steps)
+
+
+def with_strength(colour, strength=1.0):
+    """A colour setting at some strength: each control moved that share of the way from its resting value."""
+    out = {}
+    for c in CONTROLS:
+        if isinstance(colour, dict) and colour.get(c["key"]) is not None:
+            v = c["default"] + (float(colour[c["key"]]) - c["default"]) * float(strength)
+            out[c["key"]] = min(c["max"], max(c["min"], v))
+    return clean_colour(out)
+
+
+def clean_colour(colour):
+    """Only the controls that are away from their default, kept inside their range. {} when nothing is."""
+    out = {}
+    if not isinstance(colour, dict):
+        return out
+    for c in CONTROLS:
+        try:
+            v = float(colour.get(c["key"], c["default"]))
+        except (TypeError, ValueError):
+            continue
+        v = min(c["max"], max(c["min"], v))
+        if abs(v - c["default"]) > 0.004:
+            out[c["key"]] = round(v, 3)
+    return out
+
+
+def warmth_gains(w):
+    """Red, green, blue multipliers for a warmth of -1 (cold) to 1 (warm), keeping overall brightness."""
+    r, g, b = 1 + WARM * w, 1.0, 1 - WARM * w
+    k = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return r / k, g / k, b / k
+
+
+def colour_matrix(colour, luma="601"):
+    """What the filters below do to a colour, as 3 rows of (red, green, blue, add) on 0 to 1 values.
+    The app's live preview uses the same sums (ui/app.js colourMatrix), so what you see is what gets made."""
+    LUMA = LUMAS.get(luma, LUMAS["601"])
+    c = clean_colour(colour)
+    b, k, s, w = c.get("brightness", 0.0), c.get("contrast", 1.0), c.get("saturation", 1.0), c.get("warmth", 0.0)
+    # eq works on TV-range brightness codes (16 to 235) with whole-number sums: new = k * (old - 128) + 127,
+    # plus brightness in steps of a hundredth. Untouched when contrast and brightness are both at rest.
+    add = 0.0
+    if "brightness" in c or "contrast" in c:
+        codes = (int(100 * b + 100 + 1e-9) * 511) // 200 - 255
+        add = (111 - 112 * k + codes) / 219
+    nudge = SAT_NUDGE.get(luma, SAT_NUDGE["601"]) if "saturation" in c else (0.0, 0.0, 0.0)
+    rows = []
+    for i, gain in enumerate(warmth_gains(w)):
+        row = [(s if i == j else 0.0) + (k - s) * LUMA[j] for j in range(3)]
+        rows.append([x * gain for x in row] + [(add + nudge[i]) * gain])
+    return rows
+
+
+def colour_filters(colour):
+    """The FFmpeg filters for a colour setting, defaults left out. Brightness, contrast and saturation are
+    one eq filter (works on the video as it is, costs next to nothing). Warmth needs the picture turned
+    into red/green/blue and back, which about doubles the time an edit takes on the processor."""
+    c = clean_colour(colour)
+    out = []
+    eq = [f"{k}={c[k]:g}" for k in ("brightness", "contrast", "saturation") if k in c]
+    if eq:
+        out.append("eq=" + ":".join(eq))
+    if "warmth" in c:
+        r, g, b = warmth_gains(c["warmth"])
+        out.append(f"colorchannelmixer=rr={r:.4f}:gg={g:.4f}:bb={b:.4f}")
+    return out
+
+
+def clean_fade(fade):
+    """A fade as {"in": seconds, "out": seconds, "color": "black" or "white"}. Takes that, or a name from FADES."""
+    if isinstance(fade, str):
+        fade = next((f for f in FADES if f["key"] == fade), None)
+    out = {"in": 0.0, "out": 0.0, "color": "black"}
+    if not isinstance(fade, dict):
+        return out
+    for k in ("in", "out"):
+        try:
+            out[k] = round(min(FADE_MAX, max(0.0, float(fade.get(k) or 0))), 2)
+        except (TypeError, ValueError):
+            pass
+    if fade.get("color") == "white":
+        out["color"] = "white"
+    return out
+
+
+class RecipeError(Exception):
+    """Something about the request can't be done; the text is shown to the person."""
+
+
+def clean_caption(text):
+    """One line, no emoji (the bundled font has none, they'd come out as empty boxes)."""
+    out = []
+    for ch in " ".join(str(text or "").split()):
+        o = ord(ch)
+        if o > 0xFFFF or 0x2600 <= o <= 0x27BF or o in (0xFE0F, 0x200D) or 0x2190 <= o <= 0x21FF or o < 32:
+            continue
+        out.append(ch)
+    return " ".join("".join(out).split())[:CAPTION_MAX]
+
+
+def plan(recipe, duration):
+    """Checks the recipe against the clip's length. Returns a dict with everything in seconds from the
+    start of the chosen part: length, moment, the slow part (a, b), the output length, where the moment
+    lands in the output, plus the cleaned options."""
+    r = dict(recipe or {})
+    duration = float(duration or 0)
+    start = max(0.0, float(r.get("start") or 0))
+    end = float(r.get("end") or duration)
+    if duration:
+        end = min(end, duration)
+    if end - start < 1:
+        raise RecipeError("Pick at least 1 second of the clip")
+    length = end - start
+    slowmo, zoom = bool(r.get("slowmo")), bool(r.get("zoom"))
+    vertical = r.get("vertical") if r.get("vertical") in ("blur", "crop") else ""
+    caption = clean_caption(r.get("caption"))
+    caption_pos = r.get("caption_pos") if r.get("caption_pos") in POSITIONS else "auto"
+    colour = clean_colour(r.get("colour"))
+    fade = clean_fade(r.get("fade"))
+    if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"]):
+        raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
+    moment = r.get("moment")
+    slow = clean_slow(r.get("slow"))
+    a = b = None
+    if slowmo or zoom:
+        if moment is None:
+            raise RecipeError("Mark the big moment first: pause the video on it and press Mark the big moment")
+        moment = float(moment) - start
+        if moment < 0 or moment > length:
+            raise RecipeError("The big moment isn't inside the part you picked. Move the ends or mark it again")
+        a, b = max(0.0, moment - slow["before"]), min(length, moment + slow["after"])
+        if a < MIN_PART:
+            a = 0.0
+        if length - b < MIN_PART:
+            b = length
+    elif moment is not None:
+        moment = float(moment) - start
+        if moment < 0 or moment > length:
+            moment = None
+    speed = slow["speed"] if slowmo else 1.0
+    out_len, moment_out = length, moment
+    if a is not None:
+        out_len = length + (b - a) * (1 / speed - 1)
+        moment_out = a + (moment - a) / speed
+    # fades never eat more than a third of a short clip each
+    fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
+    return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
+            "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
+            "colour": colour,
+            "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
+            "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
+            "out_len": out_len, "moment_out": moment_out}
+
+
+def fade_filters(p):
+    """(video filters, sound filters) for the plan's fades, to go last so a fade reaches true black."""
+    v, a = [], []
+    if p["fade_in"] > 0:
+        v.append(f"fade=t=in:st=0:d={p['fade_in']:.3f}:color={p['fade_color']}")
+        a.append(f"afade=t=in:st=0:d={p['fade_in']:.3f}")
+    if p["fade_out"] > 0:
+        st = max(0.0, p["out_len"] - p["fade_out"])
+        v.append(f"fade=t=out:st={st:.3f}:d={p['fade_out']:.3f}:color={p['fade_color']}")
+        a.append(f"afade=t=out:st={st:.3f}:d={p['fade_out']:.3f}")
+    return v, a
+
+
+def _zoom_filter(p, width, height, fps):
+    """Pushes in on the middle of the picture across the slow part, eased at both ends. zoompan keeps the
+    frame size fixed, which every FFmpeg handles the same way (a scale that changes size per frame doesn't)."""
+    frames = max(2, int(round((p["b"] - p["a"]) * fps)))
+    ramp = max(1, min(frames // 2, int(round(ZOOM_RAMP * fps))))
+    z = f"1+{ZOOM - 1:.3f}*min(1,on/{ramp})*min(1,({frames - 1}-on)/{ramp})"
+    return (f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={width}x{height}:fps={fps:g}")
+
+
+def graph(p, width, height, fps, audio=None):
+    """The time part of the filter graph: slow motion and zoom around the moment.
+    audio: the sound track number to carry through, or None when the clip has no sound.
+    Returns (graph text, video label, audio label). With nothing to do in time, the graph is "" and the
+    labels are the plain inputs ("0:v:0" and "0:a:N")."""
+    a_in = None if audio is None else f"0:a:{audio}"
+    if p["a"] is None:
+        return "", "0:v:0", a_in
+    a, b, speed, length = p["a"], p["b"], p["speed"], p["length"]
+    pieces = []                       # (trim args, is the slow part)
+    if a > 0:
+        pieces.append((f"0:{a:.3f}", False))
+    pieces.append((f"{a:.3f}:{b:.3f}", True))
+    if b < length:
+        pieces.append((f"start={b:.3f}", False))
+    n = len(pieces)
+    v, s = [], []
+    v.append("[0:v:0]" + (f"split={n}" + "".join(f"[vi{i}]" for i in range(n)) if n > 1 else "null[vi0]"))
+    for i, (cut, slow) in enumerate(pieces):
+        chain = f"[vi{i}]trim={cut},setpts=PTS-STARTPTS"
+        if slow:
+            if p["zoom"]:
+                chain += "," + _zoom_filter(p, width, height, fps)
+            if speed != 1.0:
+                chain += f",setpts=PTS/{speed:g}"
+        v.append(chain + f"[vp{i}]")
+    joined = "".join(f"[vp{i}]" for i in range(n))
+    # fps at the end makes the frame rate steady again after the slow part
+    v.append(joined + (f"concat=n={n}:v=1:a=0," if n > 1 else "") + f"fps={fps:g}[tv]")
+    if a_in is None:
+        return ";".join(v), "[tv]", None
+    if speed == 1.0:                  # zoom only: the sound isn't touched
+        return ";".join(v), "[tv]", a_in
+    s.append(f"[{a_in}]" + (f"asplit={n}" + "".join(f"[ai{i}]" for i in range(n)) if n > 1 else "anull[ai0]"))
+    for i, (cut, slow) in enumerate(pieces):
+        chain = f"[ai{i}]atrim={cut},asetpts=PTS-STARTPTS"
+        if slow:
+            chain += "," + atempo_chain(speed)      # slower, same pitch
+        s.append(chain + f"[ap{i}]")
+    joined = "".join(f"[ap{i}]" for i in range(n))
+    s.append(joined + (f"concat=n={n}:v=0:a=1[ta]" if n > 1 else "anull[ta]"))
+    return ";".join(v + s), "[tv]", "[ta]"
+
+
+def vertical_graph(mode, base):
+    """9:16 from whatever shape came in. Same look as the app's vertical copies. Returns (graph, label)."""
+    if mode == "blur":
+        return (f"{base}split=2[b1][b2];[b1]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
+                "boxblur=24:3,eq=brightness=-0.08[bg];[b2]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2[vv]", "[vv]")
+    if mode == "crop":
+        return f"{base}scale=-2:1920,crop=1080:1920[vv]", "[vv]"
+    return "", base
+
+
+# ---------------------------------------------------------------- caption picture
+def _wrap(draw, text, font, max_w, max_lines=3):
+    lines, line = [], ""
+    for word in text.split(" "):
+        test = (line + " " + word).strip()
+        if draw.textlength(test, font=font) <= max_w or not line:
+            line = test
+        else:
+            lines.append(line)
+            line = word
+    if line:
+        lines.append(line)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        while lines[-1] and draw.textlength(lines[-1] + "...", font=font) > max_w:
+            lines[-1] = lines[-1][:-1]
+        lines[-1] = lines[-1].rstrip() + "..."
+    return lines
+
+
+def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto"):
+    """Draws the caption once (bold white with a dark edge, so it reads on any game) and says where it goes.
+    Returns (png path, x, y) for a frame of frame_w x frame_h.
+    pos "auto" picks the best spot: as recorded that's low in the middle, above where games keep their
+    ability bar; vertical with blurred background, the blurred band just above the picture; vertical crop,
+    the lower third, clear of the buttons TikTok and Shorts put at the bottom. "top", "middle" and "bottom"
+    put it there instead (top sits under the Clipped by card, never on it)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    import watermark
+    size = max(26, int(round((frame_w if vertical else frame_h * 16 / 9) / 1920 * (84 if vertical else 60))))
+    font = watermark._font("InterDisplay-Bold.otf", size)
+    probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    lines = _wrap(probe, text, font, frame_w * (0.86 if vertical else 0.7))
+    stroke = max(2, size // 9)
+    asc, desc = font.getmetrics()
+    line_h = int((asc + desc) * 1.08)
+    pad = stroke + size // 3
+    w = int(max(probe.textlength(l, font=font) for l in lines)) + pad * 2
+    h = line_h * len(lines) + pad * 2
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i, l in enumerate(lines):
+        x = (w - probe.textlength(l, font=font)) / 2
+        y = pad + i * line_h
+        sd.text((x, y + size // 14), l, font=font, fill=(0, 0, 0, 170), stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
+        d.text((x, y), l, font=font, fill=(255, 255, 255, 255), stroke_width=stroke, stroke_fill=(8, 8, 10, 255))
+    out = shadow.filter(ImageFilter.GaussianBlur(max(2, size // 8)))
+    out.alpha_composite(img)
+    x = (frame_w - w) // 2
+    fg_h = frame_w * src_h / max(1, src_w)            # height of the picture inside a blurred vertical
+    band = (frame_h - fg_h) / 2                       # ...and of the blurred band above and below it
+    roomy = vertical == "blur" and band >= h + frame_h * 0.12
+    if pos == "middle":
+        y = (frame_h - h) // 2
+    elif pos == "top":
+        if vertical == "blur":
+            y = int(band - h - frame_h * 0.012) if roomy else int(frame_h * 0.14)
+        else:
+            y = int(frame_h * (0.14 if vertical else 0.16))
+    elif pos == "bottom":
+        if vertical == "blur":
+            y = int(band + fg_h + frame_h * 0.012) if roomy else int(frame_h * 0.72 - h)
+        else:
+            y = int(frame_h * (0.72 if vertical else 0.84) - h)
+    elif vertical == "blur":
+        y = int(band - h - frame_h * 0.012) if roomy else int(frame_h * 0.72 - h)
+    elif vertical == "crop":
+        y = int(frame_h * 0.72 - h)
+    else:
+        y = int(frame_h * 0.84 - h)      # above the ability bar most games keep at the bottom
+    y = max(int(frame_h * 0.10), min(y, frame_h - h))
+    key = hashlib.sha1(f"{text}|{frame_w}x{frame_h}|{vertical}|{src_w}x{src_h}|{pos}".encode("utf-8")).hexdigest()[:12]
+    folder = os.path.join(tempfile.gettempdir(), "VersePlatformWatermark")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"caption_{key}.png")
+    out.save(path)
+    return path, x, y
