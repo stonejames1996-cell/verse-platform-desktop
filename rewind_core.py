@@ -278,12 +278,15 @@ class AudioFeeder:
 
     CUSHION = 0.06   # seconds of audio we keep in hand to absorb jitter
     MAX_BACKLOG = 0.25
+    MAX_BLOCKS = 400
 
     def __init__(self, rate, channels, source):
         self.rate, self.channels = rate, channels
         self.bpf = 2 * channels  # bytes per frame, 16 bit samples
         self.source = source     # callable(stop_event, out_queue) that produces raw s16le bytes
-        self.q = queue.Queue()
+        # 10 ms blocks from the sound device. The writer empties this every 10 ms, so it only grows while
+        # FFmpeg isn't taking sound; 400 blocks is 4 seconds, far more than the writer would keep anyway
+        self.q = queue.Queue(maxsize=self.MAX_BLOCKS)
         self.stop_event = threading.Event()
         self.threads = []
 
@@ -372,7 +375,19 @@ class Loopback:
         import pyaudiowpatch as pyaudio
 
         def got(data, frame_count, time_info, status):
-            out_q.put(data)
+            # never wait in here (it's the sound device's own thread): when the queue is full the
+            # oldest block makes room, the same sound the writer would have thrown away
+            try:
+                out_q.put_nowait(data)
+            except queue.Full:
+                try:
+                    out_q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    out_q.put_nowait(data)
+                except queue.Full:
+                    pass
             return (None, pyaudio.paContinue)
 
         stream = self.pa.open(format=pyaudio.paInt16, channels=self.channels, rate=self.rate, input=True,
