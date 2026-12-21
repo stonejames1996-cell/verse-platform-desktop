@@ -144,10 +144,18 @@ FREEZE_SECONDS = 8   # a picture that hasn't changed at all for this long means 
 LOADING_SECONDS = 180  # start of a game (loading screen): a still picture there never moves us to a slower capture
 
 
+_config_lock = threading.Lock()
+
+
 def save_config(cfg):
+    """Written to a side file first and swapped in, so a crash or power cut halfway through a save
+    leaves the old settings in place instead of an empty file (which reset everything to defaults)."""
+    tmp = CONFIG_PATH + ".tmp"
     try:
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+        with _config_lock:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2)
+            os.replace(tmp, CONFIG_PATH)
     except OSError as e:
         log.error("Could not save settings: %s", e)
 
