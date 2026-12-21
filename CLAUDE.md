@@ -1000,6 +1000,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Workflow_dispatch on a branch builds a test installer + runs win_checks without releasing (gh api .../actions/workflows/build.yml/dispatches -f ref=<branch>).
   STILL NEEDED: real-PC run (watch_mem idle / recording / saving, a long session, sound in clips, dropped frames with the smaller queue) before merging.
   21 Dec 15:55 RELEASED 1.5.9 (W: wants it light before the test with Michelle): recorder-memory merged into main EXCEPT the input queue change (reverted on main, stays 1024 until tried in a real game). recorder-clean-stop NOT merged. W to play a game on 1.5.9, save clips (60s + auto highlights), send the log: look for 'Saved', sound in clips, 'Clip needed the full read' only now and then.
+  21 Dec 16:05 W updated to 1.5.9. From his developer friend, for LATER: (1) WEBSITE: the Download page's release notes box and the Patch notes page don't follow new releases (version text stuck on 1.5.5 since 16 Dec); make both read from desktopLatest (?all=1 has every version's notes) like the app does. Builder job, W to publish. (2) updater.py comment said 'every 6 hours', code is 2 hours: comment fixed in main (no release needed).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

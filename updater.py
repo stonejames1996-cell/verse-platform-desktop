@@ -2,7 +2,7 @@
 Auto update. Release info comes from the Verse website (SITE_LATEST), with GitHub Releases as the backup.
 
 Every release the GitHub workflow publishes includes "VersePlatformSetup.exe". The app checks
-the latest release a minute after starting and then every 6 hours. When a newer version is out
+the latest release a minute after starting and then every 2 hours. When a newer version is out
 it downloads the installer quietly, checks it, and then:
   * installs it straight away if nothing is being recorded and the window isn't open
     (for example right after Windows starts), or
