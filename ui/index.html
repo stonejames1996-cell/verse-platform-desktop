@@ -549,21 +549,21 @@
       <div class="tools-row">
         <button class="btn btn-quiet btn-sm" id="quick-toggle" aria-expanded="false" aria-controls="quick"><svg><use href="#i-bolt"/></svg>Quick edits<svg class="chev"><use href="#i-chev"/></svg></button>
         <label class="check" id="voice-row" hidden><input type="checkbox" id="remove-voice"> Remove my voice</label>
-        <div class="vert">
-          <span class="muted"><svg><use href="#i-phone"/></svg>Vertical for TikTok, Shorts and Reels:</span>
-          <button class="btn btn-quiet btn-sm" data-vertical="blur">Blurred background</button>
-          <button class="btn btn-quiet btn-sm" data-vertical="crop">Centre crop</button>
-        </div>
       </div>
       <div class="quick" id="quick" hidden>
         <input type="text" id="quick-caption" maxlength="80" spellcheck="true" autocomplete="off" placeholder="Words on the clip (optional)" aria-label="Words on the clip">
         <select id="quick-pos" aria-label="Where the words go" title="Where the words go"></select>
+        <select id="quick-shape" aria-label="Shape of the new clip" title="Shape of the new clip">
+          <option value="">Shape: as recorded</option>
+          <option value="blur">Shape: vertical, blurred background</option>
+          <option value="crop">Shape: vertical, centre crop</option>
+        </select>
         <button class="btn btn-quiet btn-sm" id="look-toggle" aria-expanded="false" aria-controls="look" title="Slow-mo length and speed, colour and fades for the next edit you make"><svg><use href="#i-sliders"/></svg><span>Slow-mo, colour and fades</span></button>
         <span class="quick-break"></span>
         <span class="muted quick-make">Make a new clip:</span>
-        <button class="btn btn-sm" data-quick="moment" title="Slows down and pushes in on the big moment. Makes a new clip.">Slow-mo the big moment</button>
-        <button class="btn btn-sm" data-quick="tiktok" title="Slow-mo on the big moment, turned vertical for TikTok, Shorts and Reels. Makes a new clip."><svg><use href="#i-phone"/></svg>TikTok ready</button>
-        <button class="btn btn-quiet btn-sm" data-quick="plain" title="Only your words, colour and fades. Makes a new clip.">Without slow-mo</button>
+        <button class="btn btn-sm" data-quick="slowmo" title="Slow-mo on the big moment, plus the shape, words, colour and fades you picked. Makes a new clip.">Make with slow-mo</button>
+        <button class="btn btn-sm" data-quick="plain" title="The shape, words, colour and fades you picked, no slow-mo. Makes a new clip.">Make without slow-mo</button>
+        <span class="muted quick-shape-hint">Vertical shapes are for TikTok, Shorts and Reels.</span>
       </div>
     </div>
     <div class="player-bar">

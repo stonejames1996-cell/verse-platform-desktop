@@ -760,3 +760,5 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .quick-break { flex-basis: 100%; height: 0; }
 .quick-make { font-size: 13px; margin-right: 2px; }
 .look-speed, .look-zoom { flex-wrap: nowrap; white-space: nowrap; }
+#quick-shape { flex: 0 0 auto; width: 236px; height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
+.quick-shape-hint { font-size: 12px; margin-left: 4px; }

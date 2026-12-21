@@ -35,7 +35,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   output (`Loopback`), follows default device changes; optional mic gives two tracks (mix, game only).
 - `library.py`: clip library (`clips.json`, `matches.json`), thumbnails, trimming/export, vertical export, weekly recap,
   watermark burn-in, stars, storage, Recycle Bin delete, local media server for the UI and Verse.
-- `finishes.py` (branch `one-click-finishes`, not in main yet): quick edits. A recipe dict (start, end, moment, slowmo,
+- `finishes.py` (released in 1.6.0): quick edits. A recipe dict (start, end, moment, slowmo,
   zoom, vertical, caption, caption_pos, colour, fade) -> `plan()` (timings) -> `graph()` (FFmpeg filter graph: trim into up to 3 pieces, the middle
   one at half speed with zoompan, concat, fps) ; `caption_png()` draws the words with Pillow. `ClipLibrary.quick_edit`
   runs it (GPU encoder, CPU fallback, low priority) and adds a new clip with `edited`. `Api.quick_edit(clip_id, recipe)`.
@@ -1046,6 +1046,13 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   bar (#trim-fade-in/out, blue, white for white). W agreed fades and looks stay OFF by default. Fade spots = the trim
   handles (told W; he may still want free start/end spots or frame steps: ask before building). Local UI tests live in
   /tmp/fin/tools (uitest.py, uitest3.py, parity.py; not in the repo).
+  ROUND 4 + RELEASE (21 Dec 21:20): Slow-mo tab (recipe "slow": before 0.2-4s, after 0-3s, speed 0.25/0.5/0.75 =
+  finishes.SPEEDS, atempo_chain for <0.5; zoom On/Off), slow part drawn on the trim bar (#trim-slow). Look strength now
+  ONLY scales a picked preset (look.preset); moving a slider by hand keeps what's shown and drops the preset. Vertical
+  buttons (Blurred background / Centre crop) REMOVED from the viewer (Api.export_vertical kept for the website); one
+  Shape picker in Quick edits + two buttons "Make with slow-mo" / "Make without slow-mo" (TikTok ready gone). Panel
+  button "Slow-mo, colour and fades", tabs Slow-mo | Colour | Fades. Known (W: leave for now): cards already burned
+  into the saved clip slow down with the footage; proper fix = keep a clean copy per clip. Merged into main, 1.6.0.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

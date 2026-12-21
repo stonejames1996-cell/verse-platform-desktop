@@ -712,6 +712,7 @@ function openPlayer(id) {
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
   $("#quick-caption").value = "";
   if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
+  $("#quick-shape").value = "";
   look = freshLook();   // every clip starts untouched
   lookOpen = false;
   lookTab = "slowmo";
@@ -744,8 +745,7 @@ function renderMoment() {
   renderSlowSpan();
 }
 const QUICK = {
-  moment: { slowmo: true, zoom: true },
-  tiktok: { slowmo: true, zoom: true, vertical: "blur" },
+  slowmo: { slowmo: true, zoom: true },
   plain: {},
 };
 // ---- colour and fades for the next edit. The lists (controls, looks, fades) come from the app (finishes.py),
@@ -941,14 +941,16 @@ async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
   const colour = lookValues(), fade = lookFade();
-  if (kind === "plain" && !caption && !Object.keys(colour).length && !(fade.in || fade.out)) return toast("Add words, a colour look or a fade first");
+  const shape = $("#quick-shape").value;
+  if (kind === "plain" && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
+    return toast("Pick a vertical shape, or add words, a colour look or a fade first");
   if (kind !== "plain" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
   const label = b.lastChild.textContent;
   b.lastChild.textContent = "Making...";
   $("#player-video").pause();
-  const q = { ...QUICK[kind] };
+  const q = { ...QUICK[kind], vertical: shape };
   if (q.slowmo) { q.zoom = look.zoom; q.slow = { before: look.slowBefore, after: look.slowAfter, speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
     caption_pos: $("#quick-pos").value || "auto", colour, fade, remove_voice: $("#remove-voice").checked });
@@ -1294,22 +1296,6 @@ function wire() {
     await call("set_star", openClipId, on);
     toast(on ? "Starred: this clip won't be cleaned up" : "Star removed");
     loadClips();
-  });
-  for (const b of $$("[data-vertical]")) b.addEventListener("click", async () => {
-    if (b.disabled) return;
-    const btns = $$("[data-vertical]");
-    btns.forEach((x) => (x.disabled = true));
-    const label = b.textContent;
-    b.textContent = "Making...";
-    $("#player-video").pause();
-    const r = await call("export_vertical", openClipId, trim.start, trim.end, b.dataset.vertical, $("#remove-voice").checked);
-    btns.forEach((x) => (x.disabled = false));
-    b.textContent = label;
-    if (!r) return;
-    if (r.error) return toast(r.error);
-    toast("Vertical clip saved to My clips");
-    await loadClips();
-    openPlayer(r.id);
   });
   for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
   $("#quick-toggle").addEventListener("click", () => setQuickOpen(!quickOpen()));
