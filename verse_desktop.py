@@ -19,6 +19,7 @@ try:   # check https certificates with Windows itself, like Edge does. Python's 
 except Exception:
     pass
 import logging
+import logging.handlers
 import os
 import datetime
 import queue
@@ -1779,7 +1780,9 @@ class Api:
 # ------------------------------------------------------------------ tray + window
 
 def main():
-    handlers = [logging.FileHandler(LOG_PATH, encoding="utf-8")]
+    # the log starts a new file at 2 MB and keeps the last 3 old ones (verse_platform.log.1 to .3),
+    # so it can't grow without end. verse_platform.log is always the newest
+    handlers = [logging.handlers.RotatingFileHandler(LOG_PATH, maxBytes=2_000_000, backupCount=3, encoding="utf-8")]
     if sys.stderr:  # the windowed .exe has no console to print to
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
