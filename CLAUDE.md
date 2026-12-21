@@ -981,6 +981,24 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   21 Dec 10:20 BUILT (preview, NEEDS PUBLISH; times/descriptions/sign-up order setting already live as data): per-lobby start time + estimate option (Weeks 1-4: A 1:00 PM CST, B 'about 3:00 PM CST, after Lobby A'; Championship 'about 1:00 PM CST'), 'Start time to be confirmed' removed, event sign-ups close 1:00 PM CST, team sees 'Your team plays in Lobby X' + its time; lobbies by season sign-up order (first 20 = A), fixed all season, leaver's spot goes to the next registrant, host moves only affect that week; per-lobby check-in (B opens before B's start, stays open after A starts); observer 'Both lobbies' option (server picks lobby from teams, refuses mixed reports, host picks if no team matches). Rules tab updated. Not tested with 40 teams. DESKTOP (held, NEXT_RELEASE): Settings > Apex Legends now has numbered setup steps for non-Apex players (W asked 10:03).
   21 Dec 10:12 W PUBLISHED the back-to-back lobbies. Live check: league Rules tab shows the new Lobbies section; Schedule shows Weeks 1-4 'To be announced' to visitors because the weekly events are still drafts (times appear once BB takes them live). Next: test lobby with Michelle; BB to publish the weekly drafts when ready.
   21 Dec 10:15 RELEASED 1.5.8 (W asked, despite Defender hold): Apex tournament mode step by step setup in Settings. Test lobby with Michelle next Tuesday morning Sydney time (= Mon 28 Dec evening US Central); she downloads the app fresh.
+- RECORDER MEMORY WORK (21 Dec, from a developer friend's report comparing an OBS-based recorder; NOT in main, NOT released):
+  branch `recorder-memory` (one commit per change): save_clip glue streamed file to file (was the whole clip in a bytearray),
+  quick probe 10M/16M first with the old 120M/200M as fallback (plus a "has sound" check on the quick result), INPUT_QUEUE
+  128 (was 1024), AudioFeeder queue max 400 blocks drop-oldest, COM init once in _device_loop, atomic save_config,
+  RotatingFileHandler 2 MB x3, empty-chunk guard, `_chunks_lock` for clean-up vs save, Range parsing. Tools:
+  tools/watch_mem.py, tools/save_mem_check.py (fake 20 Mbit footage through the real save_clip), tools/ffmpeg_stop_test.py;
+  win_checks runs the save check and stop test. Build machine, bundled FFmpeg 9.0.2, 60s / 120s clip: app memory rise
+  328 / 590 MB -> 2.3 / 2.3 MB, FFmpeg peak 174 / 220 MB -> 36 / 35 MB. Skipped on purpose: tap buffer reuse (finals.feed_frame
+  keeps the frame for the OCR thread), trim_memory after each save (nothing left to hand back, page-fault churn mid-game),
+  queue raise on "starved" (that's capture starvation, upstream of the queue), probe cache + ffmpeg hash pin (stale cache =
+  no recording, needs a GPU PC), mic filters (needs ears), -progress pipe:2 (stderr is ffmpeg.log, would flood it),
+  first-frame gating (doesn't map to a rolling monitor buffer).
+  Branch `recorder-clean-stop` (stacked on it): `stop_gently()` = AttachConsole(ffmpeg pid) + CTRL_BREAK to its own process
+  group (Popen now NO_WINDOW | NEW_GROUP), terminate() fallback; only when the app has no console. Build machine: terminate()
+  leaves the last chunk EMPTY (up to 2s lost per stop/restart), gentle stop leaves it whole, 0.2s, 3 times in a row. LESSON:
+  SetConsoleCtrlHandler(None, True) is inherited by children, so the Ctrl+C variant broke every later stop.
+  Workflow_dispatch on a branch builds a test installer + runs win_checks without releasing (gh api .../actions/workflows/build.yml/dispatches -f ref=<branch>).
+  STILL NEEDED: real-PC run (watch_mem idle / recording / saving, a long session, sound in clips, dropped frames with the smaller queue) before merging.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
