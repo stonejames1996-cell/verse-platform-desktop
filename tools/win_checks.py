@@ -278,5 +278,55 @@ try:
 except Exception as e:
     print("WebView2 lean window check skipped or failed:", repr(e)[:200])
 
+# ---- memory used by saving a clip (fake footage, the recorder's real save_clip, the bundled FFmpeg)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import save_mem_check
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\nsaving a clip, memory used:")
+        rows = save_mem_check.run(ff)
+        save_mem_check.show(rows)
+        if not all(r.get("saved") and r.get("audio") for r in rows):
+            problems.append(f"saving a made-up clip failed or lost its sound: {rows}")
+except Exception as e:
+    import traceback
+    traceback.print_exc()
+    problems.append(f"save memory check crashed: {e}")
+
+# ---- the sound device check, with COM set up once on its thread (the way _device_loop does it)
+try:
+    import threading
+    got = {}
+
+    def _dev():
+        ctypes.windll.ole32.CoInitializeEx.restype = ctypes.c_long
+        hr = ctypes.windll.ole32.CoInitializeEx(None, 0)
+        try:
+            got["ids"] = [rc.default_output_id() for _ in range(3)]
+        finally:
+            if hr >= 0:
+                ctypes.windll.ole32.CoUninitialize()
+        got["hr"] = hr
+
+    t = threading.Thread(target=_dev)
+    t.start()
+    t.join(20)
+    print("\ndefault sound device (COM once per thread):", got)   # None on a machine with no sound device
+    if "hr" not in got:
+        problems.append("the default sound device check didn't finish")
+except Exception as e:
+    problems.append(f"default sound device check crashed: {e}")
+
+# ---- ways of stopping FFmpeg (for information: the app still uses terminate())
+try:
+    import ffmpeg_stop_test
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\nstopping FFmpeg, what each way leaves behind:")
+        ffmpeg_stop_test.show(ffmpeg_stop_test.run(ff))
+except Exception as e:
+    print("stop test skipped or failed:", repr(e)[:200])
+
 print("\nPROBLEMS:" if problems else "\nAll good", *problems, sep="\n  ")
 sys.exit(1 if problems else 0)

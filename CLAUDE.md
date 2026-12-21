@@ -1015,6 +1015,7 @@ Every build runs `tools/win_checks.py` on the Windows runner and pushes its resu
 
 ## Debugging
 Ask for `%APPDATA%\Verse Platform\verse_platform.log` (and `crash.log` if there is one) plus a broken clip.
+The log rolls over at 2 MB: `verse_platform.log` is the newest, `.log.1` to `.log.3` are older (ask for `.log.1` too if the problem was a while ago).
 The "Ready." line shows encoder, capture method and "(GPU only)". Useful lines: "Resource use ..." (every 5 min: app / recorder / window MB and CPU), "Capture froze", "Switching from",
 "Sound output changed", "Saved with no audio", "Told the squad".
 

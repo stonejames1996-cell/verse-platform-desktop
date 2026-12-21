@@ -144,10 +144,18 @@ FREEZE_SECONDS = 8   # a picture that hasn't changed at all for this long means 
 LOADING_SECONDS = 180  # start of a game (loading screen): a still picture there never moves us to a slower capture
 
 
+_config_lock = threading.Lock()
+
+
 def save_config(cfg):
+    """Written to a side file first and swapped in, so a crash or power cut halfway through a save
+    leaves the old settings in place instead of an empty file (which reset everything to defaults)."""
+    tmp = CONFIG_PATH + ".tmp"
     try:
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+        with _config_lock:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2)
+            os.replace(tmp, CONFIG_PATH)
     except OSError as e:
         log.error("Could not save settings: %s", e)
 
@@ -191,13 +199,21 @@ def run_quiet(cmd, timeout=20):
         return -1, str(e)
 
 
+# How many frames (or sound packets) each FFmpeg input may hold while the encoder catches up. In normal
+# play this queue is empty. It only fills when the encoder falls behind, and then every queued frame is
+# held until it's used: on the standard path that's raw picture in memory (8.3 MB a frame at 1080p,
+# 14.7 MB at 1440p, 33 MB at 4K), on the GPU-only path it's graphics memory. 128 is about 2 seconds of
+# slack at 60 fps and tops out near 1 GB at 1080p; the old 1024 allowed 17 seconds and over 8 GB.
+INPUT_QUEUE = 128
+
+
 def input_queue_args(ff):
     """Bigger input queues stop dropped frames on busy PCs, but newer FFmpeg builds refuse the option on
     inputs and then nothing records at all, so only use it when this FFmpeg takes it."""
-    code, err = run_quiet([ff, "-hide_banner", "-thread_queue_size", "1024", "-f", "lavfi",
+    code, err = run_quiet([ff, "-hide_banner", "-thread_queue_size", str(INPUT_QUEUE), "-f", "lavfi",
                            "-i", "color=black:s=64x36:r=5", "-frames:v", "1", "-f", "null", "-"])
     if code == 0:
-        return ["-thread_queue_size", "1024"]
+        return ["-thread_queue_size", str(INPUT_QUEUE)]
     log.info("This FFmpeg doesn't take thread_queue_size on inputs, recording without it")
     return []
 
@@ -270,12 +286,15 @@ class AudioFeeder:
 
     CUSHION = 0.06   # seconds of audio we keep in hand to absorb jitter
     MAX_BACKLOG = 0.25
+    MAX_BLOCKS = 400
 
     def __init__(self, rate, channels, source):
         self.rate, self.channels = rate, channels
         self.bpf = 2 * channels  # bytes per frame, 16 bit samples
         self.source = source     # callable(stop_event, out_queue) that produces raw s16le bytes
-        self.q = queue.Queue()
+        # 10 ms blocks from the sound device. The writer empties this every 10 ms, so it only grows while
+        # FFmpeg isn't taking sound; 400 blocks is 4 seconds, far more than the writer would keep anyway
+        self.q = queue.Queue(maxsize=self.MAX_BLOCKS)
         self.stop_event = threading.Event()
         self.threads = []
 
@@ -364,7 +383,19 @@ class Loopback:
         import pyaudiowpatch as pyaudio
 
         def got(data, frame_count, time_info, status):
-            out_q.put(data)
+            # never wait in here (it's the sound device's own thread): when the queue is full the
+            # oldest block makes room, the same sound the writer would have thrown away
+            try:
+                out_q.put_nowait(data)
+            except queue.Full:
+                try:
+                    out_q.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    out_q.put_nowait(data)
+                except queue.Full:
+                    pass
             return (None, pyaudio.paContinue)
 
         stream = self.pa.open(format=pyaudio.paInt16, channels=self.channels, rate=self.rate, input=True,
@@ -419,13 +450,13 @@ def open_loopback():
 
 def default_output_id():
     """Windows' current default speakers/headset (its endpoint id), straight from Core Audio, so a
-    change is seen even while PortAudio still has the old device list. None if it can't be read."""
+    change is seen even while PortAudio still has the old device list. None if it can't be read.
+    The calling thread sets COM up once (see _device_loop), not on every call."""
     if not IS_WINDOWS:
         return None
     import ctypes
     from ctypes import POINTER, byref, c_void_p, c_wchar_p
     ole32 = ctypes.windll.ole32
-    ole32.CoInitializeEx(None, 0)          # fine if this thread already has COM
     clsid, iid = (ctypes.c_byte * 16)(), (ctypes.c_byte * 16)()
     ole32.CLSIDFromString(c_wchar_p("{BCDE0395-E52F-467C-8E3D-C4579291692E}"), byref(clsid))
     ole32.CLSIDFromString(c_wchar_p("{A95664D2-9614-4F35-A746-DE8DB63617E6}"), byref(iid))
@@ -484,6 +515,7 @@ class Recorder:
         self._hmonitor_ok = None     # does this FFmpeg's gfxcapture take hmonitor=? (checked once)
         self._out_id = None
         self.save_lock = threading.Lock()
+        self._chunks_lock = threading.Lock()   # held by the clean-up while it deletes old chunks
         self.on_saved = None  # callback(path or None, message)
         self.tap = None       # callback(grey bytes, width, height, time) for tap frames, see TAP_W
         self.tap_for = lambda label: False   # which games want the tap
@@ -707,23 +739,34 @@ class Recorder:
         """Follows Windows' default speakers/headset. Switch to your headset after the app started
         (or turn it on) and recording follows within a few seconds."""
         failed = False
-        while self.running:
-            time.sleep(3)
-            try:
-                now = default_output_id()
-            except Exception:
-                if not failed:
-                    log.debug("Couldn't read the default sound device", exc_info=True)
-                failed = True
-                continue
-            if not now:
-                continue
-            if self._out_id and now != self._out_id:
-                log.info("Sound output changed, recording follows it")
-                self._audio_reload = True
-            elif self._out_id is None and not self.audio_info:
-                self._audio_reload = True    # no sound device at start, there is one now
-            self._out_id = now
+        # COM is set up once for this thread and let go when the thread ends. (It used to be set up
+        # again on every check, every 3 seconds, and never let go.)
+        com = False
+        if IS_WINDOWS:
+            import ctypes
+            ctypes.windll.ole32.CoInitializeEx.restype = ctypes.c_long
+            com = ctypes.windll.ole32.CoInitializeEx(None, 0) >= 0   # S_OK or S_FALSE: ours to undo
+        try:
+            while self.running:
+                time.sleep(3)
+                try:
+                    now = default_output_id()
+                except Exception:
+                    if not failed:
+                        log.debug("Couldn't read the default sound device", exc_info=True)
+                    failed = True
+                    continue
+                if not now:
+                    continue
+                if self._out_id and now != self._out_id:
+                    log.info("Sound output changed, recording follows it")
+                    self._audio_reload = True
+                elif self._out_id is None and not self.audio_info:
+                    self._audio_reload = True    # no sound device at start, there is one now
+                self._out_id = now
+        finally:
+            if com:
+                ctypes.windll.ole32.CoUninitialize()
 
     def _launch(self):
         if self._audio_reload:
@@ -897,13 +940,16 @@ class Recorder:
             # keep at least 2 minutes: a CS round's kills, a death review and a squad mate's
             # highlight can reach further back than a short clip length
             keep = math.ceil((max(self.cfg["buffer_seconds"], 120) + 20) / SEGMENT_SECONDS)
-            if self.save_lock.locked():
-                continue  # don't delete chunks while a clip is being saved
-            for old in self.segments()[:-keep]:
-                try:
-                    os.remove(old)
-                except OSError:
-                    pass
+            with self._chunks_lock:
+                # checked while holding the lock: a save that starts right now waits for this pass to
+                # finish (see save_clip), so chunks can't vanish between a save listing and copying them
+                if self.save_lock.locked():
+                    continue  # don't delete chunks while a clip is being saved
+                for old in self.segments()[:-keep]:
+                    try:
+                        os.remove(old)
+                    except OSError:
+                        pass
 
     def save_clip(self, seconds=None, tag="", window=None, wait=False, quiet=False, folder_extra=""):
         """Saves the last 'seconds', or with window=(start, end) (time.time() values) just that stretch.
@@ -913,6 +959,8 @@ class Recorder:
         if not self.save_lock.acquire(timeout=60) if wait else not self.save_lock.acquire(blocking=False):
             return None  # already saving, ignore button mashing
         try:
+            with self._chunks_lock:
+                pass   # a clean-up pass that was already deleting old chunks finishes first
             self.last_tag = tag   # e.g. "Triple kill" when an auto highlight saved it
             seconds = seconds or self.cfg["buffer_seconds"]
             segs = self.segments()
@@ -921,10 +969,13 @@ class Recorder:
                 # that way the clip includes the exact moment you hit the key, with no broken frames
                 current = segs[-1]
                 deadline = time.time() + SEGMENT_SECONDS + 1.5
-                while time.time() < deadline and self.segments()[-1] == current:
+                while time.time() < deadline:
+                    nxt = self.segments()
+                    if not nxt or nxt[-1] != current:   # (no chunks at all: the buffer was just cleared)
+                        break
                     time.sleep(0.05)
                 segs = self.segments()
-                if segs[-1] != current:
+                if segs and segs[-1] != current:
                     segs = segs[:segs.index(current) + 1] if current in segs else segs[:-1]
             segs = [x for x in segs if _size(x) > 4096]  # skip empty chunks left by a capture crash
             count = math.ceil(seconds / SEGMENT_SECONDS)
@@ -947,35 +998,40 @@ class Recorder:
                              "Not recording right now. Start a game, or switch to Always record")
                 return None
             snap = tempfile.mkdtemp(prefix="verse_platform_save_")
-            # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this)
+            # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this). Copied through
+            # a 1 MB buffer, file to file: the clip itself never sits in the app's memory
             groups = collections.OrderedDict()
             for seg in pick:
                 run_id = os.path.basename(seg).split("_")[1]
+                path = groups.get(run_id) or os.path.join(snap, f"run_{run_id}.ts")
                 try:
-                    with open(seg, "rb") as r:
-                        groups.setdefault(run_id, bytearray()).extend(r.read())
+                    with open(seg, "rb") as r, open(path, "ab") as w:
+                        groups[run_id] = path
+                        good = w.tell()
+                        try:
+                            shutil.copyfileobj(r, w, 1 << 20)
+                        except OSError:
+                            w.truncate(good)   # half a chunk would knock the rest out of line: leave it out whole
                 except OSError:
                     pass
-            parts = []
-            for run_id, data in groups.items():
-                path = os.path.join(snap, f"run_{run_id}.ts")
-                with open(path, "wb") as w:
-                    w.write(data)
-                parts.append(path)
+            parts = list(groups.values())
             if len(parts) > 1:
                 # a piece cut off by a capture crash can be too broken to read, so drop those
                 parts = [p for p in parts if run_quiet([self.ff, "-v", "error", "-i", p, "-t", "0.2",
                                                         "-f", "null", "-"], timeout=20)[0] == 0] or parts[-1:]
-            # read the whole clip when working out its streams, not just the first 5 seconds. Late in a
-            # long game the first audio packet can sit further in than that ("sample rate not set")
-            probe = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
+            # FFmpeg looks at the start of the clip to work out its streams. A short look is nearly always
+            # enough and keeps FFmpeg's memory small. Late in a long game the first audio packet can sit
+            # further in ("sample rate not set"), so if the short look fails, or comes out without the
+            # sound it should have, the save is done again reading the whole clip (the old way).
+            quick = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "10M", "-probesize", "16M"]
+            whole = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
             if len(parts) == 1:
-                inputs = probe + ["-i", parts[0]]
+                source = ["-i", parts[0]]
             else:  # capture restarted mid-clip: let the concat demuxer line the pieces up
                 lst = os.path.join(snap, "list.txt")
                 with open(lst, "w", encoding="utf-8") as f:
                     f.writelines(f"file '{p.replace(chr(92), '/')}'\n" for p in parts)
-                inputs = probe + ["-f", "concat", "-safe", "0", "-i", lst]
+                source = ["-f", "concat", "-safe", "0", "-i", lst]
             folder = self.cfg["clips_folder"]
             if self.label and self.cfg.get("sort_clips_by_game", True):
                 folder = os.path.join(folder, safe_name(self.label))
@@ -991,26 +1047,34 @@ class Recorder:
                 stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 name = " ".join(x for x in (safe_name(self.label) or "Verse Platform", safe_name(tag), stamp) if x)
             out = os.path.join(folder, f"{name}.mp4")
-            base = [self.ff, "-hide_banner", "-loglevel", "error", "-y"] + inputs
+            head = [self.ff, "-hide_banner", "-loglevel", "error", "-y"]
             tail = ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
+            copy = ["-map", "0", "-c", "copy"]
             attempts = [
-                ("normal", ["-map", "0", "-c", "copy"]),
+                ("quick", quick, copy),
+                ("normal", whole, copy),
                 # sound is damaged: rebuild it, keep the picture as is
-                ("fixed audio", ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                                 "-ar", "48000", "-ac", "2"]),
+                ("fixed audio", whole, ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                                        "-ar", "48000", "-ac", "2"]),
                 # last resort: keep the moment, even without sound
-                ("no audio", ["-map", "0:v", "-c", "copy", "-an"]),
+                ("no audio", whole, ["-map", "0:v", "-c", "copy", "-an"]),
             ]
+            wants_sound = bool(self.audio_info) or bool(self.cfg.get("mic_device"))
             msg = "Clip saved"
             code, err, first_err = 1, "", ""
-            for how, args in attempts:
-                code, err = run_quiet(base + args + tail, timeout=180)
-                if code == 0 and os.path.exists(out) and _size(out) > 4096:
-                    if how != "normal":
+            for how, probe, args in attempts:
+                code, err = run_quiet(head + probe + source + args + tail, timeout=180)
+                ok = code == 0 and os.path.exists(out) and _size(out) > 4096
+                if ok and how == "quick" and wants_sound and not self._has_sound(out):
+                    ok, err = False, "the short look found no sound"
+                if ok:
+                    if how not in ("quick", "normal"):
                         log.warning("Saved with %s after: %s", how, first_err.strip()[-300:])
                         if how == "no audio":
                             msg = "Clip saved (no sound this time)"
                     break
+                if how == "quick":
+                    log.info("Clip needed the full read (%s)", " ".join(err.split())[:200])
                 if how == "normal":
                     first_err = err
                 try:
@@ -1029,6 +1093,11 @@ class Recorder:
             return out
         finally:
             self.save_lock.release()
+
+    def _has_sound(self, path):
+        """Does this saved clip have a sound track? (FFmpeg lists a file's streams when given no output.)"""
+        _, err = run_quiet([self.ff, "-hide_banner", "-i", path], timeout=20)
+        return "Audio:" in err
 
     def _notify(self, path, msg):
         if self.on_saved:
