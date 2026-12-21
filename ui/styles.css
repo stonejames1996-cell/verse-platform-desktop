@@ -839,3 +839,14 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .trim-wave { position: relative; height: 44px; margin-top: 6px; border-radius: 10px; background: #0A0A0C; border: 1px solid rgba(255, 255, 255, .06); overflow: hidden; }
 .trim-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tools-row:not(:has(> :not([hidden]))) { display: none; }   /* no empty row (and no extra divider) when Remove my voice isn't offered */
+
+/* the viewer in vertical: a 9:16 frame in the middle of the space beside the panel */
+.stage.vert #player-video { flex: none; margin: 0 auto; background: transparent; object-fit: contain; position: relative; z-index: 1; border-radius: 14px; }
+.stage.vert.vert-crop #player-video { object-fit: cover; background: #000; }
+.vert-bg { position: absolute; z-index: 0; border-radius: 14px; pointer-events: none; }
+.vert-bg[hidden] { display: none; }
+.fade-veil { z-index: 2; } .cap-preview { z-index: 3; }
+.look-slow-body.off { opacity: .45; }
+.look-slow-on button[aria-pressed=true] { background: #0DA2E7; color: #fff; }
+.btn-make { background: #fff; color: #000; border-color: #fff; font-weight: 700; padding-left: 18px; padding-right: 18px; }
+.btn-make:hover { background: #e9eaee; }

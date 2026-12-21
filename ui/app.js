@@ -754,6 +754,7 @@ function openPlayer(id) {
   if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
   renderCaption();
   $("#quick-shape").value = "";
+  layoutStage();
   look = freshLook();   // every clip starts untouched
   lookOpen = lookOpenSaved();
   lookTab = "slowmo";
@@ -782,17 +783,14 @@ function renderMoment() {
   $("#moment-set").lastChild.textContent = moment == null ? "Mark the big moment here" : "Move it to here";
   renderSlowSpan();
 }
-const QUICK = {
-  slowmo: { slowmo: true, zoom: true },
-  plain: {},
-};
+const QUICK = { make: {} };
 // ---- colour and fades for the next edit. The lists (controls, looks, fades) come from the app (finishes.py),
 // so the panel draws itself from them.
 let OPT = null;
 // preset: the look chip picked (null = none or the sliders were moved by hand). strength only scales a preset;
 // values are the sliders as set by hand. slow*: the slow part around the big moment.
 const freshLook = () => ({ preset: null, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black",
-  slowFrom: null, slowTo: null, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
+  slowOn: false, slowFrom: null, slowTo: null, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
 let look = freshLook();
 let lookOpen = true;
 let lookTab = "slowmo";
@@ -903,7 +901,7 @@ function setupSlowDrag() {   // drag the striped part to move it, or its ends to
 function renderSlowSpan() {   // the slow part drawn on the trim bar
   const e = $("#trim-slow");
   if (!e) return;
-  const span = OPT ? slowSpan() : null;
+  const span = OPT && look.slowOn ? slowSpan() : null;
   e.hidden = !span;
   if (e.hidden) return;
   const a = Math.max(trim.start, span[0]), b = Math.min(trim.end, span[1]);
@@ -918,10 +916,8 @@ function applyLook(show = true) {
     colourMatrix(v).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
   $("#player-video").classList.toggle("look-on", on && show && quickOpen());
   const fadeOn = look.fadeIn > 0 || look.fadeOut > 0;
-  const t = $("#look-toggle");
-  t.classList.toggle("on", on || fadeOn);
-  t.setAttribute("aria-expanded", String(lookOpen && quickOpen()));
-  $("#look").hidden = !(lookOpen && quickOpen() && OPT);
+  $("#look").hidden = !OPT;   // always beside the video
+  $("#vert-bg").style.filter = on && show ? "url(#look-filter)" : "";
   $("#stage").classList.toggle("with-look", !$("#look").hidden);
   renderFadeRamps();
   renderSlowSpan();
@@ -950,10 +946,14 @@ function applyLook(show = true) {
   const span = slowSpan();
   $("#look-slow-from-out").textContent = span ? fmtTenths(span[0]) : "not set";
   $("#look-slow-to-out").textContent = span ? fmtTenths(span[1]) : "not set";
+  for (const b of $$("#look-in .look-slow-on button")) b.setAttribute("aria-pressed", String((b.dataset.on === "on") === look.slowOn));
+  const body = $("#look-in .look-slow-body");
+  if (body) body.classList.toggle("off", !look.slowOn);
+  for (const b of $$("#look-in .look-slow-body button")) b.disabled = !look.slowOn;
   for (const b of $$("#look-in .look-speed button")) b.setAttribute("aria-pressed", String(Number(b.dataset.speed) === look.slowSpeed));
   for (const b of $$("#look-in .look-zoom button")) b.setAttribute("aria-pressed", String((b.dataset.zoom === "on") === look.zoom));
   const slowLen = span ? span[1] - span[0] : 0;
-  $("#look-slow-sum").textContent = !span ? "Play the clip, pause where the slow-mo should start and press Starts here." : `${slowLen.toFixed(1)}s of the clip plays at ${Math.round(look.slowSpeed * 100)}% speed, so it lasts ${(slowLen / look.slowSpeed).toFixed(1)}s in the edit.`;
+  $("#look-slow-sum").textContent = !look.slowOn ? "Switch slow-mo on to slow down part of your clip." : !span ? "Play the clip, pause where the slow-mo should start and press Starts here." : `${slowLen.toFixed(1)}s of the clip plays at ${Math.round(look.slowSpeed * 100)}% speed, so it lasts ${(slowLen / look.slowSpeed).toFixed(1)}s in the edit.`;
   for (const chip of $$("#look-in .look-chip[data-fade]")) {
     const f = OPT.fades.find((x) => x.key === chip.dataset.fade);
     chip.classList.toggle("on", Math.abs(f.in - look.fadeIn) < 0.005 && Math.abs(f.out - look.fadeOut) < 0.005 && (f.color === look.fadeColor || !fadeOn));
@@ -988,6 +988,17 @@ function buildLookPanel() {
           onclick: () => { lookTab = k; applyLook(); } }, name))),
       el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
     el("div", { class: "look-page", "data-tab": "slowmo" },
+      el("div", { class: "look-row look-colour look-switch" }, el("span", {}, "Slow-mo"),
+        el("div", { class: "seg look-slow-on" }, ...[["off", "Off"], ["on", "On"]].map(([k, name]) => el("button", { type: "button", "data-on": k,
+          onclick: () => {
+            look.slowOn = k === "on";
+            if (look.slowOn && !slowSpan()) {   // nothing picked yet: start around where the video is
+              const t = $("#player-video").currentTime || 0;
+              setSlow(Math.max(0, t - 0.8), t + 0.8);
+            }
+            applyLook();
+          } }, name)))),
+      el("div", { class: "look-slow-body" },
       ...[["from", "Starts"], ["to", "Ends"]].map(([k, name]) => el("div", { class: "look-row look-slow-at" },
         el("span", {}, name), el("output", { id: `look-slow-${k}-out` }, ""),
         el("button", { class: "btn btn-quiet btn-sm", type: "button", title: `The slow-mo ${name.toLowerCase()} where the video is now`,
@@ -1003,7 +1014,7 @@ function buildLookPanel() {
         el("div", { class: "seg look-zoom" }, ...[["on", "On"], ["off", "Off"]].map(([k, name]) => el("button", { type: "button", "data-zoom": k,
           onclick: () => { look.zoom = k === "on"; applyLook(); } }, name)))),
       el("p", { class: "muted look-note", id: "look-slow-sum" }, ""),
-      el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter.")),
+      el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter."))),
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
         onclick: () => { look.preset = l.key === "original" ? null : l.key; look.values = {}; look.strength = 1; applyLook(); } }, l.label))),
@@ -1039,17 +1050,17 @@ async function quickEdit(b) {
   const colour = lookValues(), fade = lookFade();
   const shape = $("#quick-shape").value;
   const cur = clips.find((x) => x.id === openClipId) || {};
-  if (kind === "plain" && cur.watermarked && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
-    return toast("Pick a vertical shape, or add words, a colour look or a fade first");
+  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
+    return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a colour look or a fade");
   const span = slowSpan();
-  if (kind !== "plain" && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
+  if (look.slowOn && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
   const label = b.lastChild.textContent;
   b.lastChild.textContent = "Making...";
   $("#player-video").pause();
   const q = { ...QUICK[kind], vertical: shape };
-  if (q.slowmo) { q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
+  if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
     caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
@@ -1099,6 +1110,7 @@ function fadeAmount(t) {   // 0 = clear, 1 = fully black/white, the same sums th
 let capY = null;   // top of the words as a share of the picture's height, once dragged
 function videoBox() {   // where the picture actually is inside the video element (it can be letterboxed)
   const v = $("#player-video");
+  if ($("#quick-shape").value) return { x: v.offsetLeft, y: v.offsetTop, w: v.offsetWidth, h: v.offsetHeight };   // vertical: the whole 9:16 frame
   const ew = v.offsetWidth, eh = v.offsetHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
   const s = Math.min(ew / vw, eh / vh), w = vw * s, h = vh * s;
   return { x: v.offsetLeft + (ew - w) / 2, y: v.offsetTop + (eh - h) / 2, w, h };
@@ -1107,16 +1119,22 @@ function renderCaption() {
   const box = $("#cap-preview"), text = $("#quick-caption").value.trim();
   box.hidden = !(quickOpen() && text);
   if (box.hidden) return;
-  const b = videoBox(), size = Math.max(10, b.w / 1920 * 60);
+  const shape = $("#quick-shape").value, vert = !!shape;
+  // the same sizes and spots the finished clip uses (finishes.caption_png)
+  const b = videoBox(), size = Math.max(9, vert ? b.w / 1080 * 47.25 : b.w / 1920 * 60), wide = vert ? 0.86 : 0.7;
   box.textContent = text;
-  Object.assign(box.style, { fontSize: size + "px", left: b.x + b.w * 0.15 + "px", width: b.w * 0.7 + "px",
+  Object.assign(box.style, { fontSize: size + "px", left: b.x + b.w * (1 - wide) / 2 + "px", width: b.w * wide + "px",
     WebkitTextStrokeWidth: Math.max(1, size / 9) + "px" });
-  const h = box.offsetHeight, pos = $("#quick-pos").value || "auto";
+  const h = box.offsetHeight, pos = $("#quick-pos").value || "auto", H = b.h;
+  const v = $("#player-video"), fgH = b.w * (v.videoHeight || 9) / (v.videoWidth || 16), band = (H - fgH) / 2;
+  const roomy = shape === "blur" && band >= h + H * 0.12;
   let top;
-  if (pos === "custom" && capY != null) top = b.h * capY;
-  else if (pos === "middle") top = (b.h - h) / 2;
-  else if (pos === "top") top = b.h * 0.16;
-  else top = b.h * 0.84 - h;
+  if (pos === "custom" && capY != null) top = H * capY;
+  else if (pos === "middle") top = (H - h) / 2;
+  else if (pos === "top") top = shape === "blur" ? (roomy ? band - h - H * 0.012 : H * 0.14) : H * (vert ? 0.14 : 0.16);
+  else if (pos === "bottom") top = shape === "blur" ? (roomy ? band + fgH + H * 0.012 : H * 0.72 - h) : H * (vert ? 0.72 : 0.84) - h;
+  else if (shape === "blur") top = roomy ? band - h - H * 0.012 : H * 0.72 - h;
+  else top = H * (vert ? 0.72 : 0.84) - h;
   top = Math.max(b.h * (pos === "custom" ? 0.02 : 0.10), Math.min(top, b.h - h));
   box.style.top = b.y + top + "px";
 }
@@ -1203,10 +1221,45 @@ function drawWave() {
   }
 }
 window.addEventListener("resize", drawWave);
+// the viewer shows the shape you picked: a 9:16 frame, the picture over a blurred copy or cropped to fill
+function layoutStage() {
+  const v = $("#player-video"), shape = $("#quick-shape").value, stage = $("#stage");
+  stage.classList.toggle("vert", !!shape);
+  stage.classList.toggle("vert-crop", shape === "crop");
+  v.style.width = v.style.height = "";
+  if (shape) {
+    const h = v.offsetHeight || 360;   // the height the normal picture gets, so nothing else moves
+    v.style.height = h + "px";
+    v.style.width = Math.round(h * 9 / 16) + "px";
+  }
+  $("#vert-bg").hidden = shape !== "blur";
+  drawVertBg();
+  renderCaption();
+  updatePlayhead();
+}
+function drawVertBg() {
+  const cv = $("#vert-bg"), v = $("#player-video");
+  if (cv.hidden || !v.videoWidth) return;
+  const w = v.offsetWidth, h = v.offsetHeight;
+  Object.assign(cv.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px", width: w + "px", height: h + "px" });
+  const cw = Math.round(w / 2), ch = Math.round(h / 2);   // half size is plenty for a blur
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const g = cv.getContext("2d"), s = Math.max(cw / v.videoWidth, ch / v.videoHeight);
+  g.filter = `blur(${Math.max(4, cw / 1080 * 60)}px) brightness(.92)`;
+  const dw = v.videoWidth * s, dh = v.videoHeight * s;
+  g.drawImage(v, (cw - dw) / 2 - 20, (ch - dh) / 2 - 20, dw + 40, dh + 40);
+}
+function previewSpeed(v, t) {   // inside the slow part the viewer plays slowed down too, so you hear and see it
+  const span = look.slowOn ? slowSpan() : null;
+  const want = span && t >= span[0] && t < span[1] ? look.slowSpeed : 1;
+  if (v.playbackRate !== want) v.playbackRate = want;
+}
 function updatePlayhead() {
   const v = $("#player-video");
   if (!v || !trim.dur) return;
   const t = v.currentTime || 0;
+  previewSpeed(v, t);
+  drawVertBg();
   $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   drawWave();
   const veil = $("#fade-veil");
@@ -1642,12 +1695,10 @@ function wire() {
     loadClips();
   });
   for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
-  $("#look-toggle").addEventListener("click", () => {
-    lookOpen = !lookOpen;
-    try { localStorage.setItem("lookOpen", lookOpen ? "1" : "0"); } catch (e) { /* not remembered */ }
-    applyLook();
-  });
   setupSlowDrag();
+  $("#quick-shape").addEventListener("change", layoutStage);
+  window.addEventListener("resize", layoutStage);
+  $("#player-video").addEventListener("loadedmetadata", layoutStage);
   $("#moment-set").addEventListener("click", () => {
     const v = $("#player-video");
     moment = Math.round(v.currentTime * 10) / 10;

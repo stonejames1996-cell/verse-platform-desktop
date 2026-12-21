@@ -549,6 +549,7 @@
       <button class="icon-btn" id="player-close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="stage" id="stage">
+      <canvas class="vert-bg" id="vert-bg" hidden aria-hidden="true"></canvas>
       <video id="player-video" controls preload="metadata"></video>
       <div class="fade-veil" id="fade-veil" aria-hidden="true"></div>
       <div class="cap-preview" id="cap-preview" hidden title="Drag the words up or down to move them"></div>
@@ -587,11 +588,9 @@
           <option value="blur">Shape: vertical, blurred background</option>
           <option value="crop">Shape: vertical, centre crop</option>
         </select>
-        <button class="btn btn-quiet btn-sm" id="look-toggle" aria-expanded="false" aria-controls="look" title="Slow-mo length and speed, colour and fades for the next edit you make"><svg><use href="#i-sliders"/></svg><span>Slow-mo, colour and fades</span></button>
         <span class="quick-break"></span>
         <span class="muted quick-make">Make a new clip:</span>
-        <button class="btn btn-sm" data-quick="slowmo" title="Slow-mo on the big moment, plus the shape, words, colour and fades you picked. Makes a new clip.">Make with slow-mo</button>
-        <button class="btn btn-sm" data-quick="plain" title="The shape, words, colour and fades you picked, no slow-mo. Makes a new clip.">Make without slow-mo</button>
+        <button class="btn btn-sm btn-make" data-quick="make" title="Makes a new clip with everything you switched on. Your original stays as it is.">Make my clip</button>
         <span class="muted quick-shape-hint">Vertical shapes are for TikTok, Shorts and Reels.</span>
       </div>
     </div>

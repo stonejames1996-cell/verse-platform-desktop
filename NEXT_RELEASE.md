@@ -5,6 +5,10 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
+* The Slow-mo, colour and fades panel now always sits to the right of the video. Nothing applies unless you switch it on.
+* Slow-mo has its own Off / On switch (off to start). Turn it on and the striped part appears on the trim bar, and the viewer plays that part slowed down so you can see and hear it.
+* One "Make my clip" button instead of two. It uses everything you switched on.
+* Pick a vertical shape and the viewer turns into a 9:16 phone frame (blurred background or cropped to fill), so you can see it and drag your words into place before making it.
 * New sound bar under the trim bar showing how loud the clip is. Fades show on it as the bars shrinking and a white line sloping down, so you can see the sound fade in and out.
 * Pick exactly where the slow-mo starts and ends: drag the striped part on the trim bar (middle to move it, ends to resize), or pause and press Starts here / Ends here in the Slow-mo tab. No big moment needed any more.
 * The editing tools always show under the clip (no Quick edits button to find). The Slow-mo, colour and fades panel is open by default and remembers if you close it.
