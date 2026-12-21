@@ -274,6 +274,42 @@ class ClipLibrary:
             pass
         return out if os.path.exists(out) else ""
 
+    WAVE_BARS = 240
+
+    def wave_path(self, clip):
+        """How loud the clip is along its length (WAVE_BARS numbers from 0 to 1), for the sound bar under
+        the trim bar. Saved as a small JSON file the first time the clip is opened; [] if it has no sound."""
+        out = os.path.join(self.thumb_dir, f"{clip['id']}.wave.json")
+        if os.path.exists(out):
+            return out
+        src = self.abs_path(clip)
+        if not os.path.exists(src):
+            return ""
+        try:
+            import array
+            import math
+            rate = 2000   # plenty for a bar chart, and quick to read
+            r = subprocess.run([self.ff, "-hide_banner", "-loglevel", "error", "-i", src, "-map", "0:a:0?", "-ac", "1",
+                                "-ar", str(rate), "-f", "s16le", "-"], capture_output=True, timeout=60, creationflags=NO_WINDOW)
+            samples = array.array("h")
+            samples.frombytes(r.stdout[: len(r.stdout) // 2 * 2])
+            peaks = []
+            if len(samples) >= self.WAVE_BARS:
+                step = len(samples) / self.WAVE_BARS
+                for i in range(self.WAVE_BARS):
+                    part = samples[int(i * step): int((i + 1) * step)]
+                    peaks.append(math.sqrt(sum(x * x for x in part) / max(1, len(part))))   # loudness, not single spikes
+                top = max(peaks) or 1
+                peaks = [round(math.sqrt(p / top), 3) for p in peaks]   # square root so quiet parts still show
+            tmp = out + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(peaks, f)
+            os.replace(tmp, out)
+        except Exception:
+            log.exception("Couldn't read the clip's sound for the sound bar")
+            return ""
+        return out
+
     def list(self):
         with self.lock:
             return sorted((dict(c) for c in self.clips.values()), key=lambda c: c.get("created", ""), reverse=True)
@@ -393,7 +429,8 @@ class ClipLibrary:
                     failed += 1
                     continue
                 strip = os.path.join(self.thumb_dir, f"{cid}.strip.jpg")
-                for p in (self.thumb_path(c), strip, self.export_path(cid), path + ".wm.mp4"):
+                wave = os.path.join(self.thumb_dir, f"{cid}.wave.json")
+                for p in (self.thumb_path(c), strip, wave, self.export_path(cid), path + ".wm.mp4"):
                     try:
                         if p and os.path.exists(p):
                             os.remove(p)
@@ -1009,6 +1046,8 @@ class MediaServer:
                     path, ctype = lib.thumb_path(clip), "image/jpeg"
                 elif parts[1] == "strip":
                     path, ctype = lib.strip_path(clip), "image/jpeg"
+                elif parts[1] == "wave":
+                    path, ctype = lib.wave_path(clip), "application/json"
                 else:
                     return self.send_error(404)
                 if not path or not os.path.exists(path):

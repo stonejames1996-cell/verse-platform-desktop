@@ -733,6 +733,9 @@ function openPlayer(id) {
     im.onload = () => { if (openClipId === id) { track.style.backgroundImage = `url("${c.strip_url}")`; track.classList.add("has-strip"); } };
     im.src = c.strip_url;
   }
+  wave = null;
+  drawWave();
+  if (c.wave_url) fetch(c.wave_url).then((r) => r.json()).then((w) => { if (openClipId === id) { wave = w; drawWave(); } }).catch(() => {});
   const v = $("#player-video");
   v.src = c.video_url;
   $("#player").hidden = false;
@@ -1144,11 +1147,68 @@ function setupCaptionDrag() {
   window.addEventListener("resize", renderCaption);
   $("#player-video").addEventListener("loadedmetadata", renderCaption);
 }
+// the sound bar under the trim bar: how loud the clip is, with the fades drawn on it
+let wave = null;
+function drawWave() {
+  const cv = $("#trim-wave");
+  if (!cv) return;
+  const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (wave == null) return;
+  if (!wave.length) {
+    g.fillStyle = "rgba(255,255,255,.35)";
+    g.font = '500 11px "Space Grotesk", sans-serif';
+    g.textBaseline = "middle";
+    g.fillText("No sound in this clip", 10, h / 2);
+    return;
+  }
+  const dur = trim.dur || 1, len = trim.end - trim.start;
+  const fin = Math.min(look.fadeIn, len / 3), fout = Math.min(look.fadeOut, len / 3);
+  const gain = (t) => {   // the same sums the finished clip uses for its sound fades
+    if (t < trim.start || t > trim.end) return 1;
+    let k = 1;
+    if (fin > 0 && t < trim.start + fin) k = Math.min(k, (t - trim.start) / fin);
+    if (fout > 0 && t > trim.end - fout) k = Math.min(k, (trim.end - t) / fout);
+    return Math.max(0, k);
+  };
+  const n = wave.length, bw = w / n, mid = h / 2, x0 = (trim.start / dur) * w, x1 = (trim.end / dur) * w;
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#49c0f5"); grad.addColorStop(.5, "#0DA2E7"); grad.addColorStop(1, "#49c0f5");
+  for (let i = 0; i < n; i++) {
+    const t = ((i + .5) / n) * dur, x = i * bw, inside = x + bw > x0 && x < x1;
+    const amp = Math.max(1, wave[i] * gain(t) * (h / 2 - 3));
+    g.fillStyle = inside ? grad : "rgba(255,255,255,.16)";
+    g.fillRect(x + bw * .18, mid - amp, Math.max(1, bw * .64), amp * 2);
+  }
+  // the fade line: full height in the middle of the part, sloping down to nothing at the very start and end
+  if (fin > 0 || fout > 0) {
+    const y = (k) => 3 + (1 - k) * (h - 6);
+    g.strokeStyle = "rgba(255,255,255,.9)";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(x0, y(fin > 0 ? 0 : 1));
+    if (fin > 0) g.lineTo(((trim.start + fin) / dur) * w, y(1));
+    g.lineTo(fout > 0 ? ((trim.end - fout) / dur) * w : x1, y(1));
+    g.lineTo(x1, y(fout > 0 ? 0 : 1));
+    g.stroke();
+  }
+  const v = $("#player-video");   // where the video is, matching the white line above
+  if (v && v.currentTime) {
+    g.fillStyle = "#fff";
+    g.fillRect((Math.min(v.currentTime, dur) / dur) * w - 1, 0, 2, h);
+  }
+}
+window.addEventListener("resize", drawWave);
 function updatePlayhead() {
   const v = $("#player-video");
   if (!v || !trim.dur) return;
   const t = v.currentTime || 0;
   $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
+  drawWave();
   const veil = $("#fade-veil");
   let a = fadeAmount(t);
   if (a > 0.55 && v.paused && $("#stage").matches(":hover")) a = 0.55;   // keep the video's buttons usable

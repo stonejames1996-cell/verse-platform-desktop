@@ -1446,6 +1446,7 @@ class Api:
         for c in a.library.list():
             c["thumb_url"] = a.media.url("thumb", c["id"]) if c.get("thumb") else ""
             c["strip_url"] = a.media.url("strip", c["id"])
+            c["wave_url"] = a.media.url("wave", c["id"])
             c["video_url"] = a.media.url("clip", c["id"])
             out.append(c)
         return out

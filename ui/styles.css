@@ -834,3 +834,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-row.look-slow-at > span { width: 56px; flex: none; }
 .look-row.look-slow-at output { margin: 0; flex: 1; text-align: left; }
 .look-row.look-slow-at .btn { white-space: nowrap; flex: none; padding: 6px 12px; }
+
+/* the sound bar under the trim bar */
+.trim-wave { position: relative; height: 44px; margin-top: 6px; border-radius: 10px; background: #0A0A0C; border: 1px solid rgba(255, 255, 255, .06); overflow: hidden; }
+.trim-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
