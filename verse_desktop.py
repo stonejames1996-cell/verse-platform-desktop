@@ -1753,7 +1753,46 @@ class Api:
         if c:
             from library import probe_matrix
             out["luma"] = probe_matrix(self._app.ff, self._app.library.abs_path(c))
+        out["my_looks"] = self._my_looks()
         return out
+
+    MY_LOOKS_MAX = 24
+
+    def _my_looks(self):
+        import finishes
+        out = []
+        for x in self._app.cfg.get("my_looks") or []:
+            if isinstance(x, dict) and str(x.get("name", "")).strip():
+                out.append({"name": str(x["name"]).strip()[:24], "values": finishes.clean_colour(x.get("values"))})
+        return out
+
+    def save_my_look(self, name, values):
+        """Keeps the player's own colour look (a name and the slider values) in config.json. Same name replaces."""
+        if not self._from_library():
+            return None
+        import finishes
+        name = " ".join(str(name or "").split())[:24]
+        vals = finishes.clean_colour(values)
+        if not name:
+            return {"error": "Give your look a name first"}
+        if not vals:
+            return {"error": "Move a colour slider or pick a look first, there's nothing to save yet"}
+        looks = [x for x in self._my_looks() if x["name"].lower() != name.lower()]
+        if len(looks) >= self.MY_LOOKS_MAX:
+            return {"error": f"You can keep up to {self.MY_LOOKS_MAX} looks. Remove one first"}
+        looks.append({"name": name, "values": vals})
+        self._app.cfg["my_looks"] = looks
+        save_config(self._app.cfg)
+        log.info("Saved colour look %r", name)
+        return {"ok": True, "my_looks": looks}
+
+    def delete_my_look(self, name):
+        if not self._from_library():
+            return None
+        looks = [x for x in self._my_looks() if x["name"].lower() != str(name or "").strip().lower()]
+        self._app.cfg["my_looks"] = looks
+        save_config(self._app.cfg)
+        return {"ok": True, "my_looks": looks}
 
     def quick_edit(self, clip_id, recipe):
         """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical,

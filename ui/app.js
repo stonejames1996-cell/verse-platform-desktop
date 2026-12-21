@@ -851,12 +851,18 @@ function fmtTenths(t) {   // 0:04.2
   const m = Math.floor(t / 60), sec = t - m * 60;
   return `${m}:${sec < 10 ? "0" : ""}${sec.toFixed(1)}`;
 }
+const SLOW_MIN = 0.3, SLOW_MAX = 10;
+function parseTime(text) {   // "4.2", "0:04.2", "1:05" -> seconds, or null
+  const t = String(text || "").trim().replace(",", ".").replace(/s$/i, "");
+  const m = t.match(/^(?:(\d+):)?(\d+(?:\.\d*)?|\.\d+)$/);
+  return m ? (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]) : null;
+}
 function slowSpan() {
   if (look.slowFrom != null && look.slowTo != null) return [look.slowFrom, look.slowTo];
   if (moment == null || !OPT) return null;
-  return [Math.max(0, moment - OPT.slow.before), Math.min(trim.dur || moment + OPT.slow.after, moment + OPT.slow.after)];
+  const span = [Math.max(0, moment - OPT.slow.before), Math.min(trim.dur || moment + OPT.slow.after, moment + OPT.slow.after)];
+  return span[1] - span[0] >= SLOW_MIN ? span : null;   // a moment past the end of the clip gives no default
 }
-const SLOW_MIN = 0.3, SLOW_MAX = 10;
 function setSlow(a, b) {
   a = Math.max(0, a); b = Math.min(trim.dur, b);
   if (b - a < SLOW_MIN) b = Math.min(trim.dur, a + SLOW_MIN), a = Math.max(0, b - SLOW_MIN);
@@ -864,6 +870,16 @@ function setSlow(a, b) {
   look.slowFrom = Math.round(a * 10) / 10;
   look.slowTo = Math.round(b * 10) / 10;
   applyLook();
+}
+function typedSlow(k, box) {   // a time typed into the Starts or Ends box
+  const t = parseTime(box.value), span = slowSpan();
+  if (t == null || t < 0 || t > trim.dur + 0.05) {
+    box.classList.add("bad");
+    return toast(t == null ? "Type a time like 4.2 or 0:04.2" : `That's past the end of the clip (${fmtTenths(trim.dur)})`);
+  }
+  if (k === "from") setSlow(t, span && span[1] > t + SLOW_MIN ? span[1] : t + 1.6);
+  else setSlow(span && span[0] < t - SLOW_MIN ? span[0] : Math.max(0, t - 1.6), t);
+  $("#player-video").currentTime = Math.max(0, slowSpan()[0] - 0.5);   // jump there to watch it
 }
 function setupSlowDrag() {   // drag the striped part to move it, or its ends to make it longer or shorter
   const e = $("#trim-slow"), track = $("#trim-track");
@@ -944,8 +960,12 @@ function applyLook(show = true) {
     chip.classList.toggle("on", chip.dataset.look === (look.preset || (Object.keys(v).length ? "" : "original")));
   // slow-mo tab
   const span = slowSpan();
-  $("#look-slow-from-out").textContent = span ? fmtTenths(span[0]) : "not set";
-  $("#look-slow-to-out").textContent = span ? fmtTenths(span[1]) : "not set";
+  for (const [k, i] of [["from", 0], ["to", 1]]) {
+    const box = $(`#look-slow-${k}-in`);
+    if (document.activeElement !== box) box.value = span ? fmtTenths(span[i]) : "";
+    box.disabled = !look.slowOn;
+    box.classList.remove("bad");
+  }
   for (const b of $$("#look-in .look-slow-on button")) b.setAttribute("aria-pressed", String((b.dataset.on === "on") === look.slowOn));
   const body = $("#look-in .look-slow-body");
   if (body) body.classList.toggle("off", !look.slowOn);
@@ -963,6 +983,37 @@ function applyLook(show = true) {
     $(id + "-out").textContent = secs(val);
   }
   for (const b of $$("#look-in .look-colour button[data-color]")) b.setAttribute("aria-pressed", String(b.dataset.color === look.fadeColor));
+  renderMyLooks();
+}
+let myLooks = [];
+let savingLook = false;
+const sameValues = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Math.abs(a[x] - (b[x] ?? 1e9)) < 0.0015); };
+function renderMyLooks() {
+  const box = $("#my-looks");
+  if (!box) return;
+  const now = look.preset ? null : offDefault(look.values);
+  box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-chip mine" + (now && sameValues(now, m.values) ? " on" : ""), title: `Use your look "${m.name}"` },
+    el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, m.name),
+    el("button", { type: "button", class: "mine-x", title: `Remove "${m.name}"`, "aria-label": `Remove ${m.name}`,
+      onclick: async () => { const r = await call("delete_my_look", m.name); if (r && r.my_looks) { myLooks = r.my_looks; renderMyLooks(); toast(`Removed "${m.name}"`); } } }, "\u00d7"))));
+  $("#my-looks-wrap").hidden = !myLooks.length && !savingLook;
+  $("#my-looks-empty").hidden = !!myLooks.length;
+  const canSave = Object.keys(lookValues()).length > 0;
+  $("#look-save-btn").disabled = !canSave;
+  $("#look-save-btn").title = canSave ? "Keep this colour so you can use it on other clips" : "Pick a look or move a slider first";
+  $("#look-save-row").hidden = !savingLook;
+}
+async function saveMyLook() {
+  const name = $("#look-save-name").value.trim();
+  if (!name) return toast("Give your look a name first");
+  const r = await call("save_my_look", name, lookValues());
+  if (!r) return;
+  if (r.error) return toast(r.error);
+  myLooks = r.my_looks;
+  savingLook = false;
+  look.preset = null; look.values = { ...myLooks.find((m) => m.name.toLowerCase() === name.toLowerCase()).values }; look.strength = 1;
+  applyLook();
+  toast(`Saved "${name}". It's under My looks on every clip`);
 }
 function resetLook() {
   look = freshLook();
@@ -1000,7 +1051,12 @@ function buildLookPanel() {
           } }, name)))),
       el("div", { class: "look-slow-body" },
       ...[["from", "Starts"], ["to", "Ends"]].map(([k, name]) => el("div", { class: "look-row look-slow-at" },
-        el("span", {}, name), el("output", { id: `look-slow-${k}-out` }, ""),
+        el("span", {}, name),
+        el("input", { type: "text", class: "time-in", id: `look-slow-${k}-in`, inputmode: "decimal", spellcheck: "false", placeholder: "0:00.0",
+          "aria-label": `Slow-mo ${name.toLowerCase()} time`, title: "Type a time like 4.2 or 0:04.2, then press Enter",
+          onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); if (e.key === "Escape") { e.target.value = ""; e.target.blur(); } },
+          onchange: (e) => typedSlow(k, e.target),
+          onblur: (e) => { if (!e.target.classList.contains("bad")) applyLook(); } }),
         el("button", { class: "btn btn-quiet btn-sm", type: "button", title: `The slow-mo ${name.toLowerCase()} where the video is now`,
           onclick: () => {
             const t = $("#player-video").currentTime, span = slowSpan();
@@ -1018,6 +1074,10 @@ function buildLookPanel() {
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
         onclick: () => { look.preset = l.key === "original" ? null : l.key; look.values = {}; look.strength = 1; applyLook(); } }, l.label))),
+      el("div", { class: "my-looks-wrap", id: "my-looks-wrap", hidden: true },
+        el("div", { class: "look-sub" }, "My looks"),
+        el("div", { class: "look-chips", id: "my-looks" }),
+        el("p", { class: "muted look-note", id: "my-looks-empty" }, "Your saved looks show here.")),
       el("label", { class: "look-row look-strength", id: "look-strength-row", title: "How much of the picked look: less to the left, more to the right" },
         el("span", {}, "Look strength"),
         el("input", { type: "range", id: "look-strength", min: S.min, max: S.max, step: S.step, value: S.default, "aria-label": "Strength of the look",
@@ -1032,7 +1092,14 @@ function buildLookPanel() {
           oninput: (e) => { look.values = shownValues(); look.preset = null; look.strength = 1; look.values[c.key] = Number(e.target.value); applyLook(); },
           ondblclick: () => { look.values = shownValues(); look.preset = null; look.strength = 1; delete look.values[c.key]; applyLook(); } }),
         el("output", { "data-key": c.key }, "0"))),
-      el("div", { class: "look-foot" }, compare)),
+      el("div", { class: "look-save-row", id: "look-save-row", hidden: true },
+        el("input", { type: "text", id: "look-save-name", maxlength: 24, placeholder: "Name it, like My League look", "aria-label": "Name for your look",
+          onkeydown: (e) => { if (e.key === "Enter") saveMyLook(); if (e.key === "Escape") { savingLook = false; renderMyLooks(); } } }),
+        el("button", { class: "btn btn-sm btn-make", type: "button", onclick: saveMyLook }, "Save"),
+        el("button", { class: "link-btn", type: "button", onclick: () => { savingLook = false; renderMyLooks(); } }, "Cancel")),
+      el("div", { class: "look-foot look-foot-row" }, compare,
+        el("button", { class: "btn btn-quiet btn-sm", type: "button", id: "look-save-btn",
+          onclick: () => { savingLook = true; renderMyLooks(); $("#look-save-name").value = ""; $("#look-save-name").focus(); } }, "Save this look"))),
     el("div", { class: "look-page", "data-tab": "fades", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.fades.map((f) => el("button", { class: "look-chip", type: "button", "data-fade": f.key,
         onclick: () => { look.fadeIn = f.in; look.fadeOut = f.out; look.fadeColor = f.color; applyLook(); } }, f.label))),
@@ -1888,7 +1955,7 @@ async function start() {
   wire();
   $("#update-btn").addEventListener("click", startUpdate);
   show("clips");
-  call("quick_edit_options").then((o) => { if (o && o.controls) { OPT = o; look = freshLook(); buildLookPanel(); } });
+  call("quick_edit_options").then((o) => { if (o && o.controls) { OPT = o; myLooks = o.my_looks || []; look = freshLook(); buildLookPanel(); } });
   await tick();
   setInterval(tick, 1000);
 }

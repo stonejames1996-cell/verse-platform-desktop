@@ -850,3 +850,22 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-slow-on button[aria-pressed=true] { background: #0DA2E7; color: #fff; }
 .btn-make { background: #fff; color: #000; border-color: #fff; font-weight: 700; padding-left: 18px; padding-right: 18px; }
 .btn-make:hover { background: #e9eaee; }
+
+/* typed slow-mo times + My looks (22 Dec) */
+.look-row.look-slow-at .time-in { flex: 1; min-width: 0; width: 70px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .04); color: #fff; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.look-row.look-slow-at .time-in:focus { outline: none; border-color: #0DA2E7; background: rgba(13, 162, 231, .08); }
+.look-row.look-slow-at .time-in.bad { border-color: #ef4444; }
+.look-row.look-slow-at .time-in:disabled { opacity: .6; }
+.look-sub { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #a1a1aa; margin: 4px 0 6px; }
+.my-looks-wrap { display: flex; flex-direction: column; }
+.look-chip.mine { display: inline-flex; align-items: center; padding: 0 2px 0 0; }
+.look-chip.mine button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; height: 100%; }
+.look-chip.mine .mine-use { padding: 0 6px 0 10px; }
+.look-chip.mine .mine-x { width: 20px; border-radius: 999px; opacity: .55; font-size: 14px; line-height: 1; }
+.look-chip.mine .mine-x:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
+.look-chip.mine.on .mine-x:hover { background: rgba(0, 0, 0, .1); }
+.look-save-row { display: flex; align-items: center; gap: 8px; }
+.look-save-row input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #0DA2E7; background: rgba(13, 162, 231, .08); color: #fff; font: inherit; font-size: 13px; }
+.look-save-row input:focus { outline: none; }
+.look-foot.look-foot-row { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }

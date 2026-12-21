@@ -5,6 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
+* Type the slow-mo start and end times (like 4.2 or 0:04.2) in the Slow-mo tab, as well as dragging or using Starts here / Ends here.
+* Save your own colour looks: set the colour how you like, press Save this look and name it. Your looks show under My looks on every clip, and the little x removes one.
 * The Slow-mo, colour and fades panel now always sits to the right of the video. Nothing applies unless you switch it on.
 * Slow-mo has its own Off / On switch (off to start). Turn it on and the striped part appears on the trim bar, and the viewer plays that part slowed down so you can see and hear it.
 * One "Make my clip" button instead of two. It uses everything you switched on.
