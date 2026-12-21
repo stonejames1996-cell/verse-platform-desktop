@@ -999,6 +999,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   SetConsoleCtrlHandler(None, True) is inherited by children, so the Ctrl+C variant broke every later stop.
   Workflow_dispatch on a branch builds a test installer + runs win_checks without releasing (gh api .../actions/workflows/build.yml/dispatches -f ref=<branch>).
   STILL NEEDED: real-PC run (watch_mem idle / recording / saving, a long session, sound in clips, dropped frames with the smaller queue) before merging.
+  21 Dec 15:55 RELEASED 1.5.9 (W: wants it light before the test with Michelle): recorder-memory merged into main EXCEPT the input queue change (reverted on main, stays 1024 until tried in a real game). recorder-clean-stop NOT merged. W to play a game on 1.5.9, save clips (60s + auto highlights), send the log: look for 'Saved', sound in clips, 'Clip needed the full read' only now and then.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

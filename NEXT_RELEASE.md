@@ -3,18 +3,14 @@
 Changes that are in `main` but not released yet. When it's time to release, bump `APP_VERSION`,
 turn these into `release-notes/<version>.md`, then clear this list.
 
-On the `recorder-memory` branch (not in `main` yet, needs a real-PC check first, see below):
+Not in `main` yet (each needs a real game on a real PC first):
 
-* Saving a clip uses far less memory: the app no longer holds the whole clip in memory while stitching it, and the FFmpeg helper reads a short part of the clip first instead of all of it (the full read is still the fallback).
-* The recorder's input queue is 128 frames instead of 1024 (caps how much picture can pile up if the encoder falls behind).
-* The sound queue is capped at 4 seconds.
-* Settings are saved safely (a crash mid-save can't wipe them). The log starts a new file at 2 MB and keeps 3 old ones.
-* Small fixes: a rare crash when saving right as recording stops, a rare lost chunk when a save starts during clean-up, a bad Range request to the local media server.
-* Tools for developers: `tools/watch_mem.py`, `tools/save_mem_check.py`, `tools/ffmpeg_stop_test.py`.
+* Recorder input queue 128 instead of 1024 (commit 5a4096a on the `recorder-memory` branch, taken back out of main for 1.5.9). Check for choppy clips or "Sound was held up" with a heavy game or Discord sharing before it goes in.
+* Clean FFmpeg stop (`recorder-clean-stop` branch): keeps the last 2 seconds when recording stops or restarts. Works on the build machine, not yet tried inside the installed app.
 
 
 ## Still to confirm on a real PC
-* recorder-memory branch: run `python tools/watch_mem.py <app pid> 120` while idle in the tray, while recording a game, and while saving 60s and 120s clips. The app's own memory should rise only a few MB during a save and FFmpeg's should stay flat. Clips must still have sound; a log line "Clip needed the full read" is fine now and then but shouldn't be on every save. Leave a long session running (6 hours) and check neither process creeps up. With Discord sharing or a heavy game, check for dropped frames now the input queue is 128 (log "Sound was held up" or choppy clips would be the sign).
+* 1.5.9: run `python tools/watch_mem.py <app pid> 120` while idle in the tray, while recording a game, and while saving 60s and 120s clips. The app's own memory should rise only a few MB during a save and FFmpeg's should stay flat. Clips must still have sound; a log line "Clip needed the full read" is fine now and then but shouldn't be on every save. Leave a long session running (6 hours) and check neither process creeps up.
 * Apex results: Settings key box says "Linked to <event> as <observer>"; after a lobby game the log says
   "Apex results: game N sent to Verse"; the report shows up in the event's host tools and confirming it fills the leaderboard.
 * 1.5.6: log says "Sound lined up with the picture" at capture start, and a clip's sound matches the action (League gold pop / kill sound).
