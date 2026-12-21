@@ -709,3 +709,30 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
    on a very short window the box scrolls instead */
 .player.quick-open #player-video { max-height: max(220px, calc(100vh - 458px)); }
 .player.quick-open .player-box { max-height: calc(100vh - 24px); overflow-y: auto; }
+
+/* colour and fades panel: sits beside the video, in the space a short video leaves at its sides */
+.stage { display: flex; gap: 12px; align-items: flex-start; }
+.stage video { flex: 1 1 auto; min-width: 0; }
+#player-video.look-on { filter: url(#look-filter); }
+.look { flex: 0 0 292px; align-self: stretch; position: relative; border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; background: var(--deck-2); }
+.look[hidden] { display: none; }
+.look-in { position: absolute; inset: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.look-head { display: flex; align-items: center; justify-content: space-between; }
+.look-head strong { font-size: 14px; }
+.look-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.look-chip { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: none; color: #d4d4d8; font: inherit; font-size: 12px; cursor: pointer; }
+.look-chip:hover { border-color: rgba(255, 255, 255, .3); color: #fff; }
+.look-chip.on { background: #fff; border-color: #fff; color: #000; font-weight: 600; }
+.look-row { display: grid; grid-template-columns: 78px 1fr 34px; align-items: center; gap: 8px; font-size: 12.5px; color: #d4d4d8; }
+.look-row input[type=range] { width: 100%; margin: 0; accent-color: #0DA2E7; height: 18px; }
+.look-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--haze); }
+.look-row select, #quick-pos { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
+.look-fade-row { grid-template-columns: 78px minmax(0, 1fr); }
+.look-row select { width: 100%; min-width: 0; }
+#quick-pos { flex: 0 0 auto; width: 158px; }
+.look-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 2px; }
+.look-foot .muted { font-size: 11.5px; line-height: 1.35; }
+#look-toggle svg { color: #d4d4d8; }
+#look-toggle.on { border-color: #0DA2E7; color: #fff; }
+#look-toggle.on svg { color: #0DA2E7; }
+.quick-gap { flex: 0 0 4px; }

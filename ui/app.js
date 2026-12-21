@@ -711,6 +711,10 @@ function openPlayer(id) {
   // auto highlights know when the big moment was; for other clips it's marked by hand
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
   $("#quick-caption").value = "";
+  if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
+  look = { values: {}, fade: "none" };   // every clip starts untouched
+  lookOpen = false;
+  call("quick_edit_options", id).then((o) => { if (o && o.luma && openClipId === id) { lookLuma = o.luma; applyLook(); } });
   renderMoment();
   $("#remove-voice").checked = false;
   $("#voice-row").hidden = true;
@@ -730,6 +734,7 @@ function renderMoment() {
   $("#player").classList.toggle("quick-open", open);
   $("#quick-toggle").setAttribute("aria-expanded", String(open));
   $("#moment-label").hidden = $("#moment-set").hidden = !open;
+  applyLook();
   const m = $("#trim-moment");
   m.hidden = !open || moment == null;
   if (moment != null) m.style.left = Math.min(100, (moment / trim.dur) * 100) + "%";
@@ -739,20 +744,108 @@ function renderMoment() {
 const QUICK = {
   moment: { slowmo: true, zoom: true },
   tiktok: { slowmo: true, zoom: true, vertical: "blur" },
-  caption: {},
+  plain: {},
 };
+// ---- colour and fades for the next edit. The lists (controls, looks, fades) come from the app (finishes.py),
+// so the panel draws itself from them.
+let OPT = null;
+let look = { values: {}, fade: "none" };
+let lookOpen = false;
+let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
+const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom" };
+function lookValues() {   // only the controls moved off their default
+  const out = {};
+  if (!OPT) return out;
+  for (const c of OPT.controls) {
+    const v = look.values[c.key];
+    if (v != null && Math.abs(v - c.default) > 0.004) out[c.key] = Math.round(v * 1000) / 1000;
+  }
+  return out;
+}
+// The same sums as finishes.colour_matrix, so the video shows what the edit will look like
+function colourMatrix(v) {
+  const b = v.brightness || 0, k = v.contrast == null ? 1 : v.contrast, s = v.saturation == null ? 1 : v.saturation, w = v.warmth || 0;
+  const L = (OPT && OPT.lumas && OPT.lumas[lookLuma]) || [0.299, 0.587, 0.114];
+  let add = 0;
+  if (v.brightness != null || v.contrast != null) add = (111 - 112 * k + Math.floor((Math.trunc(100 * b + 100 + 1e-9) * 511) / 200) - 255) / 219;
+  const nudge = v.saturation != null && OPT && OPT.sat_nudge ? OPT.sat_nudge[lookLuma] || OPT.sat_nudge["601"] : [0, 0, 0];
+  let g = [1 + 0.16 * w, 1, 1 - 0.16 * w];
+  const n = 0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2];
+  g = g.map((x) => x / n);
+  return g.map((gain, i) => [...L.map((l, j) => ((i === j ? s : 0) + (k - s) * l) * gain), (add + nudge[i]) * gain]);
+}
+function applyLook(show = true) {
+  const v = lookValues(), on = Object.keys(v).length > 0;
+  $("#look-matrix").setAttribute("values",
+    colourMatrix(v).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
+  $("#player-video").classList.toggle("look-on", on && show && quickOpen());
+  const fadeOn = look.fade && look.fade !== "none";
+  const t = $("#look-toggle");
+  t.classList.toggle("on", on || fadeOn);
+  t.setAttribute("aria-expanded", String(lookOpen && quickOpen()));
+  $("#look").hidden = !(lookOpen && quickOpen() && OPT);
+  $("#stage").classList.toggle("with-look", !$("#look").hidden);
+  if (!OPT) return;
+  for (const c of OPT.controls) {
+    const val = look.values[c.key] == null ? c.default : look.values[c.key];
+    const r = $(`#look-in input[data-key="${c.key}"]`);
+    if (r && Number(r.value) !== val) r.value = val;
+    const o = $(`#look-in output[data-key="${c.key}"]`);
+    if (o) o.textContent = (val > c.default ? "+" : "") + (Math.round((val - c.default) * 100));
+  }
+  const now = JSON.stringify(v);
+  for (const chip of $$("#look-in .look-chip")) {
+    const want = {};
+    const lk = OPT.looks.find((x) => x.key === chip.dataset.look);
+    for (const c of OPT.controls) if (lk.values[c.key] != null && Math.abs(lk.values[c.key] - c.default) > 0.004) want[c.key] = lk.values[c.key];
+    chip.classList.toggle("on", JSON.stringify(want) === now);
+  }
+  const f = $("#look-fade");
+  if (f && f.value !== look.fade) f.value = look.fade;
+}
+function resetLook() {
+  look = { values: {}, fade: "none" };
+  applyLook();
+}
+function buildLookPanel() {
+  if (!OPT) return;
+  const pos = $("#quick-pos");
+  pos.replaceChildren(...OPT.positions.map((p) => el("option", { value: p }, POS_LABEL[p] || p)));
+  const box = $("#look-in");
+  const compare = el("button", { class: "btn btn-quiet btn-sm", type: "button", title: "Hold to see the clip without the colour changes" }, "Hold to compare");
+  const show = (yes) => applyLook(yes);
+  compare.addEventListener("pointerdown", () => show(false));
+  for (const ev of ["pointerup", "pointerleave", "pointercancel", "blur"]) compare.addEventListener(ev, () => show(true));
+  box.replaceChildren(
+    el("div", { class: "look-head" }, el("strong", {}, "Colour and fades"),
+      el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
+    el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
+      onclick: () => { look.values = { ...l.values }; applyLook(); } }, l.label))),
+    ...OPT.controls.map((c) => el("label", { class: "look-row" },
+      el("span", {}, c.label),
+      el("input", { type: "range", min: c.min, max: c.max, step: c.step, value: c.default, "data-key": c.key, "aria-label": c.label,
+        oninput: (e) => { look.values[c.key] = Number(e.target.value); applyLook(); },
+        ondblclick: () => { delete look.values[c.key]; applyLook(); } }),
+      el("output", { "data-key": c.key }, "0"))),
+    el("label", { class: "look-row look-fade-row" }, el("span", {}, "Fade"),
+      el("select", { id: "look-fade", "aria-label": "Fade in and out", onchange: (e) => { look.fade = e.target.value; applyLook(); } },
+        ...OPT.fades.map((f) => el("option", { value: f.key }, f.label)))),
+    el("div", { class: "look-foot" }, compare, el("span", { class: "muted" }, "Used by the next edit you make. Fades show in the finished clip.")));
+  applyLook();
+}
 async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
-  if (kind === "caption" && !caption) return toast("Type the words you want on the clip first");
-  if (kind !== "caption" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
+  const colour = lookValues(), fade = look.fade || "none";
+  if (kind === "plain" && !caption && !Object.keys(colour).length && fade === "none") return toast("Add words, a colour look or a fade first");
+  if (kind !== "plain" && moment == null) return toast("Pause the video on the big moment and press Mark the big moment here");
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
   const label = b.lastChild.textContent;
   b.lastChild.textContent = "Making...";
   $("#player-video").pause();
   const r = await call("quick_edit", openClipId, { ...QUICK[kind], start: trim.start, end: trim.end, moment, caption,
-    remove_voice: $("#remove-voice").checked });
+    caption_pos: $("#quick-pos").value || "auto", colour, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
@@ -820,6 +913,7 @@ function closePlayer() {
   v.removeAttribute("src");
   v.load();
   $("#player").hidden = true;
+  v.classList.remove("look-on");
   openClipId = null;
   stopAt = null;
 }
@@ -1112,6 +1206,7 @@ function wire() {
   });
   for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
   $("#quick-toggle").addEventListener("click", () => setQuickOpen(!quickOpen()));
+  $("#look-toggle").addEventListener("click", () => { lookOpen = !lookOpen; applyLook(); });
   $("#moment-set").addEventListener("click", () => {
     const v = $("#player-video");
     moment = Math.round(v.currentTime * 10) / 10;
@@ -1301,6 +1396,7 @@ async function start() {
   wire();
   $("#update-btn").addEventListener("click", startUpdate);
   show("clips");
+  call("quick_edit_options").then((o) => { if (o && o.controls) { OPT = o; buildLookPanel(); } });
   await tick();
   setInterval(tick, 1000);
 }

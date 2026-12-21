@@ -36,7 +36,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
 - `library.py`: clip library (`clips.json`, `matches.json`), thumbnails, trimming/export, vertical export, weekly recap,
   watermark burn-in, stars, storage, Recycle Bin delete, local media server for the UI and Verse.
 - `finishes.py` (branch `one-click-finishes`, not in main yet): quick edits. A recipe dict (start, end, moment, slowmo,
-  zoom, vertical, caption) -> `plan()` (timings) -> `graph()` (FFmpeg filter graph: trim into up to 3 pieces, the middle
+  zoom, vertical, caption, caption_pos, colour, fade) -> `plan()` (timings) -> `graph()` (FFmpeg filter graph: trim into up to 3 pieces, the middle
   one at half speed with zoompan, concat, fps) ; `caption_png()` draws the words with Pillow. `ClipLibrary.quick_edit`
   runs it (GPU encoder, CPU fallback, low priority) and adds a new clip with `edited`. `Api.quick_edit(clip_id, recipe)`.
 - `highlights.py`: League of Legends auto highlights via Riot's Live Client Data API (127.0.0.1:2999), match folders.
@@ -1022,6 +1022,22 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   encode with a tiny test page before phase 2); (5) answered above; (1) phone share of uploads + (2) can Base44 embed an
   outside bundle or iframe: ask the builder; (4) speech to text: not decided. Not built: end card, speed ramps,
   auto match montage, templates per game.
+  ROUND 2 (21 Dec eve, same branch, friend's Colour Correction & Fades addendum + W's asks): CONTROLS / LOOKS / FADES
+  lists in finishes.py (the panel draws itself from `Api.quick_edit_options`). Colour = ONE `eq` filter for brightness,
+  contrast, saturation (free: works on the YUV as it is) + `colorchannelmixer` gains for Warmth (needs RGB and back:
+  +22% on a whole slow-mo edit here, about double if colour were the only thing). NOT the addendum's colortemperature /
+  vibrance / exposure (each is an RGB round trip and none is needed for 4 sliders). Fades = `fade` + `afade` at the very
+  end, at the trim handles. Order: time, colour, vertical, cards, words, fades. LIVE PREVIEW: an SVG feColorMatrix on the
+  <video> (color-interpolation-filters sRGB), fed by ui/app.js colourMatrix = finishes.colour_matrix. To match FFmpeg the
+  sums copy eq's whole-number path (new = k*(old-128)+127, brightness in 1/100 steps, and one code low on U and V when
+  saturation is changed = a hair green) and use the clip's own colour matrix (library.probe_matrix: our recordings are
+  tagged bt470bg = "601"; untagged HD = "709"). Measured: FFmpeg vs the sums typically 0.6 of 255 on a real frame (worst
+  at blown highlights), the page's preview vs FFmpeg within 1.9 (601 clips) / 3.0 (709). Cards: `_cards_needed` = never
+  twice (as recorded or blurred vertical: only for an unmarked clip, or a new Clipped by card when the start was trimmed;
+  centre crop: both again, the crop cuts the corner off); export_vertical uses it too. Words: caption_pos auto/top/
+  middle/bottom. Third button = "Without slow-mo". Looks and fades are NOT applied by default (addendum wanted Smooth
+  fade + Punchy on kills by default; left for W to decide). Not built from the addendum: exposure, vibrance, tint,
+  vignette, film LUTs, white/black fade colour picker, fade ramps drawn on the trim bar, single exact-frame render.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

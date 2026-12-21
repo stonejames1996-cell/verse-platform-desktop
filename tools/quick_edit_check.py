@@ -8,6 +8,11 @@ a tone for sound), runs the real ClipLibrary.quick_edit on it and checks each re
   * during the slow part the middle is still white and the corner square has left the frame
     (so the zoom happened, and it pushed in on the middle rather than a corner)
   * outside the slow part the corner square is back
+  * colour correction changes two test colours the way finishes.colour_matrix says it will (that sum is
+    what the app's live preview shows, so this is the "what you see is what gets made" check)
+  * a fade starts and ends on black, and the middle of the clip is untouched by it
+  * words go where they were asked to go (top, middle, bottom)
+  * the Clipped by card is never put on twice
 
     python tools/quick_edit_check.py [--ffmpeg PATH]
 
@@ -29,7 +34,8 @@ def make_clip(ff, path, seconds=10):
     cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
            "-f", "lavfi", "-i", f"color=c=black:s=1280x720:r=60:d={seconds}",
            "-f", "lavfi", "-i", f"sine=frequency=440:sample_rate=48000:duration={seconds}",
-           "-vf", "drawbox=x=600:y=320:w=80:h=80:color=white:t=fill,drawbox=x=0:y=0:w=60:h=60:color=red:t=fill",
+           "-vf", "drawbox=x=600:y=320:w=80:h=80:color=white:t=fill,drawbox=x=0:y=0:w=60:h=60:color=red:t=fill,"
+                  "drawbox=x=200:y=0:w=60:h=60:color=0x6080A8:t=fill,drawbox=x=300:y=0:w=60:h=60:color=0xC09050:t=fill",
            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "120",
            "-c:a", "aac", "-b:a", "128k", "-shortest", path]
     subprocess.run(cmd, check=True, creationflags=NO_WINDOW)
@@ -49,6 +55,77 @@ def is_white(p):
 
 def is_red(p):
     return bool(p) and p[0] > 150 and p[1] < 90 and p[2] < 90
+
+
+def predicted(colour, rgb):
+    """What finishes.colour_matrix says a colour turns into."""
+    import finishes
+    m = finishes.colour_matrix(colour)
+    x = [v / 255 for v in rgb]
+    return tuple(int(round(255 * min(1, max(0, sum(m[i][j] * x[j] for j in range(3)) + m[i][3])))) for i in range(3))
+
+
+def near(a, b, slack):
+    return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
+
+
+def colour_checks(ff, lib, clip):
+    """Colour, fades, word placement and the card rule. Returns (rows, what's wrong)."""
+    import finishes
+    import library
+    rows, bad = [], []
+    src = lib.abs_path(clip)
+    blue, sand = pixel(ff, src, 5.0, 230, 30), pixel(ff, src, 5.0, 330, 30)
+    for look in finishes.LOOKS[1:]:
+        t = time.time()
+        wrong = []
+        new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "colour": look["values"]}, "libx264", watermark=False)
+        out = lib.abs_path(new)
+        for name, before, at in (("blue", blue, (230, 30)), ("sand", sand, (330, 30))):
+            got, want = pixel(ff, out, 3.0, *at), predicted(look["values"], before)
+            if not near(got, want, 5):
+                wrong.append(f"{name} {before} came out {got}, the preview sum says {want}")
+        rows.append((f"look: {look['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
+        bad += [f"{look['label']}: {w}" for w in wrong]
+    # fades: black at both ends, untouched in the middle; sound still there
+    for fade in finishes.FADES[1:]:
+        t = time.time()
+        wrong = []
+        new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "fade": fade["key"]}, "libx264", watermark=False)
+        out = lib.abs_path(new)
+        first, mid, last = pixel(ff, out, 0.0, 640, 360), pixel(ff, out, 3.0, 640, 360), pixel(ff, out, 5.95, 640, 360)
+        edge = pixel(ff, out, 0.0, 900, 600)       # a black part of the picture: white at the ends of a white flash
+        if fade["color"] == "black" and not (first and max(first) < 60 and last and max(last) < 90):
+            wrong.append(f"ends aren't dark ({first}, {last})")
+        if fade["color"] == "white" and not (edge and min(edge) > 150):
+            wrong.append(f"start isn't white ({edge})")
+        if not is_white(mid):
+            wrong.append(f"middle changed ({mid})")
+        if library.probe_audio_tracks(ff, out) < 1:
+            wrong.append("no sound")
+        rows.append((f"fade: {fade['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
+        bad += [f"{fade['label']}: {w}" for w in wrong]
+    # word placement: the words' own height tells top from middle from bottom
+    ys = {}
+    for pos in finishes.POSITIONS:
+        for vertical, size in (("", (1280, 720)), ("blur", (1080, 1920)), ("crop", (1080, 1920))):
+            ys[(pos, vertical)] = finishes.caption_png("some words", size[0], size[1], vertical, 1280, 720, pos)[2]
+    for vertical in ("", "blur", "crop"):
+        if not ys[("top", vertical)] < ys[("middle", vertical)] < ys[("bottom", vertical)]:
+            bad.append(f"word placement order is off ({vertical or 'as recorded'}): "
+                       + ", ".join(f"{p} {ys[(p, vertical)]}" for p in finishes.POSITIONS))
+    # the card rule
+    marked, plain = {"watermarked": True}, {}
+    want = {(True, 0.0, ""): (False, False), (True, 0.0, "blur"): (False, False), (True, 0.0, "crop"): (True, True),
+            (True, 4.0, ""): (True, False), (True, 4.0, "blur"): (True, False), (False, 0.0, ""): (True, True),
+            (False, 0.0, "blur"): (True, True)}
+    for (was_marked, start, vertical), cards in want.items():
+        got = library.ClipLibrary._cards_needed(marked if was_marked else plain, start, vertical, True)
+        if got != cards:
+            bad.append(f"cards for marked={was_marked} start={start} {vertical or 'as recorded'}: {got}, wanted {cards}")
+    if library.ClipLibrary._cards_needed(plain, 0.0, "crop", False) != (False, False):
+        bad.append("cards put on with the Clipped by setting off")
+    return rows, bad
 
 
 def plan_checks():
@@ -125,6 +202,9 @@ def run(ff):
                 wrong.append(repr(e)[:300])
                 rows.append((name, round(time.time() - t, 1), 0, "", wrong))
             problems += [f"{name}: {x}" for x in wrong]
+        more, bad = colour_checks(ff, lib, clip)
+        rows += more
+        problems += bad
     finally:
         shutil.rmtree(root, ignore_errors=True)
     return rows, problems

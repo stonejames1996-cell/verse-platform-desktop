@@ -71,6 +71,30 @@ def probe_video(ff, path):
     return 1920, 1080, 60.0
 
 
+def probe_matrix(ff, path):
+    """ "601" or "709": how the clip's colours are stored, the way a browser will read them (the tag if
+    there is one, else 709 for HD and 601 for smaller pictures)."""
+    try:
+        r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=20, creationflags=NO_WINDOW)
+        line = re.search(rb"Stream #0:\d+.*?: Video:.*", r.stderr)
+        if line:
+            text = line.group(0)
+            tags = re.search(rb"yuv\w+\(([^)]*)\)", text)
+            for part in (tags.group(1).split(b",") if tags else []):
+                space = part.strip().split(b"/")[0]
+                if space in (b"bt470bg", b"smpte170m", b"bt470m"):
+                    return "601"
+                if space == b"bt709":
+                    return "709"
+            size = re.search(rb", (\d{2,5})x(\d{2,5})", text)
+            if size and int(size.group(2)) < 720:
+                return "601"
+    except Exception:
+        pass
+    return "709"
+
+
 def probe_audio_tracks(ff, path):
     try:
         r = subprocess.run([ff, "-hide_banner", "-i", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -517,7 +541,8 @@ class ClipLibrary:
             raise ExportError("Pick at least 1 second of the clip")
         out = self._new_clip_path(clip, "(vertical)")
         track = self.audio_track(src, remove_voice)
-        ok, err = self._run_encode(lambda enc: self._encode_cmd(src, start, end, out, enc, wm=watermark,
+        wm = self._cards_needed(clip, start, mode, watermark)[0]    # never the Clipped by card twice
+        ok, err = self._run_encode(lambda enc: self._encode_cmd(src, start, end, out, enc, wm=wm,
                                                                 audio=track, vertical=mode, clip=clip), encoder)
         if not ok or not os.path.exists(out):
             raise ExportError("Couldn't make the vertical clip: " + err)
@@ -553,21 +578,22 @@ class ClipLibrary:
             parts.append(g)
         if not vlabel.startswith("["):
             vlabel = f"[{vlabel}]"
+        if p["colour"]:      # before the cards and the words, so only the game picture changes colour
+            parts.append(f"{vlabel}{','.join(finishes.colour_filters(p['colour']))}[cv]")
+            vlabel = "[cv]"
         out_w, out_h = (1080, 1920) if p["vertical"] else (width, height)
         if p["vertical"]:
             g, vlabel = finishes.vertical_graph(p["vertical"], vlabel)
             parts.append(g)
-        # the saved clip already carries the Clipped by card (and its highlight card). Put them on again
-        # only where they'd be missing or wrong: a trimmed-off start, a clip never marked, a vertical copy
-        tag = watermark and (bool(p["vertical"]) or p["start"] >= 0.05 or not clip.get("watermarked"))
+        tag, hl_card = self._cards_needed(clip, p["start"], p["vertical"], watermark)
         if tag:
             card_h = 1080 if p["vertical"] else height
             pos = "x='W*0.022':y='H*0.035':eof_action=pass"
             cmd += wmk.inputs(wmk.png_for(card_h))
             parts.append(f"[{n_in}:v]format=rgba[wm];{vlabel}[wm]overlay={pos}[w1]")
             vlabel, n_in = "[w1]", n_in + 1
-            hl = self._highlight_at(clip, p["start"], p["end"])
-            if hl and (p["vertical"] or not clip.get("watermarked")):
+            hl = self._highlight_at(clip, p["start"], p["end"]) if hl_card else None
+            if hl:
                 at = p["moment_out"] if p["moment_out"] is not None else hl[2]
                 when = wmk.highlight_time(p["out_len"], at)
                 if when is not None:
@@ -578,14 +604,34 @@ class ClipLibrary:
                     except Exception:
                         log.exception("Couldn't draw the highlight card, the edit goes on without it")
         if p["caption"]:
-            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height)
+            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height, p["caption_pos"])
             cmd += ["-i", png]
             parts.append(f"{vlabel}[{n_in}:v]overlay={x}:{y}[cap]")
             vlabel, n_in = "[cap]", n_in + 1
+        vfade, afade = finishes.fade_filters(p)      # last, so a fade reaches true black (or white)
+        if vfade:
+            parts.append(f"{vlabel}{','.join(vfade)}[fv]")
+            vlabel = "[fv]"
+            if alabel:
+                parts.append(f"{alabel if alabel.startswith('[') else '[' + alabel + ']'}{','.join(afade)}[fa]")
+                alabel = "[fa]"
         cmd += ["-filter_complex", ";".join(parts), "-map", vlabel]
         if alabel:
             cmd += ["-map", alabel if alabel.startswith("[") else alabel + "?"]
         return cmd + ["-t", f"{p['out_len']:.3f}"] + self._encoder_args(encoder) + [out], p
+
+    @staticmethod
+    def _cards_needed(clip, start, vertical, watermark=True):
+        """(Clipped by card, highlight card): which ones a copy needs put on. Never twice: a saved clip
+        already carries both in its top left corner, and they come along into every copy.
+          * as recorded or vertical with a blurred background: only a clip that was never marked gets them,
+            or a new Clipped by card when the start (where the old one sits) was trimmed off
+          * vertical centre crop: the crop cuts the corner off, so both go on again"""
+        if not watermark:
+            return False, False
+        if not clip.get("watermarked") or vertical == "crop":
+            return True, True
+        return start >= 0.05, False
 
     def quick_edit(self, clip_id, recipe, encoder="libx264", watermark=True, remove_voice=False):
         """Makes a finished copy of a clip from a recipe (slow-mo and zoom on the big moment, a caption,
@@ -612,7 +658,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "zoom", "vertical", "caption") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "zoom", "vertical", "caption", "colour", "fade") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True

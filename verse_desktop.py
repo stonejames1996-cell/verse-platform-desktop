@@ -1693,8 +1693,22 @@ class Api:
         a.bump()
         return {"ok": True, "id": c["id"], "title": c["title"]}
 
+    def quick_edit_options(self, clip_id=None):
+        """What the Quick edits panel can offer: colour controls, looks, fades and word spots. With a clip,
+        also how its colours are stored ("luma"), so the live preview matches the finished edit."""
+        if not self._from_library():
+            return None
+        import finishes
+        out = finishes.options()
+        c = self._app.library.get(clip_id) if clip_id else None
+        if c:
+            from library import probe_matrix
+            out["luma"] = probe_matrix(self._app.ff, self._app.library.abs_path(c))
+        return out
+
     def quick_edit(self, clip_id, recipe):
-        """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical.
+        """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical,
+        colour correction and fades.
         Makes a new clip and leaves the one it came from alone."""
         if not self._from_library():
             return None
