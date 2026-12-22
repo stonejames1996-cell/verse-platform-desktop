@@ -32,7 +32,7 @@ import urllib.parse
 
 from rewind_core import (APP_NAME, APP_VERSION, DATA_DIR, IS_WINDOWS, KNOWN_GAMES, LOG_PATH, NOT_GAMES, RES,
                          SEGMENT_SECONDS, VERSE_URL, GameWatcher, Recorder, already_running, find_ffmpeg,
-                         get_autostart, list_mics, load_config, load_icon_image, message_box, open_path,
+                         get_autostart, list_mics, load_config, load_icon_image, message_box, minimise_quietly, open_path,
                          save_config, screen_rect, set_autostart, trim_memory, visible_windows, _size)
 from library import ALLOWED_ORIGINS, ClipLibrary, ExportError, MediaServer
 from updater import Updater
@@ -67,7 +67,7 @@ LIVE_KEYS = {"hotkey", "buffer_seconds", "record_mode", "detect_fullscreen_apps"
              "lol_box_hotkey", "lol_box_visible", "overlay_move_hotkey",
              "finals_combo", "finals_box", "finals_summary",
              "finals_box_hotkey", "finals_box_visible", "finals_move_hotkey", "wow_auto_combatlog", "wow_move_hotkey",
-             "apex_tournament_mode"}
+             "apex_tournament_mode", "minimize_in_game"}
 
 # A small "Clips" tab added to the left edge of Verse pages inside the app, so the clip library
 # is always one click away. Verse can render its own button instead: if the page has an element
@@ -472,6 +472,19 @@ class App:
                 log.info("Window paused while %s is on", game)
             except Exception:
                 log.debug("couldn't pause the window", exc_info=True)
+        self._minimise_for_game(game)
+
+    def _minimise_for_game(self, game):
+        """Once per game: minimise the window too, which lets park() put the web engine to sleep (it can't
+        sleep while it's on screen). If they open it again during the game it stays open. After the game it
+        stays minimised, so nothing jumps up over what they're doing, and opens on the page they were on."""
+        if not self.cfg.get("minimize_in_game", True) or self.win_hidden or self.win_minimized:
+            return
+        try:
+            if minimise_quietly(_hwnd(self.window)):
+                log.info("Window minimised while %s is on", game)
+        except Exception:
+            log.debug("couldn't minimise the window", exc_info=True)
 
     def resume_after_game(self, opened=False):
         """The game ended (or they clicked "Open anyway"): go back to the page they were on."""

@@ -85,6 +85,7 @@ DEFAULT_CONFIG = {
     "sort_clips_by_game": True,    # clips go into a subfolder per game
     "record_mode": "games",        # games = only record while a game is running | always
     "detect_fullscreen_apps": True,  # also record anything running fullscreen (catches unlisted games)
+    "minimize_in_game": True,      # minimise the Verse window when a game starts, so it uses next to no memory
     "stop_delay_seconds": 20,      # keep recording this long after a game closes
     "custom_games": {},            # extra games: {"SomeGame.exe": "Some Game"}
     "ignored_apps": [],            # exe names that should never trigger recording
@@ -1552,6 +1553,19 @@ def startup_command():
     pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
     main_py = os.path.join(HERE, "verse_desktop.py")
     return f'"{pyw if os.path.exists(pyw) else sys.executable}" "{main_py}" --background'
+
+
+def minimise_quietly(hwnd):
+    """Minimise a window without touching which window has the keyboard, so a game that's just
+    starting isn't knocked out of full screen. False if there was no window to minimise."""
+    if not IS_WINDOWS or not hwnd:
+        return False
+    import ctypes
+    from ctypes import wintypes
+    u32 = ctypes.WinDLL("user32")      # our own copy, so these types don't change anyone else's calls
+    u32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    SW_SHOWMINNOACTIVE = 7
+    return bool(u32.ShowWindowAsync(hwnd, SW_SHOWMINNOACTIVE))
 
 
 def get_autostart():

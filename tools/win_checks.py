@@ -308,6 +308,16 @@ except Exception as e:
     traceback.print_exc()
     problems.append(f"quick edit check crashed: {e}")
 
+# ---- minimising the window when a game starts (a real WebView2 window, with another window in front)
+try:
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "minimise_check.py")],
+                       capture_output=True, text=True, timeout=120)
+    print("\nminimise for a game:", r.stdout.strip(), r.stderr.strip()[-600:])
+    if "RESULT ok" not in r.stdout:
+        problems.append("minimising the window for a game didn't work as expected")
+except Exception as e:
+    problems.append(f"minimise check crashed: {e}")
+
 # ---- the sound device check, with COM set up once on its thread (the way _device_loop does it)
 try:
     import threading

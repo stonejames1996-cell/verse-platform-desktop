@@ -1096,6 +1096,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   CPU: app about 1%, recorder 1-4%. 3 F1 saves, app memory didn't climb after them (18 Dec sample caught 200 MB on 1.5.5). After the game, tray: 81 MB.
   Only warnings: 1.5s sound hold-up in the loading screen (recorder restarted 14s later) and the usual freeze after the match ended. App open on
   the page 690-750 MB. The log can't show FPS or short spikes (5 min samples).
+  22 Dec 18:30 (held, W): `minimize_in_game` (default on, Settings > General): pause_for_game also minimises the window once per game
+  (rewind_core.minimise_quietly, SW_SHOWMINNOACTIVE so the game keeps focus) -> on_minimized -> park() unloads + suspends it. Stays minimised
+  after the game, opens on the old page. Checked on the build machine by tools/minimise_check.py. W playing a game with it closed by hand first; compare logs.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
