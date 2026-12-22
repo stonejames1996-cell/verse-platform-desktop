@@ -880,3 +880,20 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-own { display: flex; flex-direction: column; gap: inherit; }
 .look-own[hidden], .look-row[hidden], #look-save-btn[hidden] { display: none; }
 .look-chip.own { border-style: dashed; }
+
+/* the looks as little pictures of the clip */
+.look-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 8px; }
+.look-tile { position: relative; min-width: 0; padding: 0; border: 0; background: none; color: #a1a1aa; font: inherit; font-size: 11.5px; line-height: 1.2; text-align: center; cursor: pointer; }
+.look-tile canvas, .look-tile i { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 7px; background: #0A0A0C; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); transition: box-shadow .12s; }
+.look-tile span { display: block; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look-tile:hover { color: #fff; }
+.look-tile:hover canvas, .look-tile:hover i { box-shadow: 0 0 0 1px rgba(255, 255, 255, .4); }
+.look-tile.on { color: #fff; font-weight: 600; }
+.look-tile.on canvas, .look-tile.on i { box-shadow: 0 0 0 2px #0DA2E7; }
+.look-tile i { display: grid; place-items: center; font-style: normal; font-size: 20px; color: #d4d4d8; box-shadow: none; outline: 1px dashed rgba(255, 255, 255, .28); outline-offset: -1px; }
+.look-tile.on i { outline: none; }
+.look-tile.mine .mine-use { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.look-tile.mine .mine-x { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; opacity: 0; }
+.look-tile.mine:hover .mine-x, .look-tile.mine .mine-x:focus-visible { opacity: 1; }
+/* the strength bar stays in reach while the looks scroll */
+.look-page .look-strength { position: sticky; bottom: -12px; z-index: 2; background: #0f2530; box-shadow: 0 -8px 14px rgba(20, 20, 23, .9); }

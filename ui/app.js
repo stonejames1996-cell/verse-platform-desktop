@@ -953,7 +953,7 @@ function applyLook(show = true) {
   // A preset shows only its strength; the sliders are for making your own
   $("#look-own").hidden = !look.own;
   $("#look-save-btn").hidden = !look.own;
-  $("#look-own-chip").classList.toggle("on", look.own);
+  $("#look-own-chip").classList.toggle("on", look.own && !myLooks.some((m) => sameValues(offDefault(look.values), m.values)));
   if (!look.own) savingLook = false;
   const sRow = $("#look-strength-row"), hasLook = !!look.preset && look.preset !== "original";
   sRow.hidden = !hasLook;
@@ -961,7 +961,7 @@ function applyLook(show = true) {
   $("#look-strength").max = lutOf() ? 1 : OPT.strength.max;   // a table look stops at 100%, past it colours flip
   if (Number($("#look-strength").value) !== look.strength) $("#look-strength").value = look.strength;
   $("#look-strength-out").textContent = hasLook ? Math.round(look.strength * 100) + "%" : "";
-  for (const chip of $$("#look-in .look-chip[data-look]"))
+  for (const chip of $$("#look-in .look-tile[data-look]"))
     chip.classList.toggle("on", chip.dataset.look === (look.preset || (look.own ? "" : "original")));
   // slow-mo tab
   const span = slowSpan();
@@ -990,17 +990,71 @@ function applyLook(show = true) {
   for (const b of $$("#look-in .look-colour button[data-color]")) b.setAttribute("aria-pressed", String(b.dataset.color === look.fadeColor));
   renderMyLooks();
 }
+// ---- little pictures of each look, made from the frame the clip is on
+const TILE_W = 112, TILE_H = 63;
+let tileFrame = null;    // that frame, small, untouched
+function tilePicture(cv, l) {   // l: a look from the app, or one of the player's own
+  if (!tileFrame) return;
+  const src = tileFrame.data, img = new ImageData(TILE_W, TILE_H), out = img.data;
+  if (l.lut) {
+    const t = luts[l.key];
+    if (!t || !t.data) return;
+    const n = t.size, d = t.data;
+    for (let i = 0; i < src.length; i += 4) {
+      const r = src[i] / 255 * (n - 1), g = src[i + 1] / 255 * (n - 1), b = src[i + 2] / 255 * (n - 1);
+      const r0 = Math.min(n - 2, r | 0), g0 = Math.min(n - 2, g | 0), b0 = Math.min(n - 2, b | 0), fr = r - r0, fg = g - g0, fb = b - b0;
+      const at = (r0 + g0 * n + b0 * n * n) * 3;
+      for (let c = 0; c < 3; c++) {
+        const q = at + c, G = n * 3, B = n * n * 3;
+        const lo = (d[q] * (1 - fr) + d[q + 3] * fr) * (1 - fg) + (d[q + G] * (1 - fr) + d[q + G + 3] * fr) * fg;
+        const hi = (d[q + B] * (1 - fr) + d[q + B + 3] * fr) * (1 - fg) + (d[q + B + G] * (1 - fr) + d[q + B + G + 3] * fr) * fg;
+        out[i + c] = (lo * (1 - fb) + hi * fb) * 255;
+      }
+      out[i + 3] = 255;
+    }
+  } else {
+    const m = colourMatrix(offDefault(l.values));
+    for (let i = 0; i < src.length; i += 4) {
+      for (let c = 0; c < 3; c++) out[i + c] = m[c][0] * src[i] + m[c][1] * src[i + 1] + m[c][2] * src[i + 2] + m[c][3] * 255;
+      out[i + 3] = 255;
+    }
+  }
+  cv.getContext("2d").putImageData(img, 0, 0);
+}
+function paintTiles(fresh) {   // fresh: the clip is on another frame now
+  if (!OPT || lookTab !== "colour" || $("#player").hidden) return;
+  const v = $("#player-video");
+  if ((fresh || !tileFrame) && v.videoWidth && v.readyState >= 2) {
+    const g = Object.assign(document.createElement("canvas"), { width: TILE_W, height: TILE_H }).getContext("2d");
+    const s = Math.max(TILE_W / v.videoWidth, TILE_H / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(v, (TILE_W - w) / 2, (TILE_H - h) / 2, w, h);
+    try { tileFrame = g.getImageData(0, 0, TILE_W, TILE_H); } catch (e) { return; }
+  }
+  for (const l of OPT.looks) {
+    if (l.lut) loadLut(l.key);
+    tilePicture($(`#look-in canvas[data-tile="${l.key}"]`), l);
+  }
+  $$("#my-looks canvas").forEach((cv, i) => { if (myLooks[i]) tilePicture(cv, myLooks[i]); });
+}
+const tileCanvas = (attrs = {}) => el("canvas", { width: TILE_W, height: TILE_H, "aria-hidden": "true", ...attrs });
 let myLooks = [];
+let myShown = null;     // the list the My looks tiles were last built from
 let savingLook = false;
 const sameValues = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Math.abs(a[x] - (b[x] ?? 1e9)) < 0.0015); };
 function renderMyLooks() {
   const box = $("#my-looks");
   if (!box) return;
   const now = look.preset ? null : offDefault(look.values);
-  box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-chip mine" + (now && sameValues(now, m.values) ? " on" : ""), title: `Use your look "${m.name}"` },
-    el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.own = true; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, m.name),
+  if (myShown !== myLooks || box.childElementCount !== myLooks.length) {
+    myShown = myLooks;
+    box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-tile mine", title: `Use your look "${m.name}"` },
+    el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.own = true; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, tileCanvas(), el("span", {}, m.name)),
     el("button", { type: "button", class: "mine-x", title: `Remove "${m.name}"`, "aria-label": `Remove ${m.name}`,
       onclick: async () => { const r = await call("delete_my_look", m.name); if (r && r.my_looks) { myLooks = r.my_looks; renderMyLooks(); toast(`Removed "${m.name}"`); } } }, "\u00d7"))));
+    paintTiles();
+  }
+  myLooks.forEach((m, i) => box.children[i].classList.toggle("on", !!now && sameValues(now, m.values)));
   $("#my-looks-wrap").hidden = !myLooks.length && !savingLook;
   $("#my-looks-empty").hidden = !!myLooks.length;
   const canSave = Object.keys(lookValues()).length > 0;
@@ -1129,16 +1183,20 @@ function lutFit(t, strength) {   // the nearest plain colour change, for full sc
   }
   return [0, 1, 2].map((c) => A.map((row, k) => row[4 + c] / row[k]));
 }
+function loadLut(key) {
+  if (luts[key]) return;
+  luts[key] = "loading";
+  call("look_lut", key).then((r) => {
+    if (r && r.data) { luts[key] = r; paintTiles(); if (look.preset === key) applyLook(); return; }
+    luts[key] = "failed";
+    if (look.preset === key) { look.preset = null; applyLook(); toast((r && r.error) || "That look couldn't be loaded"); }
+  });
+}
 function applyLut(show) {   // returns the plain colour change to fall back on, or null when no table look is picked
-  const key = lutOf(), v = $("#player-video"), t = key && luts[key];
-  if (key && !t) {
-    luts[key] = "loading";
-    call("look_lut", key).then((r) => {
-      if (r && r.data) { luts[key] = r; return applyLook(); }
-      delete luts[key];
-      if (look.preset === key) { look.preset = null; applyLook(); toast((r && r.error) || "That look couldn't be loaded"); }
-    });
-  }
+  const key = lutOf(), v = $("#player-video");
+  if (key && luts[key] === "failed") delete luts[key];   // picked by hand: try again
+  if (key) loadLut(key);
+  const t = key && luts[key];
   const ready = !!(t && t.data && show && look.strength > 0);
   lutShown = ready && !!lutSetup();
   $("#lut-view").hidden = !lutShown;
@@ -1168,7 +1226,7 @@ function buildLookPanel() {
     el("div", { class: "look-head" },
       el("div", { class: "look-tabs", role: "tablist" },
         ...[["slowmo", "Slow-mo"], ["colour", "Colour"], ["fades", "Fades"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
-          onclick: () => { lookTab = k; applyLook(); } }, name))),
+          onclick: () => { lookTab = k; applyLook(); paintTiles(true); } }, name))),
       el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
     el("div", { class: "look-page", "data-tab": "slowmo" },
       el("div", { class: "look-row look-colour look-switch" }, el("span", {}, "Slow-mo"),
@@ -1204,13 +1262,13 @@ function buildLookPanel() {
       el("p", { class: "muted look-note", id: "look-slow-sum" }, ""),
       el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter."))),
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
-      el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
-        onclick: () => { look.preset = l.key === "original" ? null : l.key; look.own = false; look.values = {}; look.strength = 1; applyLook(); } }, l.label)),
-        el("button", { class: "look-chip own", type: "button", id: "look-own-chip", title: "Set the colour yourself with sliders, and save it if you like it",
-          onclick: () => { if (!look.own) { look.preset = null; look.own = true; look.values = {}; look.strength = 1; } applyLook(); } }, "+ Make your own")),
+      el("div", { class: "look-tiles" }, ...OPT.looks.map((l) => el("button", { class: "look-tile", type: "button", "data-look": l.key,
+        onclick: () => { look.preset = l.key === "original" ? null : l.key; look.own = false; look.values = {}; look.strength = 1; applyLook(); } }, tileCanvas({ "data-tile": l.key }), el("span", {}, l.label))),
+        el("button", { class: "look-tile own", type: "button", id: "look-own-chip", title: "Set the colour yourself with sliders, and save it if you like it",
+          onclick: () => { if (!look.own) { look.preset = null; look.own = true; look.values = {}; look.strength = 1; } applyLook(); $("#look-save-btn").scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, el("i", {}, "+"), el("span", {}, "Your own"))),
       el("div", { class: "my-looks-wrap", id: "my-looks-wrap", hidden: true },
         el("div", { class: "look-sub" }, "My looks"),
-        el("div", { class: "look-chips", id: "my-looks" }),
+        el("div", { class: "look-tiles", id: "my-looks" }),
         el("p", { class: "muted look-note", id: "my-looks-empty" }, "Your saved looks show here.")),
       el("label", { class: "look-row look-strength", id: "look-strength-row", title: "How much of the picked look: less to the left, more to the right" },
         el("span", {}, "Look strength"),
@@ -1561,6 +1619,7 @@ function closePlayer() {
   $("#player").hidden = true;
   v.classList.remove("look-on");
   look = freshLook();
+  tileFrame = null;
   applyLut(false);
   openClipId = null;
   stopAt = null;
@@ -1902,6 +1961,7 @@ function wire() {
   $("#quick-shape").addEventListener("change", layoutStage);
   window.addEventListener("resize", layoutStage);
   $("#player-video").addEventListener("loadedmetadata", layoutStage);
+  for (const ev of ["loadeddata", "seeked", "pause"]) $("#player-video").addEventListener(ev, () => paintTiles(true));
   for (const ev of ["loadeddata", "seeked"]) $("#player-video").addEventListener(ev, updatePlayhead);   // a new still picture
   $("#moment-set").addEventListener("click", () => {
     const v = $("#player-video");
