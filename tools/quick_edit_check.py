@@ -65,6 +65,21 @@ def predicted(colour, rgb):
     return tuple(int(round(255 * min(1, max(0, sum(m[i][j] * x[j] for j in range(3)) + m[i][3])))) for i in range(3))
 
 
+def from_table(size, table, rgb):
+    """What a LUT turns a colour into (straight-line average of the 8 points around it)."""
+    n, out = size - 1, [0.0, 0.0, 0.0]
+    p = [v / 255 * n for v in rgb]
+    i = [min(n - 1, int(v)) for v in p]
+    for corner in range(8):
+        step = [corner >> k & 1 for k in range(3)]
+        w = 1.0
+        for k in range(3):
+            w *= p[k] - i[k] if step[k] else 1 - (p[k] - i[k])
+        q = table[(i[0] + step[0]) + (i[1] + step[1]) * size + (i[2] + step[2]) * size * size]
+        out = [o + w * v for o, v in zip(out, q)]
+    return tuple(int(round(255 * v)) for v in out)
+
+
 def near(a, b, slack):
     return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
 
@@ -76,7 +91,7 @@ def colour_checks(ff, lib, clip, root):
     rows, bad = [], []
     src = lib.abs_path(clip)
     blue, sand = pixel(ff, src, 5.0, 230, 30), pixel(ff, src, 5.0, 330, 30)
-    for look in finishes.LOOKS[1:]:
+    for look in [x for x in finishes.LOOKS[1:] if not x.get("lut")]:
         t = time.time()
         wrong = []
         new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "colour": look["values"]}, "libx264", watermark=False)
@@ -87,6 +102,34 @@ def colour_checks(ff, lib, clip, root):
                 wrong.append(f"{name} {before} came out {got}, the preview sum says {want}")
         rows.append((f"look: {look['label']}", round(time.time() - t, 1), new["duration"], "", wrong))
         bad += [f"{look['label']}: {w}" for w in wrong]
+    # LUT looks: every bundled table loads, and the two test colours come out the way the table says
+    for look in [x for x in finishes.LOOKS if x.get("lut")]:
+        for strength in (1.0, 0.5):
+            t = time.time()
+            wrong = []
+            new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "lut": {"key": look["key"], "strength": strength}}, "libx264", watermark=False)
+            out = lib.abs_path(new)
+            size, table = finishes.load_lut(look["key"])
+            table = finishes.lut_table(size, table, strength)
+            for name, before, at in (("blue", blue, (230, 30)), ("sand", sand, (330, 30))):
+                got, want = pixel(ff, out, 3.0, *at), from_table(size, table, before)
+                if not near(got, want, 6):
+                    wrong.append(f"{name} {before} came out {got}, the table says {want}")
+            if library.probe_matrix(ff, out) != library.probe_matrix(ff, src):
+                wrong.append("the colours are stored another way than in the clip it came from")
+            rows.append((f"look: {look['label']} {strength:.0%}", round(time.time() - t, 1), new["duration"], "", wrong))
+            bad += [f"{look['label']}: {w}" for w in wrong]
+    # a table in a folder with a name FFmpeg's filter language could trip over (a player called O'Neil)
+    odd = os.path.join(root, "O'Neil, [x] a;b")
+    os.makedirs(odd, exist_ok=True)
+    first = next((x["key"] for x in finishes.LOOKS if x.get("lut")), None)
+    if first:
+        odd = shutil.copy(finishes.lut_file({"key": first, "strength": 1.0}), os.path.join(odd, "t.cube"))
+        r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-i", src, "-filter_complex",
+                            f"[0:v]lut3d=file={finishes.filter_path(odd)}[v]", "-map", "[v]", "-frames:v", "1", "-f", "null", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW)
+        if r.returncode:
+            bad.append("a LUT in an oddly named folder can't be read: " + r.stderr.decode(errors="replace")[-200:])
     # fades: black at both ends, untouched in the middle; sound still there
     for fade in finishes.FADES[1:]:
         t = time.time()

@@ -5,6 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
+* New colour look: Sensei. A film style look that fades the greens and blues and lets reds stand out. The preview shows the real look as the clip plays.
+* Picking a look now only shows its strength bar. The brightness, contrast, saturation and warmth sliders show when you press "+ Make your own" (or pick one of My looks).
 * Type the slow-mo start and end times (like 4.2 or 0:04.2) in the Slow-mo tab, as well as dragging or using Starts here / Ends here.
 * Save your own colour looks: set the colour how you like, press Save this look and name it. Your looks show under My looks on every clip, and the little x removes one.
 * The Slow-mo, colour and fades panel now always sits to the right of the video. Nothing applies unless you switch it on.

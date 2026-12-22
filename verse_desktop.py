@@ -1756,6 +1756,18 @@ class Api:
         out["my_looks"] = self._my_looks()
         return out
 
+    def look_lut(self, key):
+        """The colour table of a LUT look, for the live preview: {"size", "data"} (red, green, blue, red, ...)."""
+        if not self._from_library():
+            return None
+        import finishes
+        try:
+            size, rows = finishes.load_lut(str(key))
+        except (OSError, ValueError):
+            log.exception("Couldn't read the colour look %r", key)
+            return {"error": "That look couldn't be loaded"}
+        return {"size": size, "data": [round(x, 5) for row in rows for x in row]}
+
     MY_LOOKS_MAX = 24
 
     def _my_looks(self):

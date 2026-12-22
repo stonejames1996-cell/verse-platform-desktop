@@ -789,7 +789,7 @@ const QUICK = { make: {} };
 let OPT = null;
 // preset: the look chip picked (null = none or the sliders were moved by hand). strength only scales a preset;
 // values are the sliders as set by hand. slow*: the slow part around the big moment.
-const freshLook = () => ({ preset: null, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black",
+const freshLook = () => ({ preset: null, own: false, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black",
   slowOn: false, slowFrom: null, slowTo: null, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
 let look = freshLook();
 let lookOpen = true;
@@ -928,12 +928,13 @@ function renderSlowSpan() {   // the slow part drawn on the trim bar
 }
 function applyLook(show = true) {
   const v = lookValues(), on = Object.keys(v).length > 0, shown = shownValues();
+  const fit = applyLut(show);
   $("#look-matrix").setAttribute("values",
-    colourMatrix(v).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
-  $("#player-video").classList.toggle("look-on", on && show && quickOpen());
+    (fit || colourMatrix(v)).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
+  $("#player-video").classList.toggle("look-on", (on && show) || !!fit);   // .lut-on wins over it outside full screen
   const fadeOn = look.fadeIn > 0 || look.fadeOut > 0;
   $("#look").hidden = !OPT;   // always beside the video
-  $("#vert-bg").style.filter = on && show ? "url(#look-filter)" : "";
+  $("#vert-bg").style.filter = (on && show) || (fit && !lutShown) ? "url(#look-filter)" : "";
   $("#stage").classList.toggle("with-look", !$("#look").hidden);
   renderFadeRamps();
   renderSlowSpan();
@@ -949,15 +950,19 @@ function applyLook(show = true) {
     const o = $(`#look-in output[data-key="${c.key}"]`);
     if (o) o.textContent = (val > c.default ? "+" : "") + Math.round((val - c.default) * 100);
   }
-  // Look strength only works on a preset; moving a slider by hand switches it off
+  // A preset shows only its strength; the sliders are for making your own
+  $("#look-own").hidden = !look.own;
+  $("#look-save-btn").hidden = !look.own;
+  $("#look-own-chip").classList.toggle("on", look.own);
+  if (!look.own) savingLook = false;
   const sRow = $("#look-strength-row"), hasLook = !!look.preset && look.preset !== "original";
-  sRow.classList.toggle("off", !hasLook);
+  sRow.hidden = !hasLook;
   $("#look-strength").disabled = !hasLook;
+  $("#look-strength").max = lutOf() ? 1 : OPT.strength.max;   // a table look stops at 100%, past it colours flip
   if (Number($("#look-strength").value) !== look.strength) $("#look-strength").value = look.strength;
   $("#look-strength-out").textContent = hasLook ? Math.round(look.strength * 100) + "%" : "";
-  $("#look-strength-hint").hidden = hasLook;
   for (const chip of $$("#look-in .look-chip[data-look]"))
-    chip.classList.toggle("on", chip.dataset.look === (look.preset || (Object.keys(v).length ? "" : "original")));
+    chip.classList.toggle("on", chip.dataset.look === (look.preset || (look.own ? "" : "original")));
   // slow-mo tab
   const span = slowSpan();
   for (const [k, i] of [["from", 0], ["to", 1]]) {
@@ -993,7 +998,7 @@ function renderMyLooks() {
   if (!box) return;
   const now = look.preset ? null : offDefault(look.values);
   box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-chip mine" + (now && sameValues(now, m.values) ? " on" : ""), title: `Use your look "${m.name}"` },
-    el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, m.name),
+    el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.own = true; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, m.name),
     el("button", { type: "button", class: "mine-x", title: `Remove "${m.name}"`, "aria-label": `Remove ${m.name}`,
       onclick: async () => { const r = await call("delete_my_look", m.name); if (r && r.my_looks) { myLooks = r.my_looks; renderMyLooks(); toast(`Removed "${m.name}"`); } } }, "\u00d7"))));
   $("#my-looks-wrap").hidden = !myLooks.length && !savingLook;
@@ -1014,6 +1019,133 @@ async function saveMyLook() {
   look.preset = null; look.values = { ...myLooks.find((m) => m.name.toLowerCase() === name.toLowerCase()).values }; look.strength = 1;
   applyLook();
   toast(`Saved "${name}". It's under My looks on every clip`);
+}
+// ---- looks that are a colour table (LUT). The page's own colour filter can't do these, so the video is drawn
+// through the table on a canvas behind it, and the video itself only shows its buttons (see .lut-on).
+const luts = {};       // key -> { size, data } as loaded from the app, or "loading"
+let lutGl = null;      // { gl, ... } once set up, false when this PC can't
+let lutShown = false;
+const lutOf = () => { const l = OPT && look.preset && OPT.looks.find((x) => x.key === look.preset); return l && l.lut ? l.key : null; };
+function lutRecipe() {
+  return lutOf() && look.strength > 0 ? { key: look.preset, strength: look.strength } : null;
+}
+function lutAt(t, strength) {   // the table at some strength, same sum as finishes.lut_table
+  const n = t.size, out = new Float32Array(n * n * n * 4);
+  for (let i = 0; i < n * n * n; i++) {
+    const home = [i % n, Math.floor(i / n) % n, Math.floor(i / n / n)];
+    for (let c = 0; c < 3; c++) {
+      const h = home[c] / (n - 1);
+      out[i * 4 + c] = Math.min(1, Math.max(0, h + (t.data[i * 3 + c] - h) * strength));
+    }
+    out[i * 4 + 3] = 1;
+  }
+  return out;
+}
+function lutSetup() {
+  if (lutGl !== null) return lutGl;
+  lutGl = false;
+  const cv = $("#lut-view"), gl = cv.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) return lutGl;
+  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, make(gl.VERTEX_SHADER, `#version 300 es
+    out vec2 uv;
+    void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; uv = vec2(q.x, 1.0 - q.y); gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }`));
+  // tetrahedral, the same way FFmpeg reads between the table's points
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float; precision highp sampler3D;
+    in vec2 uv; out vec4 o; uniform sampler2D pic; uniform sampler3D lut; uniform int n;
+    vec3 at(ivec3 i) { return texelFetch(lut, min(i, ivec3(n - 1)), 0).rgb; }
+    void main() {
+      vec3 s = clamp(texture(pic, uv).rgb, 0.0, 1.0) * float(n - 1);
+      ivec3 i = ivec3(floor(s)); vec3 d = s - vec3(i);
+      vec3 a = at(i), z = at(i + 1), c;
+      if (d.r > d.g) {
+        if (d.g > d.b) c = (1.-d.r)*a + (d.r-d.g)*at(i+ivec3(1,0,0)) + (d.g-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
+        else if (d.r > d.b) c = (1.-d.r)*a + (d.r-d.b)*at(i+ivec3(1,0,0)) + (d.b-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
+        else c = (1.-d.b)*a + (d.b-d.r)*at(i+ivec3(0,0,1)) + (d.r-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
+      } else {
+        if (d.b > d.g) c = (1.-d.b)*a + (d.b-d.g)*at(i+ivec3(0,0,1)) + (d.g-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
+        else if (d.b > d.r) c = (1.-d.g)*a + (d.g-d.b)*at(i+ivec3(0,1,0)) + (d.b-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
+        else c = (1.-d.g)*a + (d.g-d.r)*at(i+ivec3(0,1,0)) + (d.r-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
+      }
+      o = vec4(c, 1.0);
+    }`));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return lutGl;
+  gl.useProgram(p);
+  gl.bindVertexArray(gl.createVertexArray());
+  const tex = (unit, kind, how) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(kind, gl.createTexture());
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) if (kind === gl.TEXTURE_3D || k !== gl.TEXTURE_WRAP_R) gl.texParameteri(kind, k, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, how);
+    gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, how);
+  };
+  tex(1, gl.TEXTURE_3D, gl.NEAREST);
+  tex(0, gl.TEXTURE_2D, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.uniform1i(gl.getUniformLocation(p, "pic"), 0);
+  gl.uniform1i(gl.getUniformLocation(p, "lut"), 1);
+  cv.addEventListener("webglcontextlost", () => { lutGl = false; applyLook(); });   // graphics driver restarted
+  lutGl = { gl, size: gl.getUniformLocation(p, "n"), loaded: "" };
+  return lutGl;
+}
+function drawLut() {
+  const v = $("#player-video"), cv = $("#lut-view");
+  if (!lutShown || !lutGl || !v.videoWidth || v.readyState < 2) return;
+  const w = v.offsetWidth, h = v.offsetHeight, gl = lutGl.gl;
+  Object.assign(cv.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px", width: w + "px", height: h + "px" });
+  // as many pixels as are on screen, never more than the clip has
+  const s = Math.min(1, Math.max(w / v.videoWidth, h / v.videoHeight) * (window.devicePixelRatio || 1));
+  const cw = Math.max(2, Math.round(v.videoWidth * s)), ch = Math.max(2, Math.round(v.videoHeight * s));
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  const t = luts[look.preset], want = look.preset + "@" + look.strength;
+  if (lutGl.loaded !== want) {
+    gl.activeTexture(gl.TEXTURE1);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA32F, t.size, t.size, t.size, 0, gl.RGBA, gl.FLOAT, lutAt(t, look.strength));
+    gl.uniform1i(lutGl.size, t.size);
+    lutGl.loaded = want;
+  }
+  gl.viewport(0, 0, cw, ch);
+  gl.activeTexture(gl.TEXTURE0);
+  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); } catch (e) { return; }
+  gl.generateMipmap(gl.TEXTURE_2D);   // so small text doesn't shimmer when the picture is shrunk
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function lutFit(t, strength) {   // the nearest plain colour change, for full screen or a PC that can't draw the table
+  const n = t.size, d = lutAt(t, strength), A = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0, 0, 0]);
+  for (let i = 0; i < n * n * n; i++) {
+    const x = [i % n / (n - 1), Math.floor(i / n) % n / (n - 1), Math.floor(i / n / n) / (n - 1), 1];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) A[r][c] += x[r] * x[c];
+      for (let c = 0; c < 3; c++) A[r][4 + c] += x[r] * d[i * 4 + c];
+    }
+  }
+  for (let k = 0; k < 4; k++) for (let r = 0; r < 4; r++) if (r !== k) {
+    const f = A[r][k] / A[k][k];
+    for (let c = 0; c < 7; c++) A[r][c] -= f * A[k][c];
+  }
+  return [0, 1, 2].map((c) => A.map((row, k) => row[4 + c] / row[k]));
+}
+function applyLut(show) {   // returns the plain colour change to fall back on, or null when no table look is picked
+  const key = lutOf(), v = $("#player-video"), t = key && luts[key];
+  if (key && !t) {
+    luts[key] = "loading";
+    call("look_lut", key).then((r) => {
+      if (r && r.data) { luts[key] = r; return applyLook(); }
+      delete luts[key];
+      if (look.preset === key) { look.preset = null; applyLook(); toast((r && r.error) || "That look couldn't be loaded"); }
+    });
+  }
+  const ready = !!(t && t.data && show && look.strength > 0);
+  lutShown = ready && !!lutSetup();
+  $("#lut-view").hidden = !lutShown;
+  $("#stage").classList.toggle("lut", lutShown);
+  v.classList.toggle("lut-on", lutShown);
+  drawLut();
+  return ready ? lutFit(t, look.strength) : null;
 }
 function resetLook() {
   look = freshLook();
@@ -1073,7 +1205,9 @@ function buildLookPanel() {
       el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter."))),
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.looks.map((l) => el("button", { class: "look-chip", type: "button", "data-look": l.key,
-        onclick: () => { look.preset = l.key === "original" ? null : l.key; look.values = {}; look.strength = 1; applyLook(); } }, l.label))),
+        onclick: () => { look.preset = l.key === "original" ? null : l.key; look.own = false; look.values = {}; look.strength = 1; applyLook(); } }, l.label)),
+        el("button", { class: "look-chip own", type: "button", id: "look-own-chip", title: "Set the colour yourself with sliders, and save it if you like it",
+          onclick: () => { if (!look.own) { look.preset = null; look.own = true; look.values = {}; look.strength = 1; } applyLook(); } }, "+ Make your own")),
       el("div", { class: "my-looks-wrap", id: "my-looks-wrap", hidden: true },
         el("div", { class: "look-sub" }, "My looks"),
         el("div", { class: "look-chips", id: "my-looks" }),
@@ -1084,14 +1218,13 @@ function buildLookPanel() {
           oninput: (e) => { look.strength = Number(e.target.value); applyLook(); },
           ondblclick: () => { look.strength = 1; applyLook(); } }),
         el("output", { id: "look-strength-out" }, "100%")),
-      el("p", { class: "muted look-note", id: "look-strength-hint" }, "Look strength works on the looks above. Moving a slider below sets the colour by hand."),
-      ...OPT.controls.map((c) => el("label", { class: "look-row" },
+      el("div", { class: "look-own", id: "look-own", hidden: true }, ...OPT.controls.map((c) => el("label", { class: "look-row" },
         el("span", {}, c.label),
         el("input", { type: "range", min: c.min, max: c.max, step: c.step, value: c.default, "data-key": c.key, "aria-label": c.label,
           // moving a slider by hand keeps what's on screen and lets go of the preset
           oninput: (e) => { look.values = shownValues(); look.preset = null; look.strength = 1; look.values[c.key] = Number(e.target.value); applyLook(); },
           ondblclick: () => { look.values = shownValues(); look.preset = null; look.strength = 1; delete look.values[c.key]; applyLook(); } }),
-        el("output", { "data-key": c.key }, "0"))),
+        el("output", { "data-key": c.key }, "0")))),
       el("div", { class: "look-save-row", id: "look-save-row", hidden: true },
         el("input", { type: "text", id: "look-save-name", maxlength: 24, placeholder: "Name it, like My League look", "aria-label": "Name for your look",
           onkeydown: (e) => { if (e.key === "Enter") saveMyLook(); if (e.key === "Escape") { savingLook = false; renderMyLooks(); } } }),
@@ -1114,10 +1247,10 @@ function buildLookPanel() {
 async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
-  const colour = lookValues(), fade = lookFade();
+  const colour = lookValues(), fade = lookFade(), lut = lutRecipe();
   const shape = $("#quick-shape").value;
   const cur = clips.find((x) => x.id === openClipId) || {};
-  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !(fade.in || fade.out))
+  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !(fade.in || fade.out))
     return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a colour look or a fade");
   const span = slowSpan();
   if (look.slowOn && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
@@ -1129,7 +1262,7 @@ async function quickEdit(b) {
   const q = { ...QUICK[kind], vertical: shape };
   if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
-    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, fade, remove_voice: $("#remove-voice").checked });
+    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
@@ -1314,7 +1447,7 @@ function drawVertBg() {
   const g = cv.getContext("2d"), s = Math.max(cw / v.videoWidth, ch / v.videoHeight);
   g.filter = `blur(${Math.max(4, cw / 1080 * 60)}px) brightness(.92)`;
   const dw = v.videoWidth * s, dh = v.videoHeight * s;
-  g.drawImage(v, (cw - dw) / 2 - 20, (ch - dh) / 2 - 20, dw + 40, dh + 40);
+  g.drawImage(lutShown ? $("#lut-view") : v, (cw - dw) / 2 - 20, (ch - dh) / 2 - 20, dw + 40, dh + 40);
 }
 function previewSpeed(v, t) {   // inside the slow part the viewer plays slowed down too, so you hear and see it
   const span = look.slowOn ? slowSpan() : null;
@@ -1326,6 +1459,7 @@ function updatePlayhead() {
   if (!v || !trim.dur) return;
   const t = v.currentTime || 0;
   previewSpeed(v, t);
+  drawLut();
   drawVertBg();
   $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   drawWave();
@@ -1426,6 +1560,8 @@ function closePlayer() {
   v.load();
   $("#player").hidden = true;
   v.classList.remove("look-on");
+  look = freshLook();
+  applyLut(false);
   openClipId = null;
   stopAt = null;
 }
@@ -1766,6 +1902,7 @@ function wire() {
   $("#quick-shape").addEventListener("change", layoutStage);
   window.addEventListener("resize", layoutStage);
   $("#player-video").addEventListener("loadedmetadata", layoutStage);
+  for (const ev of ["loadeddata", "seeked"]) $("#player-video").addEventListener(ev, updatePlayhead);   // a new still picture
   $("#moment-set").addEventListener("click", () => {
     const v = $("#player-video");
     moment = Math.round(v.currentTime * 10) / 10;

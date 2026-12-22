@@ -28,6 +28,7 @@ so a later editor can grow it instead of replacing it.
 
 import hashlib
 import os
+import sys
 import tempfile
 
 SLOW_SPEED = 0.5      # half speed
@@ -61,6 +62,11 @@ LOOKS = [
     {"key": "warm", "label": "Warm", "values": {"saturation": 1.05, "warmth": 0.40}},
     {"key": "cold", "label": "Cold", "values": {"contrast": 1.05, "warmth": -0.40}},
     {"key": "night", "label": "Night boost", "values": {"brightness": 0.07, "contrast": 1.05}},
+]
+# Looks made in a grading program and saved as a LUT (a .cube file in assets/luts: a table saying what every colour
+# turns into). A new one is the file plus one line here. The app's preview runs the same table (ui/app.js).
+LOOKS += [
+    {"key": "sensei", "label": "Sensei", "values": {}, "lut": True},
 ]
 # name, seconds in, seconds out, colour
 FADES = [
@@ -150,6 +156,88 @@ def clean_colour(colour):
         if abs(v - c["default"]) > 0.004:
             out[c["key"]] = round(v, 3)
     return out
+
+
+def read_cube(path):
+    """A .cube file as (size, [(r, g, b), ...]) on 0 to 1 values, red changing fastest."""
+    size, rows = 0, []
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        for line in f:
+            p = line.split("#")[0].split()
+            if not p:
+                continue
+            if p[0] == "LUT_3D_SIZE":
+                size = int(p[1])
+            elif p[0] in ("DOMAIN_MIN", "DOMAIN_MAX"):
+                if any(abs(float(x) - (p[0] == "DOMAIN_MAX")) > 1e-6 for x in p[1:4]):
+                    raise ValueError("only 0 to 1 LUTs are supported")
+            elif len(p) == 3 and p[0][0] in "-.0123456789":
+                rows.append(tuple(float(x) for x in p))
+    if not 2 <= size <= 65 or len(rows) != size ** 3:
+        raise ValueError(f"not a 3D LUT ({size}, {len(rows)} rows)")
+    return size, rows
+
+
+def load_lut(key):
+    """The table of a LUT look from LOOKS."""
+    if not any(x.get("lut") and x["key"] == key for x in LOOKS):
+        raise ValueError(f"no LUT look called {key!r}")
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return read_cube(os.path.join(base, "assets", "luts", f"{key}.cube"))
+
+
+def clean_lut(lut):
+    """A LUT look as {"key", "strength"}, None when there's none (or it's turned all the way down)."""
+    if not isinstance(lut, dict) or not any(x.get("lut") and x["key"] == lut.get("key") for x in LOOKS):
+        return None
+    try:
+        s = float(lut.get("strength", 1.0))
+    except (TypeError, ValueError):
+        s = 1.0
+    s = round(min(1.0, max(0.0, s)), 2)      # past 100% a table flips colours (faded blue turns red)
+    return {"key": lut["key"], "strength": s} if s > 0 else None
+
+
+def lut_table(size, rows, strength):
+    """The table at some strength: every colour moved that share of the way from itself to the look's colour."""
+    n, out = size - 1, []
+    for i, row in enumerate(rows):
+        home = (i % size / n, i // size % size / n, i // size ** 2 / n)
+        out.append(tuple(min(1.0, max(0.0, h + (v - h) * strength)) for h, v in zip(home, row)))
+    return out
+
+
+def lut_file(lut):
+    """Writes the table at the asked strength to a .cube for FFmpeg and returns its path (kept for next time)."""
+    size, rows = load_lut(lut["key"])
+    text = f"LUT_3D_SIZE {size}\n" + "".join("%.6f %.6f %.6f\n" % r for r in lut_table(size, rows, lut["strength"]))
+    name = hashlib.sha1(text.encode()).hexdigest()[:16]
+    folder = os.path.join(tempfile.gettempdir(), "VersePlatform", "luts")
+    path = os.path.join(folder, name + ".cube")
+    if not os.path.exists(path):
+        os.makedirs(folder, exist_ok=True)
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="ascii") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    return path
+
+
+def filter_path(path):
+    """A file path written so FFmpeg's filter language reads it back as it is (drive colons, apostrophes, spaces)."""
+    p = path.replace("\\", "/")
+    for special in ("\\':", "\\'[],; "):      # once for the filter's own options, once for the whole graph
+        p = "".join("\\" + ch if ch in special else ch for ch in p)
+    return p
+
+
+def lut_filters(lut, luma="601"):
+    """The FFmpeg filters for a LUT look. The table works on red, green and blue, so the picture is turned into
+    those and back, both times the way this clip stores its colours (library.probe_matrix)."""
+    m = "bt709" if luma == "709" else "bt470bg"
+    return [f"scale=in_color_matrix={m}:flags=accurate_rnd+full_chroma_int+bicubic", "format=gbrp",
+            f"lut3d=file={filter_path(lut_file(lut))}:interp=tetrahedral",
+            f"scale=out_color_matrix={m}:out_range=tv:flags=accurate_rnd+full_chroma_int+bicubic", "format=yuv420p"]
 
 
 def warmth_gains(w):
@@ -249,9 +337,10 @@ def plan(recipe, duration):
         caption_y = None
     if caption_pos == "custom" and caption_y is None:
         caption_pos = "auto"
-    colour = clean_colour(r.get("colour"))
+    lut = clean_lut(r.get("lut"))
+    colour = {} if lut else clean_colour(r.get("colour"))     # a LUT look is a whole look, never on top of the sliders
     fade = clean_fade(r.get("fade"))
-    if not (slowmo or zoom or vertical or caption or colour or fade["in"] or fade["out"] or r.get("card")):
+    if not (slowmo or zoom or vertical or caption or colour or lut or fade["in"] or fade["out"] or r.get("card")):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))
@@ -291,7 +380,7 @@ def plan(recipe, duration):
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
             "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
             "caption_y": caption_y if caption_pos == "custom" else None,
-            "colour": colour,
+            "colour": colour, "lut": lut,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
             "out_len": out_len, "moment_out": moment_out}

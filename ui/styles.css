@@ -869,3 +869,14 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-save-row input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #0DA2E7; background: rgba(13, 162, 231, .08); color: #fff; font: inherit; font-size: 13px; }
 .look-save-row input:focus { outline: none; }
 .look-foot.look-foot-row { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+
+/* looks that are a colour table: the picture is drawn on #lut-view, the video on top keeps only its buttons */
+.lut-view { position: absolute; z-index: 0; border-radius: 14px; pointer-events: none; object-fit: contain; background: #000; }
+.lut-view[hidden] { display: none; }
+.stage.vert .lut-view { background: transparent; }
+.stage.vert.vert-crop .lut-view { object-fit: cover; }
+.stage.lut #player-video { position: relative; z-index: 1; }
+.stage.lut #player-video.lut-on:not(:fullscreen), .stage.vert.vert-crop.lut #player-video.lut-on:not(:fullscreen) { filter: none; background: transparent; object-position: -20000px 0; }
+.look-own { display: flex; flex-direction: column; gap: inherit; }
+.look-own[hidden], .look-row[hidden], #look-save-btn[hidden] { display: none; }
+.look-chip.own { border-style: dashed; }

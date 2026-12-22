@@ -705,6 +705,9 @@ class ClipLibrary:
         if p["colour"]:      # before the cards and the words, so only the game picture changes colour
             parts.append(f"{vlabel}{','.join(finishes.colour_filters(p['colour']))}[cv]")
             vlabel = "[cv]"
+        if p["lut"]:
+            parts.append(f"{vlabel}{','.join(finishes.lut_filters(p['lut'], probe_matrix(self.ff, src)))}[lv]")
+            vlabel = "[lv]"
         out_w, out_h = (1080, 1920) if p["vertical"] else (width, height)
         if p["vertical"]:
             g, vlabel = finishes.vertical_graph(p["vertical"], vlabel)
@@ -785,7 +788,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "fade") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "fade") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True
