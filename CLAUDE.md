@@ -1101,7 +1101,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   after the game, opens on the old page. Checked on the build machine by tools/minimise_check.py. W playing a game with it closed by hand first; compare logs.
   22 Dec 19:10 (W): Discord posts lost the Verse logo since 19fdbf5 (20 Dec) dropped avatar_url and the webhook had no picture of its own. build.yml now
   PATCHes the webhook's picture from assets/discord_avatar.png before posting (untested until the next release: look for "Webhook picture set").
-  22 Dec 19:20 W: GO PRIVATE TONIGHT. Checked: no keys or webhooks in the git history (169 commits); updater, Download button and installer come from the
+  22 Dec 20:48 W: going private is LATER, not tonight: after he tests a game with the app in the tray and is happy with the held changes.
+  Free plan is fine ($12 of build time a month). Same repo gets switched to private, never deleted.
+  22 Dec 19:20 W: go private (see 20:48 for when). Checked: no keys or webhooks in the git history (169 commits); updater, Download button and installer come from the
   website since 1.5.2 (GitHub is only a backup, it stops working once private); apps on 1.5.1 or older can never update after the switch, they must
   download again; win_checks no longer needs the public repo; 0 forks. BEFORE the switch: ask the builder to search the site code + saved data for
   githubusercontent / github.com links (site-assets: pokemon-snap icon, download videos, store badges; Patch notes page + Download notes box) and move
