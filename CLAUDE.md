@@ -1135,6 +1135,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   gone and have a session + 10s of footage under 3 days old are offered, the rest deleted; leftover ffmpeg using them is killed. RECOVER_JS card (bottom right, Verse pages and My
   clips) uses Api.recovery_info / _save / _delete / _done. Recorder._join split out of save_clip, Recorder.recover makes the clip. FOUND: FFmpeg outlived a crashed app and kept
   writing; rewind_core.die_with_us puts it in a Windows job that dies with the app. Test tools/crash_check.py (also in win_checks).
+  22 Dec 22:18 W, DOWNLOAD PAGE IDEAS (tomorrow, nothing built): a simple three step section like Ascent's "Up and running in three steps", in our own words and look;
+  and the "View your clip" mock is out of date (old cyan, Blurred background / Centre crop buttons that are gone): redo it as the current video editor (Verse blue, sound bar,
+  Slow-mo / Colour / Sound / Words tabs, Verse Presets, captions, Make my clip). Also the held figures box (22:15). Draft first, then builder, W publishes.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
