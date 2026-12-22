@@ -1151,6 +1151,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   in Verse blue and wrapping on phones, FAQ full width + Windows question, page opens at the top. W: Release notes box + See all patch notes link REMOVED from this page (Patch notes stays
   in the menus). Tablet width not looked at by Claude. Riot text kept at the bottom.
   23 Dec 08:05 (preview, NEEDS PUBLISH): W had the "Automatically detect and record" bar removed too (step 2 shows it). W: otherwise amazing. Page is final, waiting on his Publish.
+  23 Dec 07:54 DOWNLOAD PAGE PUBLISHED by W, he checked it live: all good. Open: W's 1.6.6 game log, 1.6.7 (crash recovery) held, zoomed card fix offered (no answer yet).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
