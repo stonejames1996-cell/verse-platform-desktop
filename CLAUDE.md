@@ -1124,6 +1124,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 22:01 ASCENT, from W's friend (Ascent 1.0.11, not checked by us; our look was at 0.5.88): it DOES have a rolling recording (OBS replay buffer kept in RAM inside a separate
   ascent-obs.exe; ~150 MB per 60s at 20 Mbit). So their 16 MB may be the main process only (inference, their chart doesn't say). Fair test: arm its replay buffer in a game and add up
   Ascent.exe + ascent-obs.exe + its WebView2 processes, against our 270-327 MB. Friend mixed up our 155 MB: that's the installed size, not our disk buffer (at least 140s kept, ~350 MB at 20 Mbit).
+  22 Dec 22:10 DECIDED-ISH (W's friend, Claude agrees): keep the rolling recording on disk, don't copy the RAM buffer. Crash check in the code: after a crash the footage stays in
+  %TEMP%\VersePlatform\buffer_<old pid>, but nothing offers it back and nothing deletes it (~350 MB per crash at 20 Mbit). IDEA offered to W, not built: on start, offer to save
+  leftover footage as a clip, then tidy old folders (never one whose process is still running).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
