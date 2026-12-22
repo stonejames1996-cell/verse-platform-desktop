@@ -94,6 +94,12 @@ def card_checks(ff, lib, clip, root):
         wrong.append(f"cards found: {[(c['kind'], c['t0'], c['t1']) for c in found]}, put on: {[(c['kind'], c['t0'], c['t1']) for c in kept]}")
     if cards.find(ff, lib.abs_path(clip), w, h, fps, clip["duration"], [("tag", None, None)], [cards.SPOT]):
         wrong.append("found a card in a clip without one")
+    # a video from the PC that already has its card: a plain edit still works and doesn't add a second one
+    copy = shutil.copy(src, os.path.join(root, "clips", "from pc.mp4"))
+    pc = lib.add(copy, extra={"imported": True})
+    if any("VersePlatformWatermark" in str(a) and "mask" not in str(a) for a in lib.quick_edit_cmd(pc, {"start": 0, "end": 10, "card": True}, "x.mp4", "libx264")[0]):
+        wrong.append("a second Clipped by card would go on a video that has one")
+    lib.quick_edit(pc["id"], {"start": 0, "end": 10}, "libx264")
     # a new card never lands on one that's already there
     for start, want in ((0.5, None), (2.0, 1.0), (4.0, None)):
         got = lib._tag_time(m, start, 10)

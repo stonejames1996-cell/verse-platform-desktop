@@ -828,7 +828,9 @@ class ClipLibrary:
         if afade and alabel:
             parts.append(f"{alabel if alabel.startswith('[') else '[' + alabel + ']'}{','.join(afade)}[fa]")
             alabel = "[fa]"
-        cmd += ["-filter_complex", ";".join(parts), "-map", vlabel]
+        if parts:
+            cmd += ["-filter_complex", ";".join(parts)]
+        cmd += ["-map", "0:v:0" if vlabel == "[0:v:0]" else vlabel]      # nothing changed the picture (a sound fade alone)
         if alabel:
             cmd += ["-map", alabel if alabel.startswith("[") else alabel + "?"]
         return cmd + ["-t", f"{p['out_len']:.3f}"] + self._encoder_args(encoder) + [out], p
