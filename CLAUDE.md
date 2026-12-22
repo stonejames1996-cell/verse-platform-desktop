@@ -1085,6 +1085,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   scaled by strength (max 100%). Order: colour, LUT, split, glow, vertical, vignette, grain, cards, words, fades. Page: WebGL passes in lutSetup/drawLut,
   #fx-vignette + #fx-grain canvases on top. Page vs FFmpeg mean under 2 of 255. Big grid = browseLooks / #looks-browser. extractplanes always outputs
   r,g,b order (split=3 first). quick_edit_check tests every preset and effect. All four effects about double the export time on the CPU.
+  RELEASED 1.6.4 22 Dec ~14:10 (W: "once this is done we can push the release"): Verse Presets, effects, slow-mo start/end, vertical preview, sound bar. W testing.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

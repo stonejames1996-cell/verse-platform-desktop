@@ -5,19 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Verse Presets: 14 new colour presets for your clips. Sensei, Ice, Violet, Refraction, Glass, Red Moon, Midnight, Shiny, Bright, Memories, Snow, Extra contrast, 80s and Deep.
-* Presets show as little pictures of your own clip, so you can see what each one does before you pick it. "See them bigger" opens them all in a large grid while your clip plays above.
-* Four new effects for making your own: Glow, Vignette, Colour split and Film grain. You see them live on the clip.
-* Picking a preset only shows its strength bar, so you can turn it down if it's too much. The sliders show when you press "Your own" (or pick one of My presets).
-* Type the slow-mo start and end times (like 4.2 or 0:04.2) in the Slow-mo tab, as well as dragging or using Starts here / Ends here.
-* Save your own presets: set the colour and effects how you like, press Save as preset and name it. They show under My presets on every clip, and the little x removes one.
-* The Slow-mo, colour and fades panel now always sits to the right of the video. Nothing applies unless you switch it on.
-* Slow-mo has its own Off / On switch (off to start). Turn it on and the striped part appears on the trim bar, and the viewer plays that part slowed down so you can see and hear it.
-* One "Make my clip" button instead of two. It uses everything you switched on.
-* Pick a vertical shape and the viewer turns into a 9:16 phone frame (blurred background or cropped to fill), so you can see it and drag your words into place before making it.
-* New sound bar under the trim bar showing how loud the clip is. Fades show on it as the bars shrinking and a white line sloping down, so you can see the sound fade in and out.
-* Pick exactly where the slow-mo starts and ends: drag the striped part on the trim bar (middle to move it, ends to resize), or pause and press Starts here / Ends here in the Slow-mo tab. No big moment needed any more.
-* The editing tools always show under the clip (no Quick edits button to find). The Slow-mo, colour and fades panel is open by default and remembers if you close it.
+* Nothing right now.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -26,7 +14,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
-* Verse Presets + effects: preview plays smoothly with Refraction or Deep picked, the finished clip matches the preview, 80s grain looks right, time an edit takes with effects on.
+* 1.6.4 Verse Presets + effects: preview plays smoothly with Refraction or Deep picked, the finished clip matches the preview, 80s grain looks right, time an edit takes with effects on.
 * 1.6.1 Video editor: add a few of your own videos (one long, one not mp4): progress bars move, the first opens by itself, sliding the blue box works, a plain edit gets the Clipped by card. Log "Video added to the editor".
 * 1.6.0 Quick edits: make a slow-mo edit of a League and a Finals auto highlight (is the slow part on the kill, does the zoom look good), a vertical copy of each shape, a look at 50% and a fade; check the time an edit takes with the graphics card and that the colour in the finished clip matches what the viewer showed. Known: cards already in the saved clip (the "Double kill" card, and the Clipped by card if the slow part reaches the first 3 seconds) slow down with the footage (W: leave for now).
 * 1.5.9: run `python tools/watch_mem.py <app pid> 120` while idle in the tray, while recording a game, and while saving 60s and 120s clips. The app's own memory should rise only a few MB during a save and FFmpeg's should stay flat. Clips must still have sound; a log line "Clip needed the full read" is fine now and then but shouldn't be on every save. Leave a long session running (6 hours) and check neither process creeps up.

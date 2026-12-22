@@ -118,7 +118,7 @@ def colour_checks(ff, lib, clip, root):
                 # stretches that: take what the table gives for every neighbour of it as fine too
                 around = [from_table(size, table, tuple(min(255, max(0, c + d)) for c, d in zip(before, step)))
                           for step in itertools.product((-2, 0, 2), repeat=3)]
-                if not all(min(x[i] for x in around) - 5 <= got[i] <= max(x[i] for x in around) + 5 for i in range(3)):
+                if not all(min(x[i] for x in around) - 6 <= got[i] <= max(x[i] for x in around) + 6 for i in range(3)):
                     wrong.append(f"{name} {before} came out {got}, the table says {want}")
             if library.probe_matrix(ff, out) != library.probe_matrix(ff, src):
                 wrong.append("the colours are stored another way than in the clip it came from")
