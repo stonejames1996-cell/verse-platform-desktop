@@ -1121,6 +1121,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   prints it; ffmpeg.exe is 105 of it). Memory recording Ascent 16 / Medal 711 / Outplayed 823, Verse 270 to 327 from the tray (app 48-75, window 37-66, recorder ~186).
   Their method isn't stated; W's PC showed Ascent's main process at 36 MB idle. Not a like for like test: measure all on W's PC before quoting it publicly.
   RELEASED 1.6.6 22 Dec ~22:00 (W: "you can release 1.6.6 for now"): captions, word sizes, minimise when a game starts, progress bar, simpler trim bar, Discord logo fix (build side).
+  22 Dec 22:01 ASCENT, from W's friend (Ascent 1.0.11, not checked by us; our look was at 0.5.88): it DOES have a rolling recording (OBS replay buffer kept in RAM inside a separate
+  ascent-obs.exe; ~150 MB per 60s at 20 Mbit). So their 16 MB may be the main process only (inference, their chart doesn't say). Fair test: arm its replay buffer in a game and add up
+  Ascent.exe + ascent-obs.exe + its WebView2 processes, against our 270-327 MB. Friend mixed up our 155 MB: that's the installed size, not our disk buffer (at least 140s kept, ~350 MB at 20 Mbit).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
