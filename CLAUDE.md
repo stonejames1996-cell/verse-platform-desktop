@@ -1147,6 +1147,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   board with a drive, a processor with our V (6 of 100 pins lit) and memory (300 MB of 16 GB lit), dlpage/board.py. All files + layout reference on site-assets/download (step-play,
   step-edit, editor-*, pc-*.svg, draft-desktop.html, draft-phone.html). Going: View your clip, How it works, What it does, How to install. Staying: hero, games, Match analysis,
   recording bar (now Verse blue), FAQ + a new Windows protected my PC question.
+  23 Dec 07:45 DOWNLOAD PAGE BUILT (preview, NEEDS PUBLISH by W), checked by Claude on desktop and phone size: three steps, Edit your clip, circuit board Light on your PC, recording bar
+  in Verse blue and wrapping on phones, FAQ full width + Windows question, page opens at the top. W: Release notes box + See all patch notes link REMOVED from this page (Patch notes stays
+  in the menus). Tablet width not looked at by Claude. Riot text kept at the bottom.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
