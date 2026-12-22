@@ -294,6 +294,20 @@ except Exception as e:
     traceback.print_exc()
     problems.append(f"save memory check crashed: {e}")
 
+# ---- a crash in the middle of a game: FFmpeg stops with the app, and the footage is offered back
+try:
+    import crash_check
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\ncrash in the middle of a game:")
+        wrong = crash_check.run(ff)
+        problems += wrong
+        print("  RESULT", "problems" if wrong else "ok")
+except Exception as e:
+    import traceback
+    traceback.print_exc()
+    problems.append(f"crash check crashed: {e}")
+
 # ---- quick edits (finishes.py): slow-mo, zoom, words and vertical with the bundled FFmpeg
 try:
     import quick_edit_check

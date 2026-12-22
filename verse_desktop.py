@@ -45,6 +45,7 @@ from apex_live import ApexTournament
 from finals import FinalsHighlights, is_finals
 from wow import WowHighlights, is_wow, sync_addon
 from squad import Squad, make_code
+from recovery import Recovery
 from library import highlight_score
 
 log = logging.getLogger(APP_NAME)
@@ -152,6 +153,60 @@ DOCK_JS = r"""
 """
 
 
+# After a crash: "want your footage back?" Sits in the bottom corner of Verse and My clips (see recovery.py)
+RECOVER_JS = r"""
+(function () {
+  if (window.__verseRecover) return; window.__verseRecover = true;
+  var host, root, api;
+  function el(id) { return root.getElementById(id); }
+  function esc(t) { var d = document.createElement('i'); d.textContent = t; return d.innerHTML; }
+  function gone() { if (host) { host.remove(); host = null; } }
+  function draw(title, text, buttons) {
+    if (!host) {
+      host = document.createElement('div'); host.id = 'verse-recover';
+      host.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483500;max-width:calc(100vw - 40px)';
+      root = host.attachShadow({ mode: 'open' });
+      document.body.appendChild(host);
+    }
+    root.innerHTML = '<style>' +
+      '.box{box-sizing:border-box;width:380px;max-width:100%;padding:18px 20px;background:rgba(14,14,17,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.6);font:14px/1.5 "Space Grotesk",system-ui,Segoe UI,sans-serif;color:#fff}' +
+      'b{display:block;font-size:15px;margin-bottom:4px}p{margin:0;color:rgba(240,240,240,.72)}' +
+      '.row{display:flex;gap:8px;margin-top:14px}button{border:0;border-radius:999px;padding:9px 18px;font:700 13px "Space Grotesk",system-ui,Segoe UI,sans-serif;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}' +
+      'button:hover{background:rgba(255,255,255,.18)}button.go{background:#0DA2E7;color:#000}button.go:hover{background:#2BB0EE}button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+      '</style><div class="box" role="status"><b>' + title + '</b><p>' + text + '</p>' +
+      (buttons.length ? '<div class="row">' + buttons.map(function (b, i) { return '<button id="b' + i + '"' + (b.go ? ' class="go"' : '') + '>' + b.t + '</button>'; }).join('') + '</div>' : '') + '</div>';
+    buttons.forEach(function (b, i) { el('b' + i).onclick = b.f; });
+  }
+  function howLong(s) { return s < 60 ? s + ' seconds' : s < 90 ? 'minute' : Math.round(s / 60) + ' minutes'; }
+  function ended() { api.recovery_done().then(function () { gone(); look(); }); }
+  function look() {
+    api.recovery_info().then(function (r) {
+      if (!r) { gone(); return; }
+      if (r.state === 'checking') { setTimeout(look, 1500); return; }
+      if (r.state === 'offer') {
+        draw('Want your last clip back?', 'Verse closed suddenly while you were playing ' + esc(r.game) + '. We kept the last ' + howLong(r.seconds) + '.', [
+          { t: 'Save clip', go: true, f: function () { api.recovery_save().then(look); } },
+          { t: 'Delete it', f: function () { api.recovery_delete().then(function () { gone(); look(); }); } }]);
+      } else if (r.state === 'saving') {
+        draw('Saving your clip', 'This only takes a moment.', []);
+        setTimeout(look, 700);
+      } else if (r.state === 'saved') {
+        draw('Your clip is saved', 'It\'s in My clips.', [
+          { t: 'Open My clips', go: true, f: function () { api.recovery_done().then(function () { gone(); api.open_library(); }); } },
+          { t: 'Close', f: ended }]);
+      } else {
+        draw('We couldn\'t save that clip', 'The recording was too damaged to use. Sorry about that.', [{ t: 'Close', f: ended }]);
+      }
+    }).catch(function () {});
+  }
+  (function wait(n) {
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.recovery_info) { api = window.pywebview.api; look(); }
+    else if (n < 60) setTimeout(function () { wait(n + 1); }, 500);
+  })(0);
+})();
+"""
+
+
 def pretty_hotkey(h):
     return h.upper().replace("+", " + ")
 
@@ -226,6 +281,7 @@ class App:
         self.clips_rev = 0
         self.lock = threading.RLock()
 
+        self.recovery = Recovery(SEGMENT_SECONDS)
         self.watcher = GameWatcher(lambda: self.cfg)
         self.library = ClipLibrary(self.cfg["clips_folder"], DATA_DIR, ff)
         self.library.card_spots = lambda: self.cfg.get("overlay_positions") or {}
@@ -1167,12 +1223,18 @@ class App:
                 self.window.evaluate_js(DOCK_JS)
             except Exception:
                 log.debug("dock inject failed", exc_info=True)
+        if self.on_verse(url) or self.on_library(url):
+            try:
+                self.window.evaluate_js(RECOVER_JS)
+            except Exception:
+                log.debug("recovery inject failed", exc_info=True)
 
     # ------------------------------------------------------------ startup / shutdown
     def boot(self):
         """Slow startup work, off the UI thread."""
         if self.background:   # started in the tray (Start with Windows): make the hidden window lean too
             threading.Timer(8.0, self._park_at_start).start()
+        self.recovery.set_aside_own()
         try:
             self.start_recorder()
         except Exception as e:
@@ -1181,6 +1243,7 @@ class App:
             message_box(f"Recording couldn't start:\n{e}\n\nDetails are in {LOG_PATH}", error=True)
         threading.Thread(target=self.watch_loop, daemon=True).start()
         threading.Thread(target=self._scan_library, daemon=True).start()
+        threading.Thread(target=self._look_for_crash, daemon=True, name="recovery").start()
         self.mics = list_mics(self.ff) if IS_WINDOWS else []
         if self.updater.use_pending():   # left over and already tried once at launch: just offer the button
             self.on_update_ready(self.updater.version, allow_auto=False)
@@ -1226,6 +1289,28 @@ class App:
             self.quit()
             return True
         return False
+
+    def _look_for_crash(self):
+        """Did Verse go down in the middle of a game last time? The page asks what to do with the footage."""
+        self.recovery.scan()
+        r = self.recovery.info()
+        if r and r["state"] == "offer" and self.win_hidden:
+            self.notify("Want your last clip back?",
+                        f"Verse closed suddenly while you were playing {r['game']}. Open Verse to save it.")
+
+    def save_recovered(self):
+        def make(chunks, game, when):
+            if not self.rec:
+                return ""
+            path = self.rec.recover(chunks, game, when)
+            if not path:
+                return ""
+            clip = self.library.add(path, game=game, extra={"title": f"{game} (recovered)"})
+            self.bump()
+            if clip and self.cfg.get("clip_watermark", True):
+                self.queue_watermark(clip["id"])
+            return clip["id"] if clip else ""
+        return self.recovery.save(make)
 
     def _scan_library(self):
         try:
@@ -1328,6 +1413,22 @@ class Api:
         if self._from_trusted() or self._from_library():
             self._app.cfg["last_seen_version"] = APP_VERSION
             save_config(self._app.cfg)
+
+    # footage from before a crash (RECOVER_JS)
+    def recovery_info(self):
+        if not self._from_trusted() or self._app.game_paused:
+            return None
+        return self._app.recovery.info()
+
+    def recovery_save(self):
+        return bool(self._from_trusted() and self._app.save_recovered())
+
+    def recovery_delete(self):
+        return bool(self._from_trusted() and self._app.recovery.drop())
+
+    def recovery_done(self):
+        if self._from_trusted():
+            self._app.recovery.done()
 
     def open_library(self):
         if not self._from_trusted():

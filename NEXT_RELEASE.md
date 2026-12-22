@@ -5,7 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Get your clip back after a crash. If Verse or your PC goes down in the middle of a game, Verse asks if you want to save what it recorded just before. Say yes and it lands in My clips.
+* Fixed: if Verse crashed, recording could carry on by itself in the background and slowly fill up your drive. It now stops with Verse, and anything left over from old crashes gets cleared out.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -14,6 +15,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* Crash recovery: in a League game, end "Verse Platform.exe" in Task Manager. No ffmpeg.exe left running. Open Verse: the card in the bottom corner offers the footage, Save clip puts "League of Legends (recovered)" in My clips with sound. Log "Found ...s of ... from before a crash". No "couldn't be tied to the app" warning.
 * 1.6.6 Words tab: captions at set times on a real 1440p clip land where and when the viewer showed them, also with slow-mo on and in a vertical clip; the words in the viewer use the same font as the finished clip.
 * 1.6.6 minimise when a game starts: leave Verse open, start League: the window drops to the taskbar once, the game keeps the keyboard, log says "Window minimised while ... is on" then "page unloaded", "Resource use while recording" shows window well under 111 MB. Opening it mid-game stays open.
 * 1.6.5: cards stay clean with a preset on a real The Finals clip (log "Cards found in ..."), sound fades heard in the viewer, time an edit takes. Memory while recording: "Resource use" lines from a full game.

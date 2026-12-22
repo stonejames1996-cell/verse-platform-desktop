@@ -34,6 +34,8 @@ import threading
 import time
 import uuid
 
+import recovery
+
 APP_NAME = "Verse Platform"
 APP_VERSION = "1.6.6"
 VERSE_URL = "https://verseplatform.gg"
@@ -482,6 +484,51 @@ def default_output_id():
 
 # --------------------------------------------------------------------------- the recorder
 
+_job = None
+
+
+def die_with_us(proc):
+    """Ties FFmpeg to this app, so Windows stops it if the app crashes or gets killed. Without this it would
+    carry on recording by itself and fill the drive. Returns False if Windows wouldn't do it."""
+    global _job
+    if not IS_WINDOWS:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class Basic(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class Extended(ctypes.Structure):
+            _fields_ = [("Basic", Basic), ("IoInfo", ctypes.c_uint64 * 6), ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateJobObjectW.restype = wintypes.HANDLE
+        k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        if _job is None:
+            job = k32.CreateJobObjectW(None, None)
+            info = Extended()
+            info.Basic.LimitFlags = 0x2000          # KILL_ON_JOB_CLOSE: the last handle closes when we die
+            if not job or not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            _job = job
+        if not k32.AssignProcessToJobObject(_job, int(proc._handle)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return True
+    except Exception as e:
+        log.warning("FFmpeg couldn't be tied to the app: %s", e)
+        return False
+
+
 class Recorder:
     def __init__(self, cfg, ff):
         self.cfg, self.ff = cfg, ff
@@ -681,6 +728,7 @@ class Recorder:
         (used by game detection mode)."""
         shutil.rmtree(self.seg_dir, ignore_errors=True)
         os.makedirs(self.seg_dir, exist_ok=True)
+        recovery.mark_owner(self.seg_dir)
         os.makedirs(self.cfg["clips_folder"], exist_ok=True)
         self.running = True
         threading.Thread(target=self._watchdog, daemon=True).start()
@@ -712,6 +760,7 @@ class Recorder:
             log.info("Back to %s capture for this game", self.first_capture)
             self.capture = self.first_capture
         self.capture_started = time.time()
+        recovery.mark_session(self.seg_dir, label)   # if we crash from here on, the footage is offered back
         self.capturing = True
         log.info("Capture started%s", f" for {label}" if label else "")
 
@@ -720,6 +769,7 @@ class Recorder:
         (like the end of a League game, which closes the window straight after)."""
         if self.capturing:
             self.capturing = False
+            recovery.mark_session(self.seg_dir, "")
             log.info("Capture paused (buffer kept)")
 
     def zero_copy_ok(self):
@@ -776,6 +826,7 @@ class Recorder:
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE if self.audio_info else subprocess.DEVNULL,
                                      stdout=subprocess.PIPE if tap else subprocess.DEVNULL,
                                      stderr=self._ff_log, creationflags=NO_WINDOW)
+        die_with_us(self.proc)
         if tap:
             log.info("Reading %s's on-screen pop-ups for highlights", self.label)
             threading.Thread(target=self._read_tap, args=(self.proc,), daemon=True, name="tap").start()
@@ -990,41 +1041,6 @@ class Recorder:
                 self._notify(None, "Nothing recorded yet" if self.capturing else
                              "Not recording right now. Start a game, or switch to Always record")
                 return None
-            snap = tempfile.mkdtemp(prefix="verse_platform_save_")
-            # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this). Copied through
-            # a 1 MB buffer, file to file: the clip itself never sits in the app's memory
-            groups = collections.OrderedDict()
-            for seg in pick:
-                run_id = os.path.basename(seg).split("_")[1]
-                path = groups.get(run_id) or os.path.join(snap, f"run_{run_id}.ts")
-                try:
-                    with open(seg, "rb") as r, open(path, "ab") as w:
-                        groups[run_id] = path
-                        good = w.tell()
-                        try:
-                            shutil.copyfileobj(r, w, 1 << 20)
-                        except OSError:
-                            w.truncate(good)   # half a chunk would knock the rest out of line: leave it out whole
-                except OSError:
-                    pass
-            parts = list(groups.values())
-            if len(parts) > 1:
-                # a piece cut off by a capture crash can be too broken to read, so drop those
-                parts = [p for p in parts if run_quiet([self.ff, "-v", "error", "-i", p, "-t", "0.2",
-                                                        "-f", "null", "-"], timeout=20)[0] == 0] or parts[-1:]
-            # FFmpeg looks at the start of the clip to work out its streams. A short look is nearly always
-            # enough and keeps FFmpeg's memory small. Late in a long game the first audio packet can sit
-            # further in ("sample rate not set"), so if the short look fails, or comes out without the
-            # sound it should have, the save is done again reading the whole clip (the old way).
-            quick = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "10M", "-probesize", "16M"]
-            whole = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
-            if len(parts) == 1:
-                source = ["-i", parts[0]]
-            else:  # capture restarted mid-clip: let the concat demuxer line the pieces up
-                lst = os.path.join(snap, "list.txt")
-                with open(lst, "w", encoding="utf-8") as f:
-                    f.writelines(f"file '{p.replace(chr(92), '/')}'\n" for p in parts)
-                source = ["-f", "concat", "-safe", "0", "-i", lst]
             folder = self.cfg["clips_folder"]
             if self.label and self.cfg.get("sort_clips_by_game", True):
                 folder = os.path.join(folder, safe_name(self.label))
@@ -1040,42 +1056,8 @@ class Recorder:
                 stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 name = " ".join(x for x in (safe_name(self.label) or "Verse Platform", safe_name(tag), stamp) if x)
             out = os.path.join(folder, f"{name}.mp4")
-            head = [self.ff, "-hide_banner", "-loglevel", "error", "-y"]
-            tail = ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
-            copy = ["-map", "0", "-c", "copy"]
-            attempts = [
-                ("quick", quick, copy),
-                ("normal", whole, copy),
-                # sound is damaged: rebuild it, keep the picture as is
-                ("fixed audio", whole, ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                                        "-ar", "48000", "-ac", "2"]),
-                # last resort: keep the moment, even without sound
-                ("no audio", whole, ["-map", "0:v", "-c", "copy", "-an"]),
-            ]
-            wants_sound = bool(self.audio_info) or bool(self.cfg.get("mic_device"))
-            msg = "Clip saved"
-            code, err, first_err = 1, "", ""
-            for how, probe, args in attempts:
-                code, err = run_quiet(head + probe + source + args + tail, timeout=180)
-                ok = code == 0 and os.path.exists(out) and _size(out) > 4096
-                if ok and how == "quick" and wants_sound and not self._has_sound(out):
-                    ok, err = False, "the short look found no sound"
-                if ok:
-                    if how not in ("quick", "normal"):
-                        log.warning("Saved with %s after: %s", how, first_err.strip()[-300:])
-                        if how == "no audio":
-                            msg = "Clip saved (no sound this time)"
-                    break
-                if how == "quick":
-                    log.info("Clip needed the full read (%s)", " ".join(err.split())[:200])
-                if how == "normal":
-                    first_err = err
-                try:
-                    os.remove(out)
-                except OSError:
-                    pass
-            shutil.rmtree(snap, ignore_errors=True)
-            if not os.path.exists(out):
+            ok, msg, err = self._join(pick, out)
+            if not ok:
                 log.error("Saving clip failed: %s", err.strip()[-500:])
                 if not quiet:
                     self._notify(None, "Saving the clip failed, check the log")
@@ -1086,6 +1068,99 @@ class Recorder:
             return out
         finally:
             self.save_lock.release()
+
+    def _join(self, pick, out):
+        """Glues recorded chunks into one mp4 at 'out'. Returns (saved?, message for the player, FFmpeg's words)."""
+        snap = tempfile.mkdtemp(prefix="verse_platform_save_")
+        # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this). Copied through
+        # a 1 MB buffer, file to file: the clip itself never sits in the app's memory
+        groups = collections.OrderedDict()
+        for seg in pick:
+            run_id = os.path.basename(seg).split("_")[1]
+            path = groups.get(run_id) or os.path.join(snap, f"run_{run_id}.ts")
+            try:
+                with open(seg, "rb") as r, open(path, "ab") as w:
+                    groups[run_id] = path
+                    good = w.tell()
+                    try:
+                        shutil.copyfileobj(r, w, 1 << 20)
+                    except OSError:
+                        w.truncate(good)   # half a chunk would knock the rest out of line: leave it out whole
+            except OSError:
+                pass
+        parts = list(groups.values())
+        if len(parts) > 1:
+            # a piece cut off by a capture crash can be too broken to read, so drop those
+            parts = [p for p in parts if run_quiet([self.ff, "-v", "error", "-i", p, "-t", "0.2",
+                                                    "-f", "null", "-"], timeout=20)[0] == 0] or parts[-1:]
+        # FFmpeg looks at the start of the clip to work out its streams. A short look is nearly always
+        # enough and keeps FFmpeg's memory small. Late in a long game the first audio packet can sit
+        # further in ("sample rate not set"), so if the short look fails, or comes out without the
+        # sound it should have, the save is done again reading the whole clip (the old way).
+        quick = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "10M", "-probesize", "16M"]
+        whole = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "120M", "-probesize", "200M"]
+        if len(parts) == 1:
+            source = ["-i", parts[0]]
+        else:  # capture restarted mid-clip: let the concat demuxer line the pieces up
+            lst = os.path.join(snap, "list.txt")
+            with open(lst, "w", encoding="utf-8") as f:
+                f.writelines(f"file '{p.replace(chr(92), '/')}'\n" for p in parts)
+            source = ["-f", "concat", "-safe", "0", "-i", lst]
+        head = [self.ff, "-hide_banner", "-loglevel", "error", "-y"]
+        tail = ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
+        copy = ["-map", "0", "-c", "copy"]
+        attempts = [
+            ("quick", quick, copy),
+            ("normal", whole, copy),
+            # sound is damaged: rebuild it, keep the picture as is
+            ("fixed audio", whole, ["-map", "0:v", "-map", "0:a?", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                                    "-ar", "48000", "-ac", "2"]),
+            # last resort: keep the moment, even without sound
+            ("no audio", whole, ["-map", "0:v", "-c", "copy", "-an"]),
+        ]
+        wants_sound = bool(self.audio_info) or bool(self.cfg.get("mic_device"))
+        msg = "Clip saved"
+        code, err, first_err = 1, "", ""
+        for how, probe, args in attempts:
+            code, err = run_quiet(head + probe + source + args + tail, timeout=180)
+            ok = code == 0 and os.path.exists(out) and _size(out) > 4096
+            if ok and how == "quick" and wants_sound and not self._has_sound(out):
+                ok, err = False, "the short look found no sound"
+            if ok:
+                if how not in ("quick", "normal"):
+                    log.warning("Saved with %s after: %s", how, first_err.strip()[-300:])
+                    if how == "no audio":
+                        msg = "Clip saved (no sound this time)"
+                break
+            if how == "quick":
+                log.info("Clip needed the full read (%s)", " ".join(err.split())[:200])
+            if how == "normal":
+                first_err = err
+            try:
+                os.remove(out)
+            except OSError:
+                pass
+        shutil.rmtree(snap, ignore_errors=True)
+        return os.path.exists(out), msg, err
+
+    def recover(self, chunks, game, when):
+        """Footage from before a crash (see recovery.py) becomes a clip in that game's folder. Returns its path or None."""
+        folder = self.cfg["clips_folder"]
+        if game and self.cfg.get("sort_clips_by_game", True):
+            folder = os.path.join(folder, safe_name(game))
+        os.makedirs(folder, exist_ok=True)
+        stamp = datetime.datetime.fromtimestamp(when).strftime("%Y-%m-%d_%H-%M-%S")
+        out = os.path.join(folder, f"{safe_name(game) or 'Verse Platform'} Recovered {stamp}.mp4")
+        ok, _, err = self._join(chunks, out)
+        if not ok:
+            log.error("Couldn't make a clip from the footage before the crash: %s", err.strip()[-500:])
+            return None
+        try:
+            os.utime(out, (when, when))    # dated when it was played, not when it was saved
+        except OSError:
+            pass
+        log.info("Recovered %s", out)
+        return out
 
     def _has_sound(self, path):
         """Does this saved clip have a sound track? (FFmpeg lists a file's streams when given no output.)"""

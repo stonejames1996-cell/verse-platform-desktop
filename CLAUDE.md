@@ -1130,6 +1130,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 22:15 W: Download page shows OUR figures only, no comparison with other apps; the Ascent comparison is just for us. Figures so far: 155 MB installed, about 300 MB while
   recording League at 4K (270-327, one game, one PC), CPU app under 1% + recorder under 5%. Confirm with a 1.6.6 game before they go up (builder job, W publishes).
   Drive writes: ~9 GB an hour at 20 Mbit, fine on SSDs. IDEA from W's friend, not urgent: on spinning drives use longer chunks (10-30s) or show a one-time note.
+  22 Dec 22:25 (held for 1.6.7, W: "you can start with the crash fix"): CRASH RECOVERY = recovery.py. seg_dir gets owner.txt + session.json (only while a game is being
+  recorded: written by begin_capture(label), removed by end_capture, so a Windows shutdown after a game or in Always record mode doesn't ask). App.boot scans: folders whose app is
+  gone and have a session + 10s of footage under 3 days old are offered, the rest deleted; leftover ffmpeg using them is killed. RECOVER_JS card (bottom right, Verse pages and My
+  clips) uses Api.recovery_info / _save / _delete / _done. Recorder._join split out of save_clip, Recorder.recover makes the clip. FOUND: FFmpeg outlived a crashed app and kept
+  writing; rewind_core.die_with_us puts it in a Windows job that dies with the app. Test tools/crash_check.py (also in win_checks).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
