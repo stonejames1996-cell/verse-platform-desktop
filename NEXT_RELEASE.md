@@ -5,13 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Drag the white playhead on the trim bar to move through your clip. You can also click anywhere on the trim bar or the sound bar to jump there.
-* The "Clipped by" and highlight cards stay clean and sharp whatever preset or effect you pick. Works on clips you already have, and on The Finals' in-game cards.
-* Drag the yellow big moment marker to move it.
-* Sound has its own fades now, in a new Sound tab. The Fades tab only fades the picture. You hear sound fades when you play the clip.
-* Vertical clips show the Clipped by card in the preview, just like the finished clip.
-* Trimming the start of a clip never puts two cards on top of each other any more, in edits or posts.
-* Clicking inside the blue box no longer sends you back to the start of the part you picked.
+* Nothing right now.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -20,6 +14,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* 1.6.5: cards stay clean with a preset on a real The Finals clip (log "Cards found in ..."), sound fades heard in the viewer, time an edit takes. Memory while recording: "Resource use" lines from a full game.
 * 1.6.4 Verse Presets + effects: preview plays smoothly with Refraction or Deep picked, the finished clip matches the preview, 80s grain looks right, time an edit takes with effects on.
 * 1.6.1 Video editor: add a few of your own videos (one long, one not mp4): progress bars move, the first opens by itself, sliding the blue box works, a plain edit gets the Clipped by card. Log "Video added to the editor".
 * 1.6.0 Quick edits: make a slow-mo edit of a League and a Finals auto highlight (is the slow part on the kill, does the zoom look good), a vertical copy of each shape, a look at 50% and a fade; check the time an edit takes with the graphics card and that the colour in the finished clip matches what the viewer showed. Known: cards already in the saved clip (the "Double kill" card, and the Clipped by card if the slow part reaches the first 3 seconds) slow down with the footage (W: leave for now).
