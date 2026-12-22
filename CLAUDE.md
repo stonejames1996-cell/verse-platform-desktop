@@ -1099,6 +1099,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 18:30 (held, W): `minimize_in_game` (default on, Settings > General): pause_for_game also minimises the window once per game
   (rewind_core.minimise_quietly, SW_SHOWMINNOACTIVE so the game keeps focus) -> on_minimized -> park() unloads + suspends it. Stays minimised
   after the game, opens on the old page. Checked on the build machine by tools/minimise_check.py. W playing a game with it closed by hand first; compare logs.
+  22 Dec 19:10 (W): Discord posts lost the Verse logo since 19fdbf5 (20 Dec) dropped avatar_url and the webhook had no picture of its own. build.yml now
+  PATCHes the webhook's picture from assets/discord_avatar.png before posting (untested until the next release: look for "Webhook picture set").
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

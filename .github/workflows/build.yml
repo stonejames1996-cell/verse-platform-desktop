@@ -134,6 +134,14 @@ jobs:
         run: |
           if (-not $env:HOOK) { Write-Host "No DISCORD_WEBHOOK_URL secret, skipping"; exit 0 }
           $v = "${{ steps.ver.outputs.num }}"
+          # Give the webhook itself the Verse logo (sent as the picture, not a link, so it keeps working once
+          # the repo is private). Without it Discord shows its own grey-blue icon.
+          try {
+            $pic = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "assets/discord_avatar.png").Path))
+            Invoke-RestMethod -Uri $env:HOOK -Method Patch -ContentType "application/json" `
+              -Body (@{ avatar = "data:image/png;base64,$pic" } | ConvertTo-Json) | Out-Null
+            Write-Host "Webhook picture set"
+          } catch { Write-Host "Couldn't set the webhook picture (HTTP $([int]$_.Exception.Response.StatusCode)), posting anyway" }
           $notes = Get-Content "release-notes/$v.md" -Raw
           $body = @{
             username = "Verse Platform Updates"
