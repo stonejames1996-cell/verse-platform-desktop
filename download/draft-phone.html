@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Download page on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#000}
+a{color:#0DA2E7}a:hover{color:#38B6F0}
+button:focus-visible{outline:2px solid #0DA2E7;outline-offset:2px}
+@keyframes fill{0%{transform:scaleX(0)}40%{transform:scaleX(.8)}62%,100%{transform:scaleX(1)}}
+@keyframes s1{0%,38%{opacity:1}42%,100%{opacity:0}}
+@keyframes s2{0%,40%{opacity:0}44%,60%{opacity:1}64%,100%{opacity:0}}
+@keyframes s3{0%,62%{opacity:0}66%,100%{opacity:1}}
+@keyframes pop{0%,62%{transform:scale(1)}67%{transform:scale(1.08)}73%,100%{transform:scale(1)}}
+@keyframes run{0%{stroke-dashoffset:16}55%,100%{stroke-dashoffset:-102}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+.run{animation:run 3.4s linear infinite}.blink{animation:blink 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 3500px; background: #000; color: #fff; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 15px; line-height: 24px; letter-spacing: -0.02em; padding: 48px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: Orbitron, 'Space Grotesk', sans-serif; font-size: 22px; line-height: 30px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Your first clip in three steps</h2>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">Get the app, play like you always do, then make the clip yours.</p>
+</div>
+
+<div style="background: #0E0E11; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; overflow: hidden">
+<div style="height: 160px; background: #18181B; display: flex; align-items: center; justify-content: center; gap: 16px">
+<div style="width: 84px; height: 84px; border-radius: 16px; background: linear-gradient(#3F3F46, #27272A); border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 6px 0 -1px #0E0E11, 0 14px 24px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; animation: pop 7s infinite">
+<img src="/_blob/96daa5ddffb2428764227f9ab19e089e" alt="Verse logo" style="width: 56px; height: 56px; object-fit: contain">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; width: 156px">
+<span style="font-size: 16px; font-weight: 600">Verse Platform</span>
+<div style="display: grid; color: rgba(240,240,240,0.75)">
+<span style="grid-area: 1 / 1; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; white-space: nowrap; opacity: 0; animation: s1 7s infinite">Downloading 46 MB</span>
+<span style="grid-area: 1 / 1; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; white-space: nowrap; opacity: 0; animation: s2 7s infinite">Installing</span>
+<span style="grid-area: 1 / 1; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; white-space: nowrap; color: #fff; animation: s3 7s infinite"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0DA2E7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg>Ready to play</span>
+</div>
+<div style="height: 6px; border-radius: 999px; background: #3F3F46; overflow: hidden"><div style="height: 100%; border-radius: 999px; background: #0DA2E7; transform-origin: left; animation: fill 7s cubic-bezier(0.4,0,0.4,1) infinite"></div></div>
+</div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.10)">
+<h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600"><span style="color: #0DA2E7">1.</span> Get the app</h3>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">Install it on Windows 10 or 11 and log in to Verse.</p>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">If Windows says it protected your PC, click More info, then Run anyway.</p>
+</div>
+</div>
+
+<div style="background: #0E0E11; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; overflow: hidden">
+<div style="aspect-ratio: 16 / 9; position: relative">
+<img src="/_blob/39074657c6b291e51ac323fd470bf56e" alt="A League of Legends fight" style="width: 100%; height: 100%; object-fit: cover; display: block">
+<div style="position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(14,14,17,0.92); border: 1px solid rgba(255,255,255,0.22); display: flex; align-items: center; gap: 10px">
+<img src="/_blob/42826e9b8950bb446b63d019d0f7ef47" alt="" style="width: 26px; height: 26px; object-fit: contain">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 13px; line-height: 18px; font-weight: 600">League of Legends</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: rgba(240,240,240,0.65)"><span style="width: 7px; height: 7px; border-radius: 999px; background: #EF4444"></span>Recording</span>
+</div>
+<span style="padding: 3px 9px; border-radius: 8px; background: #27272A; border: 1px solid rgba(255,255,255,0.22); font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap">Alt + F10</span>
+</div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.10)">
+<h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600"><span style="color: #0DA2E7">2.</span> Play your game</h3>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">Verse starts recording by itself. Press <span style="white-space: nowrap">Alt + F10</span> to save the last minute.</p>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">In League, The Finals, CS2, Dota 2 and WoW it saves your highlights too.</p>
+</div>
+</div>
+
+<div style="background: #0E0E11; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; overflow: hidden">
+<div style="aspect-ratio: 16 / 9; position: relative">
+<img src="/_blob/d18a0840e3e2f76d0f47a034f7a2429b" alt="A double kill in The Finals with a caption" style="width: 100%; height: 100%; object-fit: cover; display: block">
+<div style="position: absolute; right: 10px; top: 10px; padding: 8px 14px; border-radius: 999px; background: #0DA2E7; color: #000; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; font-weight: 700"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"></path></svg>Publish to Verse</div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.10)">
+<h3 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600"><span style="color: #0DA2E7">3.</span> Edit and share</h3>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">Trim it, add slow-mo, colour and captions, then post it to Verse.</p>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">Or make it vertical for TikTok, Shorts and Reels.</p>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: Orbitron, 'Space Grotesk', sans-serif; font-size: 22px; line-height: 30px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Edit your clip</h2>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">{{line}}</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 999px; background: #18181B; border: 1px solid rgba(255,255,255,0.10)">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="3">
+<button type="button" onClick="{{tab.pick}}" aria-pressed="{{tab.on}}" style="height: 44px; padding: 0; border: 0; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; cursor: pointer; background: {{tab.bg}}; color: {{tab.ink}}">{{tab.label}}</button>
+</sc-for>
+</div>
+<div style="aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10)">
+<img src="{{stage}}" alt="A double kill in The Finals" style="width: 100%; height: 100%; object-fit: cover; display: block">
+</div>
+<div style="aspect-ratio: 584 / 932">
+<img src="{{panel}}" alt="{{alt}}" style="width: 100%; height: auto; display: block; border-radius: 16px">
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: Orbitron, 'Space Grotesk', sans-serif; font-size: 22px; line-height: 30px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Light on your PC</h2>
+<p style="margin: 0; color: rgba(240,240,240,0.65)">Verse gets out of the way when your game starts, and your graphics card does the recording.</p>
+</div>
+<div style="background: #0B0B0D radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1.5px) 0 0 / 20px 20px; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; overflow: hidden; padding: 24px 20px; display: flex; flex-direction: column; gap: 36px">
+<div style="display: flex; flex-direction: column; gap: 16px"><svg viewBox="0 0 318 110" role="img" aria-label="A drive with one small part lit up in blue" style="width: 100%; height: auto; display: block"><defs><linearGradient id="part" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F3F46"/><stop offset="1" stop-color="#232327"/></linearGradient></defs><rect x="39" y="21" width="240" height="76" rx="8" fill="#050506"/><rect x="39" y="14" width="240" height="76" rx="8" fill="url(#part)" stroke="#fff" stroke-opacity=".2"/><rect x="30" y="23.0" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="29.6" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="36.2" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="42.8" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="49.4" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="56.0" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="62.6" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="69.2" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="30" y="75.8" width="10" height="4" rx="1" fill="#8A8A93"/><rect x="59" y="27" width="46" height="50" rx="5" fill="#0B0B0D" stroke="#fff" stroke-opacity=".14"/><rect x="119" y="27" width="62" height="50" rx="5" fill="#0B0B0D" stroke="#fff" stroke-opacity=".14"/><rect x="191" y="27" width="62" height="50" rx="5" fill="#0B0B0D" stroke="#fff" stroke-opacity=".14"/><path d="M279 41a11 11 0 0 0 0 22" fill="#000" stroke="#fff" stroke-opacity=".2"/><rect x="126" y="33" width="7" height="7" rx="1.5" fill="#0DA2E7" class="blink"/><rect x="198" y="33" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="136" y="33" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="208" y="33" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="146" y="33" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="218" y="33" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="156" y="33" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="228" y="33" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="166" y="33" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="238" y="33" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="126" y="43" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="198" y="43" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="136" y="43" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="208" y="43" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="146" y="43" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="218" y="43" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="156" y="43" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="228" y="43" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="166" y="43" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="238" y="43" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="126" y="53" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="198" y="53" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="136" y="53" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="208" y="53" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="146" y="53" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="218" y="53" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="156" y="53" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="228" y="53" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="166" y="53" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="238" y="53" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="126" y="63" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="198" y="63" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="136" y="63" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="208" y="63" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="146" y="63" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="218" y="63" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="156" y="63" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="228" y="63" width="7" height="7" rx="1.5" fill="#26262B"/><rect x="166" y="63" width="7" height="7" rx="1.5" fill="#26262B" class="off"/><rect x="238" y="63" width="7" height="7" rx="1.5" fill="#26262B"/></svg><div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px"><span style="font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">155 MB</span><span style="color: rgba(240,240,240,0.75)">on your drive</span><span style="font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">Installed size</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 16px"><svg viewBox="0 0 318 226" role="img" aria-label="A processor with six of its hundred pins lit up in blue" style="width: 100%; height: auto; display: block"><defs><linearGradient id="part" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F3F46"/><stop offset="1" stop-color="#232327"/></linearGradient></defs><rect x="59" y="22" width="200" height="206" rx="16" fill="#050506"/><rect x="70.6" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="77.8" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="85.0" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="92.2" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="99.4" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="106.6" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="113.8" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="121.0" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="128.2" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="135.4" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.00s"/><rect x="142.6" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.18s"/><rect x="149.8" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.36s"/><rect x="157.0" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.54s"/><rect x="164.2" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.72s"/><rect x="171.4" y="1.0" width="4" height="13" rx="1.5" fill="#0DA2E7" class="blink" style="animation-delay:0.90s"/><rect x="178.6" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="185.8" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="193.0" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="200.2" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="207.4" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="214.6" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="221.8" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="229.0" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="236.2" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="243.4" y="1.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="23.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="30.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="38.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="45.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="52.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="59.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="66.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="74.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="81.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="88.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="95.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="102.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="110.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="117.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="124.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="131.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="138.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="146.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="153.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="160.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="167.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="174.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="182.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="189.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="257.0" y="196.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="70.6" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="77.8" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="85.0" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="92.2" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="99.4" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="106.6" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="113.8" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="121.0" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="128.2" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="135.4" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="142.6" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="149.8" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="157.0" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="164.2" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="171.4" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="178.6" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="185.8" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="193.0" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="200.2" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="207.4" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="214.6" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="221.8" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="229.0" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="236.2" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="243.4" y="210.0" width="4" height="13" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="23.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="30.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="38.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="45.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="52.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="59.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="66.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="74.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="81.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="88.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="95.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="102.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="110.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="117.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="124.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="131.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="138.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="146.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="153.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="160.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="167.6" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="174.8" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="182.0" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="189.2" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="48.0" y="196.4" width="13" height="4" rx="1.5" fill="#4A4A52"/><rect x="59" y="12" width="200" height="200" rx="16" fill="#141417" stroke="#fff" stroke-opacity=".2"/><rect x="91" y="51" width="136" height="136" rx="16" fill="#050506"/><rect x="91" y="44" width="136" height="136" rx="16" fill="url(#part)" stroke="#fff" stroke-opacity=".24"/><image href="/_blob/96daa5ddffb2428764227f9ab19e089e" x="117" y="70" width="84" height="84"/><circle cx="75" cy="28" r="3" fill="#3F3F46"/><circle cx="75" cy="196" r="3" fill="#3F3F46"/><circle cx="243" cy="28" r="3" fill="#3F3F46"/><circle cx="243" cy="196" r="3" fill="#3F3F46"/></svg><div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px"><span style="font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">Under 6%</span><span style="color: rgba(240,240,240,0.75)">of your processor while recording</span><span style="font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">App and recorder together</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 16px"><svg viewBox="0 0 318 114" role="img" aria-label="A stick of memory with a small part of one chip lit up in blue" style="width: 100%; height: auto; display: block"><defs><linearGradient id="part" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F3F46"/><stop offset="1" stop-color="#232327"/></linearGradient></defs><rect x="31" y="19" width="256" height="84" rx="8" fill="#050506"/><rect x="31" y="12" width="256" height="84" rx="8" fill="url(#part)" stroke="#fff" stroke-opacity=".2"/><rect x="40.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="47.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="55.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="62.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="70.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="77.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="85.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="92.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="100.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="107.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="115.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="122.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="130.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="137.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="145.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="160.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="167.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="175.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="182.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="190.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="197.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="205.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="212.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="220.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="227.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="235.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="242.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="250.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="257.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="265.0" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="272.5" y="88" width="4.5" height="13" rx="1" fill="#8A8A93"/><rect x="41" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#0DA2E7" stroke-opacity="0.9"/><rect x="71" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="101" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="131" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="161" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="191" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="221" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="251" y="24" width="24" height="52" rx="4" fill="#0B0B0D" stroke="#fff" stroke-opacity="0.14"/><rect x="43" y="66.2" width="20" height="7.8" rx="1.5" fill="#0DA2E7" class="blink"/></svg><div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px"><span style="font-size: 32px; line-height: 38px; font-weight: 700; white-space: nowrap">About 300 MB</span><span style="color: rgba(240,240,240,0.75)">of memory while recording</span><span style="font-size: 13px; line-height: 20px; color: rgba(240,240,240,0.55)">About 2% of a 16 GB PC</span></div></div>
+<p style="margin: 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.10); font-size: 13px; line-height: 20px; text-align: center; color: rgba(240,240,240,0.55)">Measured on our own gaming PC during a League of Legends match at 4K, December 2026. Your PC may be a little different. Recordings and clips take extra space.</p>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'colour' };
+  }
+  renderVals() {
+    const all = {
+      slow: { label: 'Slow-mo', stage: '/_blob/3423a6de9a85f5d2d2a9f16a2d8cb49f', panel: '/_blob/38f2354ed3466c24cf1fd902bce11ef1', line: 'Slow down the best part and zoom in on it.', alt: 'Slow-mo settings in the Verse video editor' },
+      colour: { label: 'Colour', stage: '/_blob/6f2d3a61f03219294f45c72f401e6978', panel: '/_blob/8044554f29dfb5168252bfc2b5cebf34', line: 'Pick one of 20 Verse Presets, or make your own.', alt: 'Colour presets in the Verse video editor' },
+      words: { label: 'Captions', stage: '/_blob/c4a45bd486d659d9a6e9ec5171dd080a', panel: '/_blob/0a226c0f1efbee916f34f7b0ef8ac63f', line: 'Add words anywhere, right when they should show.', alt: 'Caption settings in the Verse video editor' }
+    };
+    const now = all[this.state.tab];
+    return {
+      stage: now.stage, panel: now.panel, line: now.line, alt: now.alt,
+      tabs: Object.keys(all).map((k) => ({
+        label: all[k].label, on: k === this.state.tab,
+        bg: k === this.state.tab ? '#FFFFFF' : 'transparent',
+        ink: k === this.state.tab ? '#000000' : 'rgba(240,240,240,0.75)',
+        pick: () => this.setState({ tab: k })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
