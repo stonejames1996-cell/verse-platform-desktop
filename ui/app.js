@@ -748,11 +748,10 @@ function openPlayer(id) {
   $("#player-star").setAttribute("aria-pressed", String(!!c.starred));
   // auto highlights know when the kill was: slow-mo starts out around it and the highlight card goes on there
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
-  $("#quick-caption").value = "";
-  capY = null;
-  for (const o of [...$("#quick-pos").options]) if (o.value === "custom") o.remove();
-  if ($("#quick-pos").options.length) $("#quick-pos").value = "auto";
-  renderCaption();
+  words = wordDrafts.get(id) || [];      // words typed earlier come back if you closed the clip before making it
+  wordDrafts.set(id, words);
+  wordSel = null;
+  renderWords(true);
   $("#quick-shape").value = "";
   layoutStage();
   look = freshLook();   // every clip starts untouched
@@ -790,7 +789,7 @@ let look = freshLook();
 let lookOpen = true;
 let lookTab = "slowmo";
 let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
-const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom", custom: "Words: where you put them" };
+const POS_LABEL = { auto: "Best spot", top: "Top", middle: "Middle", bottom: "Bottom", custom: "Where you put them" };
 const isFx = (k) => !!OPT && OPT.effects.some((c) => c.key === k);
 const sliders = () => (OPT ? [...OPT.controls, ...OPT.effects] : []);
 function lookFx() {   // the effects on now: the picked look's own (at its strength), or the sliders
@@ -955,6 +954,7 @@ function applyLook(show = true) {
   $("#looks-browser").hidden = !browsing;
   for (const tab of $$("#look-in .look-tab")) tab.setAttribute("aria-selected", String(tab.dataset.tab === lookTab));
   for (const page of $$("#look-in .look-page")) page.hidden = page.dataset.tab !== lookTab;
+  $("#look-reset").hidden = lookTab === "words";
   for (const c of sliders()) {
     const val = shown[c.key] == null ? c.default : shown[c.key];
     const r = $(`#look-in input[data-key="${c.key}"]`);
@@ -1399,8 +1399,6 @@ function browseLooks(open) {
 }
 function buildLookPanel() {
   if (!OPT) return;
-  const pos = $("#quick-pos");
-  pos.replaceChildren(...OPT.positions.filter((p) => p !== "custom").map((p) => el("option", { value: p }, POS_LABEL[p] || p)));
   const box = $("#look-in");
   const compare = el("button", { class: "btn btn-quiet btn-sm", type: "button", title: "Hold to see the clip without the colour changes" }, "Hold to compare");
   compare.addEventListener("pointerdown", () => applyLook(false));
@@ -1415,9 +1413,8 @@ function buildLookPanel() {
   box.replaceChildren(
     el("div", { class: "look-head" },
       el("div", { class: "look-tabs", role: "tablist" },
-        ...[["slowmo", "Slow-mo"], ["colour", "Colour"], ["fades", "Fades"], ["sound", "Sound"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
-          onclick: () => { lookTab = k; applyLook(); paintTiles(true); } }, name))),
-      el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
+        ...[["slowmo", "Slow-mo"], ["colour", "Colour"], ["fades", "Fades"], ["sound", "Sound"], ["words", "Words"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
+          onclick: () => { lookTab = k; applyLook(); paintTiles(true); } }, name)))),
     el("div", { class: "look-page", "data-tab": "slowmo" },
       el("div", { class: "look-row look-colour look-switch" }, el("span", {}, "Slow-mo"),
         el("div", { class: "seg look-slow-on" }, ...[["off", "Off"], ["on", "On"]].map(([k, name]) => el("button", { type: "button", "data-on": k,
@@ -1495,7 +1492,10 @@ function buildLookPanel() {
         onclick: () => { look.soundIn = a; look.soundOut = z; applyLook(); } }, name))),
       slider("look-sound-in", "Fade in", 0, OPT.fade_max, 0.1, 0, (e) => { look.soundIn = Number(e.target.value); applyLook(); }, () => { look.soundIn = 0; applyLook(); }),
       slider("look-sound-out", "Fade out", 0, OPT.fade_max, 0.1, 0, (e) => { look.soundOut = Number(e.target.value); applyLook(); }, () => { look.soundOut = 0; applyLook(); }),
-      el("p", { class: "muted look-note" }, "Fades the sound only. The white line on the sound bar shows it, and you'll hear it when you play the clip.")));
+      el("p", { class: "muted look-note" }, "Fades the sound only. The white line on the sound bar shows it, and you'll hear it when you play the clip.")),
+    el("div", { class: "look-page", "data-tab": "words", hidden: true }, el("div", { class: "words-list", id: "words-list" })),
+    el("div", { class: "look-reset", id: "look-reset" }, el("button", { class: "link-btn", type: "button", title: "Puts slow-mo, colour, fades and sound back to how they were. Your words stay.", onclick: resetLook }, "Reset")));
+  renderWords(true);
   applyLook();
 }
 function showMaking(b) {   // the bar beside Make my clip while it's being made. Returns what to call when it's done
@@ -1530,12 +1530,12 @@ function showMaking(b) {   // the bar beside Make my clip while it's being made.
 const SOUND_FADES = [["none", "No fade", 0, 0], ["quick", "Quick fade", 0.3, 0.6], ["smooth", "Smooth fade", 0.5, 0.8], ["slow", "Slow fade", 0.8, 1.2]];
 async function quickEdit(b) {
   if (b.disabled) return;
-  const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
+  const kind = b.dataset.quick, say = wordRecipe();
   const colour = colourOnly(lookValues()), fade = lookFade(), lut = lutRecipe(), effects = lookFx();
   const sound = { in: Math.round(look.soundIn * 100) / 100, out: Math.round(look.soundOut * 100) / 100 };
   const shape = $("#quick-shape").value;
   const cur = clips.find((x) => x.id === openClipId) || {};
-  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !Object.keys(effects).length && !(fade.in || fade.out || sound.in || sound.out))
+  if (cur.watermarked && !look.slowOn && !shape && !say.length && !Object.keys(colour).length && !lut && !Object.keys(effects).length && !(fade.in || fade.out || sound.in || sound.out))
     return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a preset or a fade");
   const span = slowSpan();
   if (look.slowOn && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
@@ -1546,8 +1546,8 @@ async function quickEdit(b) {
   $("#player-video").pause();
   const q = { ...QUICK[kind], vertical: shape };
   if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
-  const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
-    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, effects, fade, sound, remove_voice: $("#remove-voice").checked });
+  const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, words: say,
+    colour, lut, effects, fade, sound, remove_voice: $("#remove-voice").checked });
   stopBar(!!(r && r.ok));
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
@@ -1592,8 +1592,6 @@ function fadeAmount(t) {   // 0 = clear, 1 = fully black/white, the same sums th
   if (fout > 0 && t > trim.end - fout) a = Math.max(a, 1 - Math.max(0, trim.end - t) / fout);
   return Math.min(1, Math.max(0, a));
 }
-// the words drawn over the video as they'll land in the finished clip; drag them up or down to move them
-let capY = null;   // top of the words as a share of the picture's height, once dragged
 function videoBox() {   // where the picture actually is inside the video element (it can be letterboxed)
   const v = $("#player-video");
   if ($("#quick-shape").value) return { x: v.offsetLeft, y: v.offsetTop, w: v.offsetWidth, h: v.offsetHeight };   // vertical: the whole 9:16 frame
@@ -1601,55 +1599,315 @@ function videoBox() {   // where the picture actually is inside the video elemen
   const s = Math.min(ew / vw, eh / vh), w = vw * s, h = vh * s;
   return { x: v.offsetLeft + (ew - w) / 2, y: v.offsetTop + (eh - h) / 2, w, h };
 }
-function renderCaption() {
-  const box = $("#cap-preview"), text = $("#quick-caption").value.trim();
-  box.hidden = !(quickOpen() && text);
-  if (box.hidden) return;
-  const shape = $("#quick-shape").value, vert = !!shape;
-  // the same sizes and spots the finished clip uses (finishes.caption_png)
-  const b = videoBox(), size = Math.max(9, vert ? b.w / 1080 * 47.25 : b.w / 1920 * 60), wide = vert ? 0.86 : 0.7;
-  box.textContent = text;
-  Object.assign(box.style, { fontSize: size + "px", left: b.x + b.w * (1 - wide) / 2 + "px", width: b.w * wide + "px",
-    WebkitTextStrokeWidth: Math.max(1, size / 9) + "px" });
-  const h = box.offsetHeight, pos = $("#quick-pos").value || "auto", H = b.h;
-  const v = $("#player-video"), fgH = b.w * (v.videoHeight || 9) / (v.videoWidth || 16), band = (H - fgH) / 2;
-  const roomy = shape === "blur" && band >= h + H * 0.12;
-  let top;
-  if (pos === "custom" && capY != null) top = H * capY;
-  else if (pos === "middle") top = (H - h) / 2;
-  else if (pos === "top") top = shape === "blur" ? (roomy ? band - h - H * 0.012 : H * 0.14) : H * (vert ? 0.14 : 0.16);
-  else if (pos === "bottom") top = shape === "blur" ? (roomy ? band + fgH + H * 0.012 : H * 0.72 - h) : H * (vert ? 0.72 : 0.84) - h;
-  else if (shape === "blur") top = roomy ? band - h - H * 0.012 : H * 0.72 - h;
-  else top = H * (vert ? 0.72 : 0.84) - h;
-  top = Math.max(b.h * (pos === "custom" ? 0.02 : 0.10), Math.min(top, b.h - h));
-  box.style.top = b.y + top + "px";
+// ---- words on the clip: as many pieces as you like, each with its own time, size and spot. Drawn over the video
+// as they'll land in the finished clip (finishes.words_layout and words_spot: keep the sums in step).
+let words = [];            // {id, text, from, to, size, pos, x, y}; from and to are null for the whole clip
+let wordSel = null, wordId = 0;
+const wordDrafts = new Map();
+const WORD_MIN = 0.3, WORD_LEN = 2.5;
+const wordSpan = (w) => (w.from == null ? [trim.start, trim.end] : [w.from, w.to]);
+const wordOn = (w, t) => w.from == null || (t >= w.from && (t < w.to || w.to >= trim.dur - 0.05));
+const wordNow = () => words.find((w) => w.id === wordSel) || null;
+const wordOut = (w) => w.from != null && (w.to <= trim.start + 0.05 || w.from >= trim.end - 0.05);   // not in the part picked
+function cleanWords(text) {   // one line, no emoji (the font has none): finishes.clean_caption
+  return [...String(text || "").split(/\s+/).filter(Boolean).join(" ")].filter((ch) => {
+    const o = ch.codePointAt(0);
+    return !(o > 0xffff || (o >= 0x2600 && o <= 0x27bf) || o === 0xfe0f || o === 0x200d || (o >= 0x2190 && o <= 0x21ff) || o < 32);
+  }).join("").split(/\s+/).filter(Boolean).join(" ").slice(0, OPT ? OPT.words.letters : 120);
 }
-function setupCaptionDrag() {
-  const box = $("#cap-preview");
+function wordRecipe() {
+  return words.filter((w) => cleanWords(w.text)).map((w) => ({ text: cleanWords(w.text), from: w.from, to: w.to, size: w.size, pos: w.pos,
+    ...(w.pos === "custom" ? { x: w.x, y: w.y } : {}) }));
+}
+let wordPen = null;
+function measureWords(line, size) {
+  if (!wordPen) wordPen = document.createElement("canvas").getContext("2d");
+  wordPen.font = `700 ${size}px "Verse Words", "Segoe UI", sans-serif`;
+  return wordPen.measureText(line).width;
+}
+function wordsLayout(text, W, H, vert, scale) {
+  let size = Math.max(26, Math.round((vert ? W : H * 16 / 9) / 1920 * (vert ? 84 : 60))) * scale;
+  const maxW = W * Math.min(0.92, (vert ? 0.86 : 0.7) * Math.max(1, scale));
+  let lines, widest, lineH, stroke, pad;
+  for (;;) {
+    size = Math.max(10, Math.floor(size + 0.5));
+    stroke = Math.max(2, Math.floor(size / 9));
+    pad = stroke + Math.floor(size / 3);
+    const room = Math.min(maxW, W - 2 * pad);
+    lines = [];
+    let line = "";
+    for (const word of text.split(" ")) {
+      const test = line ? line + " " + word : word;
+      if (!line || measureWords(test, size) <= room) line = test;
+      else { lines.push(line); line = word; }
+    }
+    lines.push(line);
+    widest = Math.max(...lines.map((l) => measureWords(l, size)));
+    lineH = Math.floor(size * OPT.words.line + 0.5);
+    if (size <= 10 || (widest <= room - 1 && lines.length <= OPT.words.lines && lineH * lines.length <= H * 0.6)) break;
+    size *= 0.94;
+  }
+  return { size, lines, lineH, stroke, pad, w: Math.ceil(widest) + pad * 2, h: lineH * lines.length + pad * 2 };
+}
+function wordsSpot(w, h, W, H, shape, srcW, srcH, it) {
+  const fgH = W * srcH / srcW, band = (H - fgH) / 2, roomy = shape === "blur" && band >= h + H * 0.12;
+  let x = (W - w) / 2, y;
+  if (it.pos === "custom" && it.y != null) {
+    if (w < W) x = Math.max(0, Math.min(W * it.x - w / 2, W - w));
+    return [x, Math.max(0, Math.min(H * it.y - h / 2, H - h))];
+  }
+  if (it.pos === "middle") y = (H - h) / 2;
+  else if (it.pos === "top") y = shape === "blur" ? (roomy ? band - h - H * 0.012 : H * 0.14) : H * (shape ? 0.14 : 0.16);
+  else if (it.pos === "bottom" && shape === "blur") y = roomy ? band + fgH + H * 0.012 : H * 0.72 - h;
+  else if (it.pos === "auto" && roomy) y = band - h - H * 0.012;
+  else y = H * (shape ? 0.72 : 0.84) - h;
+  return [x, Math.max(H * 0.1, Math.min(y, H - h))];
+}
+const wordBoxes = new Map();   // word id -> its element over the video
+function renderCaption() {
+  const layer = $("#cap-layer"), v = $("#player-video"), t = v.currentTime || 0, gone = new Set(wordBoxes.keys());
+  if (OPT) for (const it of words) {
+    const text = cleanWords(it.text);
+    if (!text || !wordOn(it, t)) continue;
+    gone.delete(it.id);
+    let box = wordBoxes.get(it.id);
+    if (!box) {
+      box = el("div", { class: "cap-preview", "data-word": it.id, title: "Drag to move these words" });
+      wordBoxes.set(it.id, box);
+      layer.append(box);
+    }
+    const shape = $("#quick-shape").value, b = videoBox(), sw = v.videoWidth || 1920, sh = v.videoHeight || 1080;
+    const W = shape ? 1080 : sw, H = shape ? 1920 : sh, k = b.w / W;
+    const key = [text, it.size, it.pos, it.x, it.y, shape, sw, sh, b.x, b.y, b.w, wordFont].join("|");
+    box.classList.toggle("sel", it.id === wordSel && lookTab === "words");
+    if (box._key === key) continue;
+    box._key = key;
+    const l = wordsLayout(text, W, H, !!shape, it.size), [x, y] = wordsSpot(l.w, l.h, W, H, shape, sw, sh, it);
+    box._at = { cx: (x + l.w / 2) / W, cy: (y + l.h / 2) / H, w: l.w / W, h: l.h / H };
+    box.replaceChildren(...l.lines.map((line) => el("div", {}, line)));
+    Object.assign(box.style, { left: b.x + x * k + "px", top: b.y + y * k + "px", width: l.w * k + "px", padding: `${l.pad * k}px 0`,
+      fontSize: l.size * k + "px", lineHeight: l.lineH * k + "px", WebkitTextStrokeWidth: l.stroke * 2 * k + "px" });
+  }
+  for (const id of gone) { wordBoxes.get(id).remove(); wordBoxes.delete(id); }
+}
+let wordFont = 0;   // goes up once the font has loaded, so the words are measured again with it
+function setupCaptionDrag() {   // drag the words anywhere on the picture; they stick to the middle when they're close to it
+  const layer = $("#cap-layer");
   let from = null;
-  box.addEventListener("pointerdown", (e) => {
-    const b = videoBox();
-    from = { y: e.clientY, top: box.offsetTop - b.y, b };
-    box.setPointerCapture(e.pointerId);
-    box.classList.add("dragging");
+  layer.addEventListener("pointerdown", (e) => {
+    const box = e.target.closest(".cap-preview"), it = box && words.find((w) => String(w.id) === box.dataset.word);
+    if (!it) return;
     e.preventDefault();
+    from = { x: e.clientX, y: e.clientY, at: box._at, b: videoBox(), it, moved: false };
+    layer.setPointerCapture(e.pointerId);
+    pickWord(it.id, false);
   });
-  box.addEventListener("pointermove", (e) => {
-    if (!from) return;
-    const top = Math.max(from.b.h * 0.02, Math.min(from.top + e.clientY - from.y, from.b.h - box.offsetHeight));
-    capY = top / from.b.h;
-    const pos = $("#quick-pos");
-    if (![...pos.options].some((o) => o.value === "custom")) pos.append(el("option", { value: "custom" }, POS_LABEL.custom));
-    pos.value = "custom";
-    renderCaption();
+  layer.addEventListener("pointermove", (e) => {
+    if (!from || (!from.moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < CLICK_PX)) return;
+    from.moved = true;
+    const { at, b, it } = from, keep = (c, size) => (size >= 1 ? 0.5 : Math.max(size / 2, Math.min(c, 1 - size / 2)));
+    let x = keep(at.cx + (e.clientX - from.x) / b.w, at.w);
+    const y = keep(at.cy + (e.clientY - from.y) / b.h, at.h);
+    if (Math.abs(x - 0.5) < 0.02) x = 0.5;
+    Object.assign(it, { pos: "custom", x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 });
+    renderWords();
   });
-  const end = () => { from = null; box.classList.remove("dragging"); };
-  box.addEventListener("pointerup", end);
-  box.addEventListener("pointercancel", end);
-  $("#quick-caption").addEventListener("input", renderCaption);
-  $("#quick-pos").addEventListener("change", renderCaption);
+  const end = () => { from = null; };
+  layer.addEventListener("pointerup", end);
+  layer.addEventListener("pointercancel", end);
   window.addEventListener("resize", renderCaption);
   $("#player-video").addEventListener("loadedmetadata", renderCaption);
+  if (document.fonts) document.fonts.load('700 40px "Verse Words"').then(() => { wordFont++; renderCaption(); }).catch(() => {});
+}
+function pickWord(id, seek = true) {
+  const v = $("#player-video");
+  wordSel = id;
+  if (lookTab !== "words") lookTab = "words";
+  const w = wordNow();
+  if (w && seek && !wordOn(w, v.currentTime || 0)) v.currentTime = w.from + 0.02;   // go to where they show
+  if (browsing) browseLooks(false);
+  renderWords(true);
+  applyLook();
+}
+function setWordSpan(w, a, b) {
+  const len = Math.max(WORD_MIN, b - a);
+  a = Math.max(0, Math.min(a, trim.dur - WORD_MIN));
+  b = Math.min(trim.dur, Math.max(b, a + WORD_MIN));
+  if (b - a < WORD_MIN) a = Math.max(0, b - len);
+  w.from = Math.round(a * 10) / 10;
+  w.to = Math.round(b * 10) / 10;
+  if (w.to - w.from < WORD_MIN - 0.01) w.to = Math.round((w.from + WORD_MIN) * 10) / 10;
+  renderWords();
+}
+function addWord() {
+  if (!OPT) return;
+  if (words.length >= OPT.words.max) return toast(`That's the most words one clip can have (${OPT.words.max})`);
+  const v = $("#player-video"), last = wordNow() || words[words.length - 1];
+  v.pause();
+  const w = { id: ++wordId, text: "", from: null, to: null, size: last ? last.size : 1, pos: "auto", x: 0.5, y: null };
+  if (words.length) {     // the first covers the whole clip, the next ones start where the video is
+    let t = v.currentTime || 0;
+    if (last && last.from != null && t >= last.from - 0.05 && t < last.to) t = last.to;     // straight after the last ones
+    if (t < trim.start || t > trim.end - WORD_MIN) t = Math.max(trim.start, Math.min(t, trim.end - WORD_MIN));
+    w.from = Math.round(t * 10) / 10;
+    w.to = Math.round(Math.max(w.from + WORD_MIN, Math.min(t + WORD_LEN, trim.end)) * 10) / 10;
+    if (last) Object.assign(w, { pos: last.pos, x: last.x, y: last.y });
+    const at = wordSpan(w), busy = words.filter((o) => { const s = wordSpan(o); return s[0] < at[1] && s[1] > at[0]; });
+    const spot = (p) => (p === "bottom" && !$("#quick-shape").value ? "auto" : p);
+    if (busy.some((o) => spot(o.pos) === spot(w.pos) && (o.pos !== "custom" || (o.x === w.x && o.y === w.y))))     // never on top of other words
+      w.pos = ["auto", "top", "middle", "bottom"].find((p) => !busy.some((o) => spot(o.pos) === spot(p))) || "middle";
+  }
+  words.push(w);
+  if (w.from != null) words.sort((a, b) => (a.from == null ? -1 : a.from) - (b.from == null ? -1 : b.from));
+  pickWord(w.id);
+  $("#word-text").focus();
+}
+function removeWord(id) {
+  words.splice(words.findIndex((w) => w.id === id), 1);
+  if (wordSel === id) wordSel = null;
+  renderWords(true);
+}
+function typedWordTime(k, box) {
+  const w = wordNow(), t = parseTime(box.value);
+  if (!w) return;
+  if (t == null || t > trim.dur + 0.05) {
+    box.classList.add("bad");
+    return toast(t == null ? "Type a time like 4.2 or 0:04.2" : `That's past the end of the clip (${fmtTenths(trim.dur)})`);
+  }
+  box.classList.remove("bad");
+  moveWordEnd(w, k, t);
+}
+function moveWordEnd(w, k, t) {
+  const [a, b] = wordSpan(w);
+  if (k === "from") setWordSpan(w, t, b > t + WORD_MIN ? b : t + WORD_LEN);
+  else setWordSpan(w, a < t - WORD_MIN ? a : Math.max(0, t - WORD_LEN), t);
+}
+let wordsDrawn = "";
+function wordEditor(w) {
+  const W = OPT.words;
+  return el("div", { class: "word-edit" },
+    el("input", { type: "text", id: "word-text", maxlength: W.letters, value: w.text, spellcheck: "true", autocomplete: "off", placeholder: "Type your words", "aria-label": "Your words",
+      oninput: (e) => { w.text = e.target.value; renderWords(); }, onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") { e.stopPropagation(); e.target.blur(); } } }),
+    el("label", { class: "look-row" }, el("span", {}, "Size"),
+      el("input", { type: "range", id: "word-size", min: W.size.min, max: W.size.max, step: W.size.step, value: w.size, "aria-label": "Size of the words", title: "Double click for the normal size",
+        oninput: (e) => { w.size = Number(e.target.value); renderWords(); }, ondblclick: () => { w.size = 1; renderWords(); } }),
+      el("output", { id: "word-size-out" }, "")),
+    el("div", { class: "look-row look-colour" }, el("span", {}, "Where"),
+      el("select", { id: "word-pos", "aria-label": "Where the words go", title: "Or drag the words on the video",
+        onchange: (e) => { w.pos = e.target.value; renderWords(); } },
+        ...OPT.positions.filter((p) => p !== "custom" || w.pos === "custom").map((p) => el("option", { value: p }, POS_LABEL[p] || p)))),
+    el("div", { class: "look-row look-colour" }, el("span", {}, "Show"),
+      el("div", { class: "seg word-when" }, ...[["all", "Whole clip"], ["part", "Set times"]].map(([k, name]) => el("button", { type: "button", "data-when": k,
+        onclick: () => {
+          if (k === "all") { w.from = w.to = null; renderWords(); }
+          else if (w.from == null) {
+            const t = Math.max(trim.start, Math.min($("#player-video").currentTime || 0, trim.end - WORD_MIN));
+            setWordSpan(w, t, Math.min(trim.end, t + WORD_LEN));
+          }
+        } }, name)))),
+    ...[["from", "Starts"], ["to", "Ends"]].map(([k, name]) => el("div", { class: "look-row look-slow-at word-at" }, el("span", {}, name),
+      el("input", { type: "text", class: "time-in", id: `word-${k}`, inputmode: "decimal", spellcheck: "false", placeholder: "0:00.0", "aria-label": `Words ${name.toLowerCase()} time`,
+        title: "Type a time like 4.2 or 0:04.2, then press Enter",
+        onkeydown: (e) => { if (e.key === "Enter" || e.key === "Escape") { e.stopPropagation(); if (e.key === "Escape") e.target.value = fmtTenths(wordSpan(w)[k === "from" ? 0 : 1]); e.target.blur(); } },
+        onchange: (e) => typedWordTime(k, e.target), onblur: () => renderWords() }),
+      el("button", { class: "btn btn-quiet btn-sm", type: "button", title: `The words ${k === "from" ? "start" : "end"} where the video is now`,
+        onclick: () => moveWordEnd(w, k, $("#player-video").currentTime || 0) }, `${name} here`))),
+    el("p", { class: "muted look-note word-note", id: "word-note" }, ""));
+}
+function renderWords(fresh) {   // the Words tab, the bar of words under the trim bar, and the words over the video
+  const list = $("#words-list");
+  if (list && OPT) {
+    const sig = words.map((w) => w.id).join() + "|" + wordSel + "|" + ((wordNow() || {}).pos === "custom");
+    if (fresh || sig !== wordsDrawn) {
+      wordsDrawn = sig;
+      list.replaceChildren(
+        ...(words.length ? [] : [el("p", { class: "muted look-note" }, "Put words on your clip: a title for the whole clip, or captions that come and go.")]),
+        ...words.map((w) => el("div", { class: "word" + (w.id === wordSel ? " on" : ""), "data-word": w.id },
+          el("div", { class: "word-row" },
+            el("button", { class: "word-pick", type: "button", "aria-expanded": String(w.id === wordSel), onclick: () => (w.id === wordSel ? ((wordSel = null), renderWords(true)) : pickWord(w.id)) },
+              el("b", {}, ""), el("span", {}, "")),
+            el("button", { class: "word-x", type: "button", title: "Remove these words", "aria-label": "Remove these words", onclick: () => removeWord(w.id) }, "×")),
+          ...(w.id === wordSel ? [wordEditor(w)] : []))),
+        el("button", { class: "btn btn-sm btn-quiet word-add", type: "button", id: "word-add", onclick: addWord }, words.length ? "+ Add more words" : "+ Add words"));
+    }
+    for (const w of words) {
+      const row = list.querySelector(`[data-word="${w.id}"]`);
+      row.querySelector(".word-pick b").textContent = w.from == null ? "Whole clip" : `${fmtTenths(w.from)} to ${fmtTenths(w.to)}`;
+      row.querySelector(".word-pick span").textContent = cleanWords(w.text) || "No words yet";
+      row.classList.toggle("out", wordOut(w));
+    }
+    const w = wordNow();
+    if (w) {
+      const size = $("#word-size"), pos = $("#word-pos");
+      if (Number(size.value) !== w.size) size.value = w.size;
+      $("#word-size-out").textContent = Math.round(w.size * 100) + "%";
+      if (pos.value !== w.pos) pos.value = w.pos;
+      for (const b of $$(".word-when button")) b.setAttribute("aria-pressed", String((b.dataset.when === "all") === (w.from == null)));
+      for (const r of $$(".word-at")) r.hidden = w.from == null;
+      for (const [k, t] of [["from", w.from], ["to", w.to]]) {
+        const box = $(`#word-${k}`);
+        if (document.activeElement !== box && t != null) { box.value = fmtTenths(t); box.classList.remove("bad"); }
+      }
+      $("#word-note").textContent = wordOut(w) ? "These words are outside the part you picked, so they won't be in your clip."
+        : /[^\s]/.test(w.text) && cleanWords(w.text) !== w.text.split(/\s+/).filter(Boolean).join(" ") ? "Emoji can't go on clips yet, so they're left out."
+        : "Drag the words on the video to move them.";
+    }
+  }
+  renderWordLane();
+  renderCaption();
+}
+function renderWordLane() {   // each piece of words as a block under the trim bar, on its own row when two overlap
+  const lane = $("#words-lane"), ends = [];
+  lane.hidden = !words.length;
+  if (lane.hidden || !trim.dur) return laneRoom(0);
+  lane.replaceChildren(...words.map((w) => {
+    const [a, b] = wordSpan(w);
+    let row = ends.findIndex((e) => e <= a + 0.01);
+    if (row < 0) row = ends.length;
+    ends[row] = b;
+    return el("div", { class: "word-block" + (w.id === wordSel ? " on" : "") + (wordOut(w) ? " out" : "") + (w.from == null ? " whole" : ""), "data-word": w.id,
+      title: "Drag to move, drag an end to change how long they show", style: `left:${(a / trim.dur) * 100}%;width:${((b - a) / trim.dur) * 100}%;top:${row * 24}px` },
+      el("i", { class: "word-grip", "data-end": "a" }), el("span", {}, cleanWords(w.text) || "..."), el("i", { class: "word-grip", "data-end": "b" }));
+  }));
+  lane.style.height = ends.length * 24 - 2 + "px";
+  laneRoom(ends.length * 24 + 4);
+}
+function laneRoom(px) {   // the video gives up the height the bar of words takes, so the buttons below stay on screen
+  const p = $("#player");
+  if (p.style.getPropertyValue("--lane") === px + "px") return;
+  p.style.setProperty("--lane", px + "px");
+  if (!p.hidden) layoutStage();
+}
+function setupWordLane() {
+  const lane = $("#words-lane");
+  let from = null;
+  lane.addEventListener("pointerdown", (e) => {
+    const block = e.target.closest(".word-block"), w = block && words.find((x) => String(x.id) === block.dataset.word);
+    if (!w) return;
+    e.preventDefault();
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const [a, b] = wordSpan(w);
+    from = { x: e.clientX, a, b, w, end: e.target.dataset.end || "move", px: lane.getBoundingClientRect().width, moved: false };
+    lane.setPointerCapture(e.pointerId);
+  });
+  lane.addEventListener("pointermove", (e) => {
+    if (!from || (!from.moved && Math.abs(e.clientX - from.x) < CLICK_PX)) return;
+    const { a, b, w, end } = from, d = ((e.clientX - from.x) / from.px) * trim.dur, len = b - a;
+    if (end === "move" && w.from == null) return;       // words for the whole clip have nowhere to go: drag an end to shorten them
+    if (!from.moved) { from.moved = true; if (wordSel !== w.id) pickWord(w.id, false); }
+    if (end === "a") setWordSpan(w, Math.min(a + d, b - WORD_MIN), b);
+    else if (end === "b") setWordSpan(w, a, Math.max(b + d, a + WORD_MIN));
+    else { const to = Math.max(0, Math.min(a + d, trim.dur - len)); setWordSpan(w, to, to + len); }
+  });
+  const up = () => {
+    if (!from) return;
+    const { w, moved } = from;
+    from = null;
+    if (!moved) pickWord(w.id);
+    else if (w.from != null && !wordOn(w, $("#player-video").currentTime || 0)) $("#player-video").currentTime = w.from + 0.02;
+  };
+  lane.addEventListener("pointerup", up);
+  lane.addEventListener("pointercancel", up);
 }
 // the sound bar under the trim bar: how loud the clip is, with the fades drawn on it
 let wave = null;
@@ -1768,6 +2026,7 @@ function updatePlayhead() {
   drawVertBg();
   if (!v.paused) drawGrain();
   drawCards(t);
+  renderCaption();
   const head = $("#trim-playhead"), px = $("#trim-track").clientWidth / trim.dur;
   head.style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   // standing on a handle only its dot can be grabbed, so the handle underneath still works
@@ -1878,7 +2137,7 @@ function renderTrim() {
   $("#trim-fill").style.width = pct(trim.end - trim.start) + "%";
   const len = trim.end - trim.start;
   $("#trim-label").textContent = `${fmtDur(trim.start)} to ${fmtDur(trim.end)}  ·  ${len.toFixed(1)}s`;
-  if (OPT) { renderFadeRamps(); renderSlowSpan(); }
+  if (OPT) { renderFadeRamps(); renderSlowSpan(); renderWords(); }
   $("#trim-hint").textContent = trim.dur <= MAX_POST()
     ? "The whole clip fits. Drag the ends to post just part of it."
     : `This clip is ${fmtDur(trim.dur)} long. Verse posts can be up to ${MAX_POST()} seconds: drag the blue box to slide it along, or drag its ends.`;
@@ -2271,6 +2530,8 @@ function wire() {
   $("#trim-wave-box").addEventListener("pointerdown", (e) => startScrub(e.currentTarget, e));
   setupTrimDrag();
   setupCaptionDrag();
+  setupWordLane();
+  $("#words-open").addEventListener("click", () => { if (words.length && !wordNow()) return pickWord(words[0].id); if (!words.length) addWord(); else pickWord(wordSel); });
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
   $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });
   $("#ed-add").addEventListener("click", async () => {

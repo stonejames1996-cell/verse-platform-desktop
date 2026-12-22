@@ -848,11 +848,12 @@ class ClipLibrary:
                         vlabel, n_in = "[w2]", n_in + 1
                     except Exception:
                         log.exception("Couldn't draw the highlight card, the edit goes on without it")
-        if p["caption"]:
-            png, x, y = finishes.caption_png(p["caption"], out_w, out_h, p["vertical"], width, height, p["caption_pos"], p.get("caption_y"))
+        for i, w in enumerate(p["words"]):
+            png, x, y = finishes.words_png(w["text"], out_w, out_h, p["vertical"], width, height, w["pos"], w["x"], w["y"], w["size"])
             cmd += ["-i", png]
-            parts.append(f"{vlabel}[{n_in}:v]overlay={x}:{y}[cap]")
-            vlabel, n_in = "[cap]", n_in + 1
+            when = "" if w["t0"] is None else f":enable='gte(t,{w['t0']:.3f})*lt(t,{w['t1']:.3f})'"
+            parts.append(f"{vlabel}[{n_in}:v]overlay={x}:{y}{when}[wd{i}]")
+            vlabel, n_in = f"[wd{i}]", n_in + 1
         vfade, afade = finishes.fade_filters(p)      # last, so a fade reaches true black (or white)
         if vfade:
             parts.append(f"{vlabel}{','.join(vfade)}[fv]")
@@ -908,7 +909,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "effects", "fade", "sound") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "words", "colour", "lut", "effects", "fade", "sound") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True
@@ -1111,7 +1112,7 @@ class MediaServer:
         lib, secret = library, self.secret
         ui_root = os.path.realpath(ui_dir) if ui_dir else ""
         types = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript",
-                 ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf", ".ico": "image/x-icon"}
+                 ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ttf": "font/ttf", ".otf": "font/otf", ".ico": "image/x-icon"}
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -1134,6 +1135,16 @@ class MediaServer:
                 self.send_header("Access-Control-Max-Age", "600")
                 self.end_headers()
 
+            def _send_file(self, path):
+                with open(path, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", types.get(os.path.splitext(path)[1].lower(), "application/octet-stream"))
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+
             def do_GET(self):
                 parts = urllib.parse.unquote(urllib.parse.urlparse(self.path).path).strip("/").split("/", 2)
                 if len(parts) < 2 or parts[0] != secret:
@@ -1145,17 +1156,13 @@ class MediaServer:
                     return
                 if parts[1] == "ui" and ui_root and len(parts) == 3:
                     path = os.path.realpath(os.path.join(ui_root, parts[2]))
+                    if parts[2] == "fonts/InterDisplay-Bold.otf":    # the font words are drawn with, for the preview
+                        path = os.path.join(os.path.dirname(ui_root), "assets", "fonts", "InterDisplay-Bold.otf")
+                        if os.path.isfile(path):
+                            return self._send_file(path)
                     if not path.startswith(ui_root + os.sep) or not os.path.isfile(path):
                         return self.send_error(404)
-                    with open(path, "rb") as f:
-                        data = f.read()
-                    self.send_response(200)
-                    self.send_header("Content-Type", types.get(os.path.splitext(path)[1].lower(), "application/octet-stream"))
-                    self.send_header("Content-Length", str(len(data)))
-                    self.send_header("Cache-Control", "no-store")
-                    self.end_headers()
-                    self.wfile.write(data)
-                    return
+                    return self._send_file(path)
                 if len(parts) != 3:
                     return self.send_error(404)
                 clip = lib.get(parts[2].split(".")[0])

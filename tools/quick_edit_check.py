@@ -144,6 +144,34 @@ def near(a, b, slack):
     return bool(a) and bool(b) and all(abs(x - y) <= slack for x, y in zip(a, b))
 
 
+def words_checks(ff, lib, clip, root):
+    """Timed words come and go when they should, also through slow-mo and in a vertical copy."""
+    import library
+    rows, bad = [], []
+
+    def lit(path, t, box):
+        """Share of near-white dots in a box (x, y, w, h) of the frame at t."""
+        r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
+                            "-vf", "crop={2}:{3}:{0}:{1}".format(*box), "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW).stdout
+        return sum(1 for b in r if b > 200) / max(1, len(r))
+    words = [{"text": "MMMM", "from": 1.0, "to": 2.0, "size": 2.0, "pos": "custom", "x": 0.25, "y": 0.75},
+             {"text": "MMMM", "from": 5.0, "to": 7.0, "size": 1.0, "pos": "custom", "x": 0.75, "y": 0.75}]
+    # slow part 4.7 to 6.3: 5.0 lands at 5.3 and 7.0 at 8.6
+    jobs = [("words that come and go", {"slowmo": True, "moment": 6.0}, (0, 400, 640, 320), (640, 440, 640, 200), [(0.5, 0, 0), (1.5, 1, 0), (2.5, 0, 0), (5.1, 0, 0), (5.6, 0, 1), (8.4, 0, 1), (8.9, 0, 0)]),
+            ("words, vertical", {"vertical": "blur"}, (0, 1200, 540, 480), (540, 1200, 540, 480), [(0.5, 0, 0), (1.5, 1, 0), (6.0, 0, 1), (7.4, 0, 0)])]
+    for name, more, left, right, looks in jobs:
+        t, wrong = time.time(), []
+        out = lib.abs_path(lib.quick_edit(clip["id"], {"start": 0, "end": 10, "words": words, **more}, "libx264", watermark=False))
+        for at, l, r in looks:
+            got = (lit(out, at, left), lit(out, at, right))
+            if (got[0] > 0.01, got[1] > 0.01) != (bool(l), bool(r)):
+                wrong.append(f"at {at}s left {got[0]:.3f} right {got[1]:.3f}, wanted {l} {r}")
+        rows.append((name, round(time.time() - t, 1), round(library.probe_duration(ff, out), 2), "", wrong))
+        bad += [f"{name}: {w}" for w in wrong]
+    return rows, bad
+
+
 def colour_checks(ff, lib, clip, root):
     """Colour, fades, word placement and the card rule. Returns (rows, what's wrong)."""
     import finishes
@@ -330,11 +358,25 @@ def colour_checks(ff, lib, clip, root):
     ys = {}
     for pos in finishes.POSITIONS:
         for vertical, size in (("", (1280, 720)), ("blur", (1080, 1920)), ("crop", (1080, 1920))):
-            ys[(pos, vertical)] = finishes.caption_png("some words", size[0], size[1], vertical, 1280, 720, pos)[2]
+            ys[(pos, vertical)] = finishes.words_png("some words", size[0], size[1], vertical, 1280, 720, pos, 0.5, 0.5)[2]
     for vertical in ("", "blur", "crop"):
         if not ys[("top", vertical)] < ys[("middle", vertical)] < ys[("bottom", vertical)]:
             bad.append(f"word placement order is off ({vertical or 'as recorded'}): "
                        + ", ".join(f"{p} {ys[(p, vertical)]}" for p in finishes.POSITIONS))
+    # bigger words are bigger, stay inside the picture and are never cut off
+    from PIL import Image
+    last = 0
+    for scale in (0.5, 1.0, 2.0, 3.0):
+        for size, vertical in (((1280, 720), ""), ((1080, 1920), "blur")):
+            for text in ("gg", "a long line of words that has to wrap on to a few lines to fit the picture", "W" * 60):
+                path, x, y = finishes.words_png(text, size[0], size[1], vertical, 1280, 720, "custom", 0.95, 0.99, scale)
+                w, h = Image.open(path).size
+                if x < 0 or y < 0 or x + w > size[0] or y + h > size[1]:
+                    bad.append(f"words at {scale} leave the picture ({text[:12]}, {x},{y} {w}x{h} in {size})")
+                if text == "gg" and not vertical:
+                    if h <= last:
+                        bad.append(f"words at {scale} aren't bigger ({h} after {last})")
+                    last = h
     # the card rule
     marked, plain = {"watermarked": True}, {}
     want = {(True, 0.0, ""): (False, False), (True, 0.0, "blur"): (False, False), (True, 0.0, "crop"): (True, True),
@@ -370,6 +412,21 @@ def plan_checks():
             bad.append(f"no complaint about: {why}")
         except finishes.RecipeError:
             pass
+    words = [{"text": "one", "from": 3, "to": 5}, {"text": "cut", "from": 1, "to": 2.5}, {"text": "gone", "from": 0, "to": 1.5}, {"text": " "},
+             {"text": "all"}, {"text": "bad", "from": "x", "to": None, "size": 99, "pos": "nowhere", "x": float("nan")}]
+    p = finishes.plan({"start": 2, "end": 10, "moment": 6, "slowmo": True, "words": words + [{"text": "slow", "from": 5.3, "to": 7}]}, 10)
+    got = [(w["text"], None if w["t0"] is None else round(w["t0"], 2), None if w["t1"] is None else round(w["t1"], 2), w["size"], w["pos"])
+           for w in p["words"]]
+    # slow part: 4.7 to 6.3 of the clip at half speed, so 5.0 lands at 3.3, 5.3 at 3.9 and 7.0 at 6.6
+    want = [("one", 1.0, 3.3, 1.0, "auto"), ("cut", 0.0, 0.5, 1.0, "auto"), ("all", None, None, 1.0, "auto"),
+            ("bad", None, None, 3.0, "auto"), ("slow", 3.9, 6.6, 1.0, "auto")]
+    if got != want:
+        bad.append(f"word times are off: {got}")
+    try:
+        finishes.plan({"start": 5, "end": 10, "words": [{"text": "x", "from": 0, "to": 2}]}, 10)
+        bad.append("no complaint about words outside the part")
+    except finishes.RecipeError:
+        pass
     if finishes.clean_caption("  gg \U0001F60E  ez\n") != "gg ez":
         bad.append("caption clean-up is off: %r" % finishes.clean_caption("  gg \U0001F60E  ez\n"))
     return bad
@@ -426,6 +483,9 @@ def run(ff):
                 wrong.append(repr(e)[:300])
                 rows.append((name, round(time.time() - t, 1), 0, "", wrong))
             problems += [f"{name}: {x}" for x in wrong]
+        more, bad = words_checks(ff, lib, clip, root)
+        rows += more
+        problems += bad
         more, bad = colour_checks(ff, lib, clip, root)
         rows += more
         problems += bad

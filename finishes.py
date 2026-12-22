@@ -11,8 +11,12 @@ A "recipe" is a plain dict saying what to do with one clip:
                                      optional: how far before and after the moment the slow part runs (seconds)
                                      and how slow (a share of normal speed, one of SPEEDS). Defaults below.
      "vertical": "blur",             "" (as recorded), "blur" or "crop" (9:16)
-     "caption": "he never saw me",   words on screen for the whole clip, "" for none
-     "caption_pos": "auto",          where the words go: "auto", "top", "middle" or "bottom"
+     "words": [{"text": "he never saw me", "from": 2.0, "to": 4.5, "size": 1.4, "pos": "auto"}],
+                                     words on screen, as many as you like (WORDS_MAX). from and to are seconds into
+                                     the clip, None for the whole clip. size is a share of the normal size. pos is
+                                     "auto", "top", "middle", "bottom" or "custom" (dragged on the video: x and y
+                                     are the middle of the words as shares of the picture).
+     "caption": "gg",                short for one line of words over the whole clip ("caption_pos" places it)
      "colour": {"contrast": 1.12},   colour correction, only the controls that were moved (see CONTROLS)
      "fade": {"in": 0.5, "out": 0.8, "color": "black"}}
                                      fade in and out in seconds (0 = none), from black or white. A name from FADES
@@ -20,7 +24,7 @@ A "recipe" is a plain dict saying what to do with one clip:
      "sound": {"in": 0.5, "out": 0.8}   the same for the sound, on its own
 
 `plan()` checks a recipe and works out the timings, `graph()` turns the plan into one FFmpeg filter graph
-(nothing here runs FFmpeg or touches files except `caption_png`). library.ClipLibrary.quick_edit does the rest:
+(nothing here runs FFmpeg or touches files except `words_png`). library.ClipLibrary.quick_edit does the rest:
 probing, the Clipped by card, encoding and adding the new clip.
 
 No timeline and no preview engine: this is phase 1. The recipe is kept small and readable on purpose,
@@ -41,10 +45,14 @@ SPEEDS = [{"key": 0.25, "label": "Quarter speed"}, {"key": 0.5, "label": "Half s
 ZOOM = 1.18           # how far the picture pushes in
 ZOOM_RAMP = 0.18      # seconds of clip (not of output) for the push in, and again for the pull back
 MIN_PART = 0.25       # a piece shorter than this on either side of the slow part is folded into it
-CAPTION_MAX = 80
+CAPTION_MAX = 120     # letters in one piece of words
+WORDS_MAX = 40        # pieces of words in one clip
+WORDS_SIZE = {"min": 0.5, "max": 3.0, "step": 0.05, "default": 1.0}
+WORDS_LINES = 4       # longer than this and the words are drawn smaller instead of being cut off
+WORDS_LINE = 1.307    # height of a line, as a share of the letter size (InterDisplay-Bold's own height times 1.08)
 
 
-POSITIONS = ("auto", "top", "middle", "bottom", "custom")   # custom = dragged on the video, caption_y says where
+POSITIONS = ("auto", "top", "middle", "bottom", "custom")   # custom = dragged on the video, x and y say where
 
 # Colour correction. The panel in the app is drawn from this list, so a new control is one more line here
 # (plus its sum in colour_matrix and its filter in colour_filters).
@@ -128,6 +136,7 @@ def options():
     """Everything the app's panel needs to draw itself."""
     return {"controls": CONTROLS, "looks": LOOKS, "effects": EFFECTS, "fx": FX, "fades": FADES, "positions": list(POSITIONS),
             "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX,
+            "words": {"size": WORDS_SIZE, "max": WORDS_MAX, "letters": CAPTION_MAX, "lines": WORDS_LINES, "line": WORDS_LINE},
             "slow": {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED,
                      "limits": SLOW_LIMITS, "speeds": SPEEDS}}
 
@@ -430,6 +439,41 @@ def clean_caption(text):
     return " ".join("".join(out).split())[:CAPTION_MAX]
 
 
+def _num(x, default=None):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return default
+    return x if x == x and abs(x) < 1e9 else default
+
+
+def clean_words(recipe):
+    """The pieces of words in a recipe, checked: [{text, from, to, size, pos, x, y}]. Empty ones are left out."""
+    raw = recipe.get("words")
+    raw = list(raw) if isinstance(raw, (list, tuple)) else []
+    if recipe.get("caption"):
+        raw.append({"text": recipe["caption"], "pos": recipe.get("caption_pos")})
+    out = []
+    for w in raw:
+        if not isinstance(w, dict):
+            continue
+        text = clean_caption(w.get("text"))
+        if not text:
+            continue
+        a, b = _num(w.get("from")), _num(w.get("to"))
+        if a is None or b is None or b <= a:
+            a = b = None
+        x, y = _num(w.get("x")), _num(w.get("y"))
+        pos = w.get("pos") if w.get("pos") in POSITIONS else "auto"
+        if pos == "custom" and y is None:
+            pos = "auto"
+        size = min(WORDS_SIZE["max"], max(WORDS_SIZE["min"], _num(w.get("size"), 1.0)))
+        out.append({"text": text, "from": a, "to": b, "size": size, "pos": pos,
+                    "x": min(1.0, max(0.0, 0.5 if x is None else x)) if pos == "custom" else 0.5,
+                    "y": min(1.0, max(0.0, y)) if pos == "custom" else None})
+    return out[:WORDS_MAX]
+
+
 def plan(recipe, duration):
     """Checks the recipe against the clip's length. Returns a dict with everything in seconds from the
     start of the chosen part: length, moment, the slow part (a, b), the output length, where the moment
@@ -445,19 +489,15 @@ def plan(recipe, duration):
     length = end - start
     slowmo, zoom = bool(r.get("slowmo")), bool(r.get("zoom"))
     vertical = r.get("vertical") if r.get("vertical") in ("blur", "crop") else ""
-    caption = clean_caption(r.get("caption"))
-    caption_pos = r.get("caption_pos") if r.get("caption_pos") in POSITIONS else "auto"
-    try:
-        caption_y = min(0.98, max(0.0, float(r.get("caption_y"))))
-    except (TypeError, ValueError):
-        caption_y = None
-    if caption_pos == "custom" and caption_y is None:
-        caption_pos = "auto"
+    asked = clean_words(r)
+    words = [w for w in asked if w["from"] is None or (w["to"] > start + 0.05 and w["from"] < end - 0.05)]
     lut = clean_lut(r.get("lut"))
     colour = {} if lut else clean_colour(r.get("colour"))     # a LUT look is a whole look, never on top of the sliders
     effects = clean_effects(r.get("effects"))
     fade, sound = clean_fade(r.get("fade")), clean_fade(r.get("sound"))      # the picture and the sound fade on their own
-    if not (slowmo or zoom or vertical or caption or colour or lut or effects or fade["in"] or fade["out"] or sound["in"] or sound["out"] or r.get("card")):
+    if not (slowmo or zoom or vertical or words or colour or lut or effects or fade["in"] or fade["out"] or sound["in"] or sound["out"] or r.get("card")):
+        if asked:
+            raise RecipeError("Your words aren't inside the part you picked. Move them on the bar under the trim bar")
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))
@@ -492,12 +532,16 @@ def plan(recipe, duration):
         out_len = length + (b - a) * (1 / speed - 1)
         if moment is not None:   # where the moment lands once the slow part is stretched
             moment_out = moment if moment <= a else a + (min(moment, b) - a) / speed + max(0.0, moment - b)
+    timing = {"a": a, "b": b, "speed": speed}
+    for w in words:       # when each piece shows in the finished clip (None = all the way through)
+        whole = w["from"] is None
+        w["t0"] = None if whole else out_time(timing, max(0.0, w["from"] - start))
+        w["t1"] = None if whole else out_time(timing, min(length, w["to"] - start))
     # fades never eat more than a third of a short clip each
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
     sound_in, sound_out = min(sound["in"], out_len / 3), min(sound["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
-            "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
-            "caption_y": caption_y if caption_pos == "custom" else None,
+            "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "words": words,
             "colour": colour, "lut": lut, "effects": effects,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
@@ -603,84 +647,96 @@ def vertical_graph(mode, base):
     return "", base
 
 
-# ---------------------------------------------------------------- caption picture
-def _wrap(draw, text, font, max_w, max_lines=3):
-    lines, line = [], ""
-    for word in text.split(" "):
-        test = (line + " " + word).strip()
-        if draw.textlength(test, font=font) <= max_w or not line:
-            line = test
-        else:
-            lines.append(line)
-            line = word
-    if line:
+# ---------------------------------------------------------------- the words' pictures
+def words_layout(text, frame_w, frame_h, vertical, scale, measure):
+    """How a piece of words is set: (letter size, lines, line height, edge, padding, width, height), in pixels of
+    the finished clip. measure(line, size) gives a line's width. Words that wouldn't fit are drawn smaller, never
+    cut off. ui/app.js wordsLayout does the same sums for the preview: keep both in step."""
+    size = max(26, round((frame_w if vertical else frame_h * 16 / 9) / 1920 * (84 if vertical else 60))) * scale
+    max_w = frame_w * min(0.92, (0.86 if vertical else 0.7) * max(1.0, scale))
+    while True:
+        size = max(10, int(size + 0.5))
+        stroke = max(2, size // 9)
+        pad = stroke + size // 3
+        room = min(max_w, frame_w - 2 * pad)
+        lines, line = [], ""
+        for word in text.split(" "):
+            test = (line + " " + word).strip()
+            if not line or measure(test, size) <= room:
+                line = test
+            else:
+                lines.append(line)
+                line = word
         lines.append(line)
-    if len(lines) > max_lines:
-        lines = lines[:max_lines]
-        while lines[-1] and draw.textlength(lines[-1] + "...", font=font) > max_w:
-            lines[-1] = lines[-1][:-1]
-        lines[-1] = lines[-1].rstrip() + "..."
-    return lines
+        widest = max(measure(l, size) for l in lines)
+        line_h = int(size * WORDS_LINE + 0.5)
+        if size <= 10 or (widest <= room - 1 and len(lines) <= WORDS_LINES and line_h * len(lines) <= frame_h * 0.6):
+            break
+        size *= 0.94
+    return size, lines, line_h, stroke, pad, int(widest + 0.999) + pad * 2, line_h * len(lines) + pad * 2
 
 
-def caption_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto", y_frac=None):
-    """Draws the caption once (bold white with a dark edge, so it reads on any game) and says where it goes.
-    Returns (png path, x, y) for a frame of frame_w x frame_h.
+def words_spot(w, h, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto", cx=0.5, cy=None):
+    """Where a w x h piece of words goes: (x, y) of its top left corner.
     pos "auto" picks the best spot: as recorded that's low in the middle, above where games keep their
     ability bar; vertical with blurred background, the blurred band just above the picture; vertical crop,
     the lower third, clear of the buttons TikTok and Shorts put at the bottom. "top", "middle" and "bottom"
-    put it there instead (top sits under the Clipped by card, never on it)."""
+    put it there instead (top sits under the Clipped by card, never on it). "custom" = where it was dragged."""
+    fg_h = frame_w * src_h / max(1, src_w)            # height of the picture inside a blurred vertical
+    band = (frame_h - fg_h) / 2                       # ...and of the blurred band above and below it
+    roomy = vertical == "blur" and band >= h + frame_h * 0.12
+    x = (frame_w - w) / 2
+    if pos == "custom" and cy is not None:
+        x = max(0, min(frame_w * cx - w / 2, frame_w - w)) if w < frame_w else x
+        return int(x), int(max(0, min(frame_h * cy - h / 2, frame_h - h)))
+    if pos == "middle":
+        y = (frame_h - h) / 2
+    elif pos == "top":
+        if vertical == "blur":
+            y = band - h - frame_h * 0.012 if roomy else frame_h * 0.14
+        else:
+            y = frame_h * (0.14 if vertical else 0.16)
+    elif pos == "bottom" and vertical == "blur":
+        y = band + fg_h + frame_h * 0.012 if roomy else frame_h * 0.72 - h
+    elif pos == "auto" and vertical == "blur" and roomy:
+        y = band - h - frame_h * 0.012
+    else:                                # above the ability bar most games keep at the bottom
+        y = frame_h * (0.72 if vertical else 0.84) - h
+    return int(x), int(max(frame_h * 0.10, min(y, frame_h - h)))
+
+
+def words_png(text, frame_w, frame_h, vertical="", src_w=16, src_h=9, pos="auto", cx=0.5, cy=None, scale=1.0):
+    """Draws a piece of words once (bold white with a dark edge, so it reads on any game) and says where it goes.
+    Returns (png path, x, y) for a frame of frame_w x frame_h."""
     from PIL import Image, ImageDraw, ImageFilter
     import watermark
-    size = max(26, int(round((frame_w if vertical else frame_h * 16 / 9) / 1920 * (84 if vertical else 60))))
-    font = watermark._font("InterDisplay-Bold.otf", size)
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    lines = _wrap(probe, text, font, frame_w * (0.86 if vertical else 0.7))
-    stroke = max(2, size // 9)
-    asc, desc = font.getmetrics()
-    line_h = int((asc + desc) * 1.08)
-    pad = stroke + size // 3
-    w = int(max(probe.textlength(l, font=font) for l in lines)) + pad * 2
-    h = line_h * len(lines) + pad * 2
+    fonts = {}
+
+    def font_at(size):
+        if size not in fonts:
+            fonts[size] = watermark._font("InterDisplay-Bold.otf", size)
+        return fonts[size]
+
+    def measure(line, size):
+        return probe.textlength(line, font=font_at(size))
+    size, lines, line_h, stroke, pad, w, h = words_layout(text, frame_w, frame_h, vertical, scale, measure)
+    font = font_at(size)
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for i, l in enumerate(lines):
-        x = (w - probe.textlength(l, font=font)) / 2
+        x = (w - measure(l, size)) / 2
         y = pad + i * line_h
         sd.text((x, y + size // 14), l, font=font, fill=(0, 0, 0, 170), stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
         d.text((x, y), l, font=font, fill=(255, 255, 255, 255), stroke_width=stroke, stroke_fill=(8, 8, 10, 255))
     out = shadow.filter(ImageFilter.GaussianBlur(max(2, size // 8)))
     out.alpha_composite(img)
-    x = (frame_w - w) // 2
-    fg_h = frame_w * src_h / max(1, src_w)            # height of the picture inside a blurred vertical
-    band = (frame_h - fg_h) / 2                       # ...and of the blurred band above and below it
-    roomy = vertical == "blur" and band >= h + frame_h * 0.12
-    if pos == "custom" and y_frac is not None:   # where the player dragged it: the top of the words, as a share of the height
-        y = int(frame_h * y_frac)
-    elif pos == "middle":
-        y = (frame_h - h) // 2
-    elif pos == "top":
-        if vertical == "blur":
-            y = int(band - h - frame_h * 0.012) if roomy else int(frame_h * 0.14)
-        else:
-            y = int(frame_h * (0.14 if vertical else 0.16))
-    elif pos == "bottom":
-        if vertical == "blur":
-            y = int(band + fg_h + frame_h * 0.012) if roomy else int(frame_h * 0.72 - h)
-        else:
-            y = int(frame_h * (0.72 if vertical else 0.84) - h)
-    elif vertical == "blur":
-        y = int(band - h - frame_h * 0.012) if roomy else int(frame_h * 0.72 - h)
-    elif vertical == "crop":
-        y = int(frame_h * 0.72 - h)
-    else:
-        y = int(frame_h * 0.84 - h)      # above the ability bar most games keep at the bottom
-    y = max(int(frame_h * (0.02 if pos == "custom" else 0.10)), min(y, frame_h - h))
-    key = hashlib.sha1(f"{text}|{frame_w}x{frame_h}|{vertical}|{src_w}x{src_h}|{pos}|{y_frac}".encode("utf-8")).hexdigest()[:12]
+    x, y = words_spot(w, h, frame_w, frame_h, vertical, src_w, src_h, pos, cx, cy)
+    key = hashlib.sha1(f"{text}|{frame_w}x{frame_h}|{vertical}|{scale:g}".encode("utf-8")).hexdigest()[:12]
     folder = os.path.join(tempfile.gettempdir(), "VersePlatformWatermark")
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, f"caption_{key}.png")
+    path = os.path.join(folder, f"words_{key}.png")
     out.save(path)
     return path, x, y

@@ -1108,6 +1108,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   download again; win_checks no longer needs the public repo; 0 forks. BEFORE the switch: ask the builder to search the site code + saved data for
   githubusercontent / github.com links (site-assets: pokemon-snap icon, download videos, store badges; Patch notes page + Download notes box) and move
   them. Only the stonejames1996-cell account can flip it (Settings > General > Danger Zone). AFTER: release and check the site got it.
+  22 Dec 21:20 (held, W): WORDS / CAPTIONS. Recipe "words" [{text, from, to, size 0.5-3, pos, x, y}] (max 40; from/to None = whole clip; x, y = middle of the
+  words, only for pos custom; "caption" still works as shorthand). finishes.clean_words, plan adds t0/t1 in finished-clip time (out_time, so slow-mo is right),
+  words_layout + words_spot + words_png; library overlays each with enable. Too long = drawn smaller, never cut. Page: Words tab (renderWords, wordEditor), blocks
+  bar #words-lane, #cap-layer over the video, wordsLayout / wordsSpot = the same sums as Python (keep in step; font served as ui/fonts/InterDisplay-Bold.otf
+  from assets/fonts). Words are kept per clip while the app is open (wordDrafts). Old words box and position picker are gone, Reset moved to the panel's bottom.
+  Publish to Verse posts the clip as it is, words only go on with Make my clip. Tests: quick_edit_check words_checks, /tmp/fin/tools/uitest21.py.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

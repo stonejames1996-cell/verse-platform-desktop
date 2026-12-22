@@ -20,6 +20,7 @@
   color-scheme: dark;
 }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Verse Words"; src: url("fonts/InterDisplay-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Orbitron"; src: url("fonts/Orbitron.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
 
 * { box-sizing: border-box; }
@@ -702,7 +703,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .quick .btn[disabled] { opacity: .55; cursor: default; }
 /* with the quick edits row open the video gives up a little height so the Publish button stays on screen;
    on a very short window the box scrolls instead */
-.player.quick-open #player-video { max-height: max(220px, calc(100vh - 568px)); }
+.player.quick-open #player-video { max-height: max(220px, calc(100vh - 520px - var(--lane, 0px))); }
 .player.quick-open .player-box { max-height: calc(100vh - 24px); overflow-y: auto; }
 
 /* colour and fades panel: sits beside the video, in the space a short video leaves at its sides */
@@ -739,10 +740,9 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-row { display: grid; grid-template-columns: 96px 1fr 38px; align-items: center; gap: 8px; font-size: 12.5px; color: #d4d4d8; }
 .look-row input[type=range] { width: 100%; margin: 0; accent-color: #0DA2E7; height: 18px; }
 .look-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--haze); }
-.look-row select, #quick-pos { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
+.look-row select { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: #0A0A0C; color: #fff; font: inherit; font-size: 12.5px; }
 .look-fade-row { grid-template-columns: 78px minmax(0, 1fr); }
 .look-row select { width: 100%; min-width: 0; }
-#quick-pos { flex: 0 0 auto; width: 158px; }
 .look-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 2px; }
 .look-foot .muted { font-size: 11.5px; line-height: 1.35; }
 #look-toggle svg { color: #d4d4d8; }
@@ -811,9 +811,9 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .stage { position: relative; }
 .fade-veil { position: absolute; left: 0; top: 0; width: 0; height: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
 .fade-veil.white { background: #fff; }
-.cap-preview { position: absolute; z-index: 2; text-align: center; color: #fff; font-family: "Inter", "Segoe UI", sans-serif; font-weight: 800; line-height: 1.08; padding: .3em 0; -webkit-text-stroke: 3px #08080A; paint-order: stroke fill; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); cursor: ns-resize; user-select: none; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.cap-preview:hover, .cap-preview.dragging { outline: 1px dashed rgba(255, 255, 255, .6); outline-offset: 2px; border-radius: 6px; }
-.cap-preview[hidden] { display: none; }
+.cap-preview { position: absolute; z-index: 3; box-sizing: border-box; text-align: center; white-space: pre; color: #fff; font-family: "Verse Words", "Segoe UI", sans-serif; font-weight: 700; -webkit-text-stroke: 3px #08080A; paint-order: stroke fill; text-shadow: 0 .07em .2em rgba(0, 0, 0, .6); cursor: move; user-select: none; touch-action: none; }
+.cap-preview:hover, .cap-preview.sel { outline: 1px dashed rgba(255, 255, 255, .6); outline-offset: -2px; border-radius: 6px; }
+.cap-preview.sel { outline-color: #0DA2E7; }
 
 /* the slow-mo part on the trim bar can be dragged, and its ends resized */
 .trim-track .trim-slow { pointer-events: auto; cursor: grab; z-index: 3; top: 6px; bottom: 6px; border-radius: 4px; border: 1.5px solid #0DA2E7; }
@@ -838,7 +838,7 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .stage.vert.vert-crop #player-video { object-fit: cover; background: #000; }
 .vert-bg { position: absolute; z-index: 0; border-radius: 14px; pointer-events: none; }
 .vert-bg[hidden] { display: none; }
-.fade-veil { z-index: 2; } .cap-preview { z-index: 3; }
+.fade-veil { z-index: 2; }
 .look-slow-body.off { opacity: .45; }
 .look-slow-on button[aria-pressed=true] { background: #0DA2E7; color: #fff; }
 .btn-make { background: #fff; color: #000; border-color: #fff; font-weight: 700; padding-left: 18px; padding-right: 18px; }
@@ -932,3 +932,41 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .making-bar i { display: block; width: 0; height: 100%; border-radius: 999px; background: #0DA2E7; transition: width .35s linear; }
 #making-text { min-width: 128px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .btn-make:disabled { opacity: 1; background: #d4d4d8; font-variant-numeric: tabular-nums; }
+
+/* words: a tab with one row per piece, and a bar of blocks under the trim bar */
+.look-tabs { flex: 1; justify-content: space-between; }
+.look-reset { display: flex; justify-content: flex-end; margin-top: auto; }
+.look-reset[hidden], .word-at[hidden], .words-lane[hidden] { display: none; }
+.words-list { display: flex; flex-direction: column; gap: 6px; }
+.word { border-radius: 9px; border: 1px solid rgba(255, 255, 255, .09); background: rgba(255, 255, 255, .03); }
+.word.on { border-color: rgba(13, 162, 231, .7); background: rgba(13, 162, 231, .07); }
+.word.out .word-row { opacity: .5; }
+.word-row { display: flex; align-items: center; }
+.word-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 7px 4px 7px 10px; border: 0; background: none; color: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.word-pick b { font-size: 11px; font-weight: 500; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+.word-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.word-x { flex: none; width: 28px; height: 28px; margin-right: 5px; border: 0; border-radius: 999px; background: none; color: #a1a1aa; font-size: 17px; line-height: 1; cursor: pointer; }
+.word-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.word-edit { display: flex; flex-direction: column; gap: 9px; padding: 2px 10px 10px; }
+.word-edit .look-row { grid-template-columns: 52px 1fr 42px; }
+.word-edit .look-colour { grid-template-columns: 52px minmax(0, 1fr); }
+.word-edit .look-row.look-slow-at > span { width: 44px; }
+.word-edit #word-text { height: 32px; min-width: 0; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .14); background: #0A0A0C; color: #fff; font: inherit; font-size: 13.5px; }
+.word-edit #word-text:focus { outline: none; border-color: #0DA2E7; }
+.word-when button[aria-pressed=true] { background: #fff; color: #000; }
+.word-add { align-self: flex-start; }
+.words-lane { position: relative; margin-top: 6px; touch-action: none; }
+.word-block { position: absolute; height: 22px; min-width: 8px; box-sizing: border-box; border-radius: 6px; background: #1d2b33; border: 1px solid rgba(13, 162, 231, .55); color: #dbeffa; font-size: 11.5px; line-height: 20px; cursor: grab; user-select: none; overflow: hidden; }
+.word-block:active { cursor: grabbing; }
+.word-block.whole { cursor: pointer; }
+.word-block.on { background: #0DA2E7; border-color: #0DA2E7; color: #00131d; font-weight: 600; }
+.word-block.out { opacity: .4; }
+.word-block span { display: block; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.word-grip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
+.word-grip[data-end="a"] { left: 0; } .word-grip[data-end="b"] { right: 0; }
+.word-grip::after { content: ""; position: absolute; top: 5px; bottom: 5px; left: 3px; width: 2px; border-radius: 2px; background: currentColor; opacity: .7; }
+.look-head { position: sticky; top: -12px; z-index: 4; margin: -12px -14px 0; padding: 12px 10px 4px; background: #141417; }
+.look-head .look-tab { padding: 0 6px; }
+.word-edit #word-text { width: 100%; box-sizing: border-box; }
+.word.on .word-pick span { display: none; }
+.quick #quick-shape { flex: 0 1 auto; }

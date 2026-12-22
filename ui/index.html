@@ -560,8 +560,8 @@
       <canvas class="fx-over fx-grain" id="fx-grain" hidden aria-hidden="true"></canvas>
       <canvas class="fx-over fx-cards" id="fx-cards" hidden aria-hidden="true"></canvas>
       <div class="fade-veil" id="fade-veil" aria-hidden="true"></div>
-      <div class="cap-preview" id="cap-preview" hidden title="Drag the words up or down to move them"></div>
-      <aside class="look" id="look" hidden aria-label="Slow-mo, colour and fades"><div class="look-in" id="look-in"></div></aside>
+      <div class="cap-layer" id="cap-layer"></div>
+      <aside class="look" id="look" hidden aria-label="Slow-mo, colour, fades, sound and words"><div class="look-in" id="look-in"></div></aside>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="look-filter" color-interpolation-filters="sRGB"><feColorMatrix id="look-matrix" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
     <section class="looks-browser" id="looks-browser" hidden aria-label="Verse Presets">
@@ -589,21 +589,19 @@
         <input type="range" id="trim-end" min="0" max="60" step="0.1" value="60" aria-label="End of the part to post">
         <div class="trim-playhead" id="trim-playhead" title="Drag to move through the clip" aria-hidden="true"></div>
       </div>
+      <div class="words-lane" id="words-lane" hidden></div>
       <div class="trim-wave" id="trim-wave-box" title="The clip's sound. Fades turn it down at the start and end, shown by the white line."><canvas id="trim-wave"></canvas></div>
       <p class="hint" id="trim-hint">Verse posts can be up to 60 seconds.</p>
       <div class="tools-row">
         <label class="check" id="voice-row" hidden><input type="checkbox" id="remove-voice"> Remove my voice</label>
       </div>
       <div class="quick" id="quick" hidden>
-        <input type="text" id="quick-caption" maxlength="80" spellcheck="true" autocomplete="off" placeholder="Words on the clip (optional)" aria-label="Words on the clip">
-        <select id="quick-pos" aria-label="Where the words go" title="Where the words go"></select>
+        <button class="btn btn-quiet btn-sm" type="button" id="words-open" title="Titles and captions on your clip">Add words</button>
         <select id="quick-shape" aria-label="Shape of the new clip" title="Shape of the new clip">
           <option value="">Shape: as recorded</option>
           <option value="blur">Shape: vertical, blurred background</option>
           <option value="crop">Shape: vertical, centre crop</option>
         </select>
-        <span class="quick-break"></span>
-        <span class="muted quick-make">Make a new clip:</span>
         <button class="btn btn-sm btn-make" data-quick="make" title="Makes a new clip with everything you switched on. Your original stays as it is.">Make my clip</button>
         <span class="making" id="making" hidden><span class="making-bar" id="making-bar" role="progressbar" aria-label="Making your clip" aria-valuemin="0" aria-valuemax="100"><i></i></span><span class="muted" id="making-text" aria-live="polite"></span></span>
         <span class="muted quick-shape-hint">Vertical shapes are for TikTok, Shorts and Reels.</span>
