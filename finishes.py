@@ -476,9 +476,9 @@ def plan(recipe, duration):
             b = length
     elif slowmo or zoom:
         if moment is None:
-            raise RecipeError("Mark the big moment first: pause the video on it and press Mark the big moment")
+            raise RecipeError("Pick where the slow-mo starts and ends first")
         if moment < 0 or moment > length:
-            raise RecipeError("The big moment isn't inside the part you picked. Move the ends or mark it again")
+            raise RecipeError("The slow-mo part isn't inside the part you picked. Drag it on the trim bar")
         a, b = max(0.0, moment - slow["before"]), min(length, moment + slow["after"])
         if a < MIN_PART:
             a = 0.0

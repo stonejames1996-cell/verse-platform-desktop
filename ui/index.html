@@ -573,8 +573,6 @@
       <div class="trim-head">
         <strong>Choose the part to post</strong>
         <span class="muted" id="trim-label"></span>
-        <span class="muted moment-label" id="moment-label" hidden>No big moment marked yet</span>
-        <button class="btn btn-quiet btn-sm" id="moment-set" hidden title="Pause the video on the best bit, then press this. Quick edits slow down around it."><svg><use href="#i-target"/></svg>Mark the big moment here</button>
         <button class="btn btn-quiet btn-sm" id="trim-play"><svg><use href="#i-play"/></svg>Play selection</button>
       </div>
       <div class="trim-ruler" id="trim-ruler" aria-hidden="true"></div>
@@ -585,7 +583,6 @@
         <div class="trim-fade out" id="trim-fade-out" hidden title="Fade out"></div>
         <input type="range" id="trim-start" min="0" max="60" step="0.1" value="0" aria-label="Start of the part to post">
         <input type="range" id="trim-end" min="0" max="60" step="0.1" value="60" aria-label="End of the part to post">
-        <div class="trim-moment" id="trim-moment" hidden title="The big moment: drag to move it"></div>
         <div class="trim-playhead" id="trim-playhead" title="Drag to move through the clip" aria-hidden="true"></div>
       </div>
       <div class="trim-wave" id="trim-wave-box" title="The clip's sound. Fades turn it down at the start and end, shown by the white line."><canvas id="trim-wave"></canvas></div>

@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Simpler trim bar: the big moment marker and button are gone. Slow-mo has its own start and end now, and on auto highlights it still starts out around the kill.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

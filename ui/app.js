@@ -746,7 +746,7 @@ function openPlayer(id) {
   v.play().catch(() => {});
   renderPlayerBar();
   $("#player-star").setAttribute("aria-pressed", String(!!c.starred));
-  // auto highlights know when the big moment was; for other clips it's marked by hand
+  // auto highlights know when the kill was: slow-mo starts out around it and the highlight card goes on there
   moment = c.highlight && c.moment_from_end != null && c.duration ? Math.max(0, c.duration - c.moment_from_end) : null;
   $("#quick-caption").value = "";
   capY = null;
@@ -765,7 +765,7 @@ function openPlayer(id) {
   $("#voice-row").hidden = true;
   call("clip_tracks", id).then((n) => { if (openClipId === id) $("#voice-row").hidden = !(n >= 2); });
 }
-let moment = null;   // the big moment of the open clip, seconds in (quick edits slow down around it)
+let moment = null;   // when the kill was in an auto highlight, seconds in (null for other clips)
 function quickOpen() { return true; }   // the editing tools always show under the clip now
 function setQuickOpen() { renderMoment(); }
 function lookOpenSaved() {   // the Slow-mo, colour and fades panel starts open unless it was closed before
@@ -775,13 +775,7 @@ function renderMoment() {
   const open = quickOpen();
   $("#quick").hidden = !open;
   $("#player").classList.toggle("quick-open", open);
-  $("#moment-label").hidden = $("#moment-set").hidden = !open;
   applyLook();
-  const m = $("#trim-moment");
-  m.hidden = !open || moment == null;
-  if (moment != null) m.style.left = Math.min(100, (moment / trim.dur) * 100) + "%";
-  $("#moment-label").textContent = moment == null ? "No big moment marked yet" : `Big moment at ${fmtDur(moment)}`;
-  $("#moment-set").lastChild.textContent = moment == null ? "Mark the big moment here" : "Move it to here";
   renderSlowSpan();
 }
 const QUICK = { make: {} };
@@ -857,7 +851,7 @@ function renderFadeRamps() {   // the fades drawn on the trim bar, at the two ha
     e.title = `${id === "#trim-fade-in" ? "Fade in" : "Fade out"}: ${part.toFixed(1)}s`;
   }
 }
-// the slow part: picked by the player (drag it on the trim bar, or Starts here / Ends here), else around the big moment
+// the slow part: picked by the player (drag it on the trim bar, or Starts here / Ends here), else around the kill of an auto highlight
 function fmtTenths(t) {   // 0:04.2
   const m = Math.floor(t / 60), sec = t - m * 60;
   return `${m}:${sec < 10 ? "0" : ""}${sec.toFixed(1)}`;
@@ -891,34 +885,6 @@ function typedSlow(k, box) {   // a time typed into the Starts or Ends box
   if (k === "from") setSlow(t, span && span[1] > t + SLOW_MIN ? span[1] : t + 1.6);
   else setSlow(span && span[0] < t - SLOW_MIN ? span[0] : Math.max(0, t - 1.6), t);
   $("#player-video").currentTime = Math.max(0, slowSpan()[0] - 0.5);   // jump there to watch it
-}
-function setupMomentDrag() {   // drag the yellow marker to move the big moment, the video follows so you can see the frame
-  const e = $("#trim-moment");
-  e.addEventListener("pointerdown", (ev) => {
-    if (ev.button || moment == null) return;
-    const r = $("#trim-track").getBoundingClientRect(), off = ev.clientX - (r.left + (moment / trim.dur) * r.width), x0 = ev.clientX;
-    let moved = false;
-    $("#player-video").pause();
-    e.setPointerCapture(ev.pointerId);
-    e.classList.add("dragging");
-    const move = (m) => {
-      if (!moved && Math.abs(m.clientX - x0) < CLICK_PX) return;
-      moved = true;
-      moment = Math.round(Math.min(trim.dur, Math.max(0, ((m.clientX - off - r.left) / r.width) * trim.dur)) * 100) / 100;
-      renderMoment();
-      scrubTo(r.left + (moment / trim.dur) * r.width);
-    };
-    const up = () => {
-      e.removeEventListener("pointermove", move);
-      for (const k of ["pointerup", "pointercancel"]) e.removeEventListener(k, up);
-      e.classList.remove("dragging");
-      if (!moved) scrubTo(r.left + (moment / trim.dur) * r.width);      // a click jumps to it
-    };
-    e.addEventListener("pointermove", move);
-    for (const k of ["pointerup", "pointercancel"]) e.addEventListener(k, up);
-    ev.preventDefault();
-    ev.stopPropagation();
-  });
 }
 function setupSlowDrag() {   // drag the striped part to move it, or its ends to make it longer or shorter
   const e = $("#trim-slow"), track = $("#trim-track");
@@ -1457,7 +1423,8 @@ function buildLookPanel() {
         el("div", { class: "seg look-slow-on" }, ...[["off", "Off"], ["on", "On"]].map(([k, name]) => el("button", { type: "button", "data-on": k,
           onclick: () => {
             look.slowOn = k === "on";
-            if (look.slowOn && !slowSpan()) {   // nothing picked yet: start around where the video is
+            const span = slowSpan();
+            if (look.slowOn && (!span || span[1] <= trim.start || span[0] >= trim.end)) {   // nothing picked in this part yet: start around where the video is
               const t = $("#player-video").currentTime || 0;
               setSlow(Math.max(0, t - 0.8), t + 0.8);
             }
@@ -1774,7 +1741,7 @@ function updatePlayhead() {
   const head = $("#trim-playhead"), px = $("#trim-track").clientWidth / trim.dur;
   head.style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   // standing on a handle only its dot can be grabbed, so the handle underneath still works
-  const ends = [trim.start, trim.end, ...(moment != null ? [moment] : []), ...((look.slowOn && slowSpan()) || [])];
+  const ends = [trim.start, trim.end, ...((look.slowOn && slowSpan()) || [])];
   head.classList.toggle("on-grip", ends.some((x) => Math.abs(x - t) * px < 24));
   drawWave();
   const veil = $("#fade-veil");
@@ -2273,7 +2240,6 @@ function wire() {
   $("#trim-track").addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget) startScrub(e.currentTarget, e); });
   $("#trim-wave-box").addEventListener("pointerdown", (e) => startScrub(e.currentTarget, e));
   setupTrimDrag();
-  setupMomentDrag();
   setupCaptionDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
   $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });
@@ -2332,12 +2298,6 @@ function wire() {
   $("#player-video").addEventListener("loadedmetadata", layoutStage);
   for (const ev of ["loadeddata", "seeked", "pause"]) $("#player-video").addEventListener(ev, () => paintTiles(true));
   for (const ev of ["loadeddata", "seeked"]) $("#player-video").addEventListener(ev, updatePlayhead);   // a new still picture
-  $("#moment-set").addEventListener("click", () => {
-    const v = $("#player-video");
-    moment = Math.round(v.currentTime * 10) / 10;
-    renderMoment();
-    toast(`Big moment set at ${fmtDur(moment)}`);
-  });
   $("#recap-btn").addEventListener("click", async () => {
     const p = await call("recap_preview");
     if (!p) return;
