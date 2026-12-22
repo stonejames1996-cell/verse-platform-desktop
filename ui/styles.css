@@ -924,3 +924,14 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .trim-playhead.on-grip::after { bottom: auto; height: 18px; }
 .trim-playhead:hover::before, .trim-playhead.dragging::before { transform: scale(1.3); }
 .trim-wave { cursor: pointer; touch-action: none; }
+/* the big moment can be dragged: its diamond sits at the bottom, clear of the playhead's dot at the top */
+.trim-track .trim-moment::after { top: auto; bottom: 3px; transition: transform .12s; pointer-events: none; }
+.trim-track .trim-moment::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 18px; margin-left: -9px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+.trim-track .trim-moment { z-index: 3; }
+.trim-moment:hover::after, .trim-moment.dragging::after { transform: rotate(45deg) scale(1.3); }
+.look-row .seg { flex-wrap: nowrap; }
+.look-tabs { flex-wrap: nowrap; }
+.look-tab { padding: 0 9px; }
+.look-head { gap: 4px; flex-wrap: nowrap; }
+.look-tab { padding: 0 7px; font-size: 12px; white-space: nowrap; }
+.look-head > .btn, .look-head > button { flex: none; padding-left: 5px; padding-right: 0; font-size: 12px; }

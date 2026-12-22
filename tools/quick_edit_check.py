@@ -50,6 +50,59 @@ def pixel(ff, path, t, x, y):
     return tuple(r.stdout[:3]) if len(r.stdout) >= 3 else None
 
 
+def loud(ff, path, t):
+    """How loud a tenth of a second of the clip is."""
+    import array
+    r = subprocess.run([ff, "-hide_banner", "-loglevel", "error", "-ss", f"{t:.3f}", "-t", "0.1", "-i", path, "-map", "0:a:0",
+                        "-ac", "1", "-f", "s16le", "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=NO_WINDOW)
+    a = array.array("h")
+    a.frombytes(r.stdout[: len(r.stdout) // 2 * 2])
+    return (sum(x * x for x in a) / max(1, len(a))) ** .5
+
+
+def card_checks(ff, lib, clip, root):
+    """Verse's own cards stay clean under a preset, and are found again in a video the app knows nothing about."""
+    import cards
+    import library
+    rows, bad = [], []
+    t = time.time()
+    wrong = []
+    copy = shutil.copy(lib.abs_path(clip), os.path.join(root, "clips", "marked.mp4"))
+    m = lib.add(copy, game="Test game", highlight="Double kill", extra={"moment_from_end": 4.0})
+    if not lib.add_watermark(m["id"], "libx264"):
+        return [("cards", 0, 0, "", ["couldn't put the cards on"])], ["cards: couldn't put the cards on"]
+    m = lib.get(m["id"])
+    src = lib.abs_path(m)
+    w, h, fps = library.probe_video(ff, src)
+    kept = lib.cards_in(m)
+    if [c["kind"] for c in kept] != ["tag", "highlight"]:
+        wrong.append(f"cards worked out: {kept}")
+    red = {"start": 0, "end": 10, "lut": {"key": "redmoon", "strength": 1.0}, "effects": {"glow": .8, "vignette": .8, "fringe": .8}}
+    out = lib.abs_path(lib.quick_edit(m["id"], red, "libx264"))
+    for c in kept:
+        at, y = (c["t0"] + c["t1"]) / 2, int((c["y"] + c["h"] * .5) * h)
+        for x in (int((c["x"] + c["w"] * .04) * w), int((c["x"] + c["w"] * .97) * w)):
+            a, b = pixel(ff, src, at, x, y), pixel(ff, out, at, x, y)
+            if not near(a, b, 8):
+                wrong.append(f"{c['kind']} card at {x},{y} was {a} and came out {b}")
+    side = int((kept[0]["x"] + kept[0]["w"]) * w + 40), int((kept[0]["y"] + kept[0]["h"] / 2) * h)
+    if near(pixel(ff, src, 1.5, *side), pixel(ff, out, 1.5, *side), 3):
+        wrong.append("the preset didn't reach the game picture beside the card")
+    # the same picture as a video from somewhere else: both cards are found, to about a frame
+    found = cards.find(ff, src, w, h, fps, m["duration"], [("tag", None, None), ("highlight", "TEST GAME HIGHLIGHT", "Double kill")], [cards.SPOT])
+    if [c["kind"] for c in found] != ["tag", "highlight"] or any(abs(a["t0"] - b["t0"]) > .08 for a, b in zip(found, kept)):
+        wrong.append(f"cards found: {[(c['kind'], c['t0'], c['t1']) for c in found]}, put on: {[(c['kind'], c['t0'], c['t1']) for c in kept]}")
+    if cards.find(ff, lib.abs_path(clip), w, h, fps, clip["duration"], [("tag", None, None)], [cards.SPOT]):
+        wrong.append("found a card in a clip without one")
+    # a new card never lands on one that's already there
+    for start, want in ((0.5, None), (2.0, 1.0), (4.0, None)):
+        got = lib._tag_time(m, start, 10)
+        if (got is None) != (want is None) or (want is not None and start == 2.0 and not 0.9 < got < 10):
+            wrong.append(f"cut at {start}: new card at {got}")
+    rows.append(("Verse cards stay clean", round(time.time() - t, 1), 0, "", wrong))
+    return rows, [f"cards: {x}" for x in wrong]
+
+
 def is_white(p):
     return bool(p) and min(p) > 180
 
@@ -187,6 +240,21 @@ def colour_checks(ff, lib, clip, root):
         wrong.append(f"the clip remembers the fade as {new.get('edited', {}).get('fade')}")
     rows.append(("fade: 1.2s in, by hand", round(time.time() - t, 1), new["duration"], "", wrong))
     bad += [f"fade by hand: {w}" for w in wrong]
+    # the sound fades on its own: quiet at both ends, the picture stays as it is
+    t = time.time()
+    wrong = []
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "sound": {"in": 1.0, "out": 1.0}}, "libx264", watermark=False)
+    out = lib.abs_path(new)
+    first, mid, last = loud(ff, out, 0.0), loud(ff, out, 3.0), loud(ff, out, 5.8)
+    if not (first < mid * 0.3 and last < mid * 0.3 and mid > 100):
+        wrong.append(f"loudness at the start, middle and end: {first:.0f}, {mid:.0f}, {last:.0f}")
+    if not is_white(pixel(ff, out, 0.0, 640, 360)):
+        wrong.append("the picture faded too")
+    new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "fade": {"in": 1.0, "out": 1.0}}, "libx264", watermark=False)
+    if loud(ff, lib.abs_path(new), 0.0) < mid * 0.7:
+        wrong.append("a picture fade turned the sound down")
+    rows.append(("sound fade on its own", round(time.time() - t, 1), new["duration"], "", wrong))
+    bad += [f"sound fade: {w}" for w in wrong]
     # strength: half of Punchy is half way there, double is clamped inside each control's range
     half_look = finishes.with_strength({"contrast": 1.12, "saturation": 1.30}, 0.5)
     if half_look != {"contrast": 1.06, "saturation": 1.15}:
@@ -350,6 +418,9 @@ def run(ff):
                 rows.append((name, round(time.time() - t, 1), 0, "", wrong))
             problems += [f"{name}: {x}" for x in wrong]
         more, bad = colour_checks(ff, lib, clip, root)
+        rows += more
+        problems += bad
+        more, bad = card_checks(ff, lib, clip, root)
         rows += more
         problems += bad
     finally:

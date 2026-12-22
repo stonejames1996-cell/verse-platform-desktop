@@ -6,6 +6,11 @@ turn these into `release-notes/<version>.md`, then clear this list.
 In `main`, held:
 
 * Drag the white playhead on the trim bar to move through your clip. You can also click anywhere on the trim bar or the sound bar to jump there.
+* The "Clipped by" and highlight cards stay clean and sharp whatever preset or effect you pick. Works on clips you already have, and on The Finals' in-game cards.
+* Drag the yellow big moment marker to move it.
+* Sound has its own fades now, in a new Sound tab. The Fades tab only fades the picture. You hear sound fades when you play the clip.
+* Vertical clips show the Clipped by card in the preview, just like the finished clip.
+* Trimming the start of a clip never puts two cards on top of each other any more, in edits or posts.
 * Clicking inside the blue box no longer sends you back to the start of the part you picked.
 
 Not in `main` yet (each needs a real game on a real PC first):

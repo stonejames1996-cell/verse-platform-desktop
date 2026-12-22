@@ -554,6 +554,7 @@
       <video id="player-video" controls preload="metadata"></video>
       <canvas class="fx-over" id="fx-vignette" hidden aria-hidden="true"></canvas>
       <canvas class="fx-over fx-grain" id="fx-grain" hidden aria-hidden="true"></canvas>
+      <canvas class="fx-over fx-cards" id="fx-cards" hidden aria-hidden="true"></canvas>
       <div class="fade-veil" id="fade-veil" aria-hidden="true"></div>
       <div class="cap-preview" id="cap-preview" hidden title="Drag the words up or down to move them"></div>
       <aside class="look" id="look" hidden aria-label="Slow-mo, colour and fades"><div class="look-in" id="look-in"></div></aside>
@@ -584,7 +585,7 @@
         <div class="trim-fade out" id="trim-fade-out" hidden title="Fade out"></div>
         <input type="range" id="trim-start" min="0" max="60" step="0.1" value="0" aria-label="Start of the part to post">
         <input type="range" id="trim-end" min="0" max="60" step="0.1" value="60" aria-label="End of the part to post">
-        <div class="trim-moment" id="trim-moment" hidden title="The big moment"></div>
+        <div class="trim-moment" id="trim-moment" hidden title="The big moment: drag to move it"></div>
         <div class="trim-playhead" id="trim-playhead" title="Drag to move through the clip" aria-hidden="true"></div>
       </div>
       <div class="trim-wave" id="trim-wave-box" title="The clip's sound. Fades turn it down at the start and end, shown by the white line."><canvas id="trim-wave"></canvas></div>

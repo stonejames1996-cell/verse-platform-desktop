@@ -760,6 +760,7 @@ function openPlayer(id) {
   lookTab = "slowmo";
   call("quick_edit_options", id).then((o) => { if (o && o.luma && openClipId === id) { lookLuma = o.luma; applyLook(); } });
   renderMoment();
+  loadCards(id);
   $("#remove-voice").checked = false;
   $("#voice-row").hidden = true;
   call("clip_tracks", id).then((n) => { if (openClipId === id) $("#voice-row").hidden = !(n >= 2); });
@@ -789,7 +790,7 @@ const QUICK = { make: {} };
 let OPT = null;
 // preset: the look chip picked (null = none or the sliders were moved by hand). strength only scales a preset;
 // values are the sliders as set by hand. slow*: the slow part around the big moment.
-const freshLook = () => ({ preset: null, own: false, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black",
+const freshLook = () => ({ preset: null, own: false, values: {}, strength: 1, fadeIn: 0, fadeOut: 0, fadeColor: "black", soundIn: 0, soundOut: 0,
   slowOn: false, slowFrom: null, slowTo: null, slowSpeed: OPT ? OPT.slow.speed : 0.5, zoom: true });
 let look = freshLook();
 let lookOpen = true;
@@ -890,6 +891,34 @@ function typedSlow(k, box) {   // a time typed into the Starts or Ends box
   if (k === "from") setSlow(t, span && span[1] > t + SLOW_MIN ? span[1] : t + 1.6);
   else setSlow(span && span[0] < t - SLOW_MIN ? span[0] : Math.max(0, t - 1.6), t);
   $("#player-video").currentTime = Math.max(0, slowSpan()[0] - 0.5);   // jump there to watch it
+}
+function setupMomentDrag() {   // drag the yellow marker to move the big moment, the video follows so you can see the frame
+  const e = $("#trim-moment");
+  e.addEventListener("pointerdown", (ev) => {
+    if (ev.button || moment == null) return;
+    const r = $("#trim-track").getBoundingClientRect(), off = ev.clientX - (r.left + (moment / trim.dur) * r.width), x0 = ev.clientX;
+    let moved = false;
+    $("#player-video").pause();
+    e.setPointerCapture(ev.pointerId);
+    e.classList.add("dragging");
+    const move = (m) => {
+      if (!moved && Math.abs(m.clientX - x0) < CLICK_PX) return;
+      moved = true;
+      moment = Math.round(Math.min(trim.dur, Math.max(0, ((m.clientX - off - r.left) / r.width) * trim.dur)) * 100) / 100;
+      renderMoment();
+      scrubTo(r.left + (moment / trim.dur) * r.width);
+    };
+    const up = () => {
+      e.removeEventListener("pointermove", move);
+      for (const k of ["pointerup", "pointercancel"]) e.removeEventListener(k, up);
+      e.classList.remove("dragging");
+      if (!moved) scrubTo(r.left + (moment / trim.dur) * r.width);      // a click jumps to it
+    };
+    e.addEventListener("pointermove", move);
+    for (const k of ["pointerup", "pointercancel"]) e.addEventListener(k, up);
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
 }
 function setupSlowDrag() {   // drag the striped part to move it, or its ends to make it longer or shorter
   const e = $("#trim-slow"), track = $("#trim-track");
@@ -1000,7 +1029,11 @@ function applyLook(show = true) {
     const f = OPT.fades.find((x) => x.key === chip.dataset.fade);
     chip.classList.toggle("on", Math.abs(f.in - look.fadeIn) < 0.005 && Math.abs(f.out - look.fadeOut) < 0.005 && (f.color === look.fadeColor || !fadeOn));
   }
-  for (const [id, val] of [["#look-fade-in", look.fadeIn], ["#look-fade-out", look.fadeOut]]) {
+  for (const chip of $$("#look-in .look-chip[data-sound]")) {
+    const f = SOUND_FADES.find((x) => x[0] === chip.dataset.sound);
+    chip.classList.toggle("on", Math.abs(f[2] - look.soundIn) < 0.005 && Math.abs(f[3] - look.soundOut) < 0.005);
+  }
+  for (const [id, val] of [["#look-fade-in", look.fadeIn], ["#look-fade-out", look.fadeOut], ["#look-sound-in", look.soundIn], ["#look-sound-out", look.soundOut]]) {
     if (Number($(id).value) !== val) $(id).value = val;
     $(id + "-out").textContent = secs(val);
   }
@@ -1281,9 +1314,10 @@ function lutSetup() {
 }
 function drawLut() {
   const v = $("#player-video"), cv = $("#lut-view");
-  if (!lutShown || !lutGl || !v.videoWidth || v.readyState < 2) return;
+  if (!lutShown || !lutGl) return;
   const { gl, progs, target } = lutGl, w = v.offsetWidth, h = v.offsetHeight, fx = lookFx(), key = lutOf();
   Object.assign(cv.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px", width: w + "px", height: h + "px" });
+  if (!v.videoWidth || v.readyState < 2) return;       // still loading the frame: the last one stays, in the right place
   // as many pixels as are on screen, never more than the clip has
   const s = Math.min(1, Math.max(w / v.videoWidth, h / v.videoHeight) * (window.devicePixelRatio || 1));
   const cw = Math.max(2, Math.round(v.videoWidth * s)), ch = Math.max(2, Math.round(v.videoHeight * s));
@@ -1415,7 +1449,7 @@ function buildLookPanel() {
   box.replaceChildren(
     el("div", { class: "look-head" },
       el("div", { class: "look-tabs", role: "tablist" },
-        ...[["slowmo", "Slow-mo"], ["colour", "Colour"], ["fades", "Fades"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
+        ...[["slowmo", "Slow-mo"], ["colour", "Colour"], ["fades", "Fades"], ["sound", "Sound"]].map(([k, name]) => el("button", { class: "look-tab", type: "button", role: "tab", "data-tab": k,
           onclick: () => { lookTab = k; applyLook(); paintTiles(true); } }, name))),
       el("button", { class: "link-btn", type: "button", onclick: resetLook }, "Reset")),
     el("div", { class: "look-page", "data-tab": "slowmo" },
@@ -1488,16 +1522,24 @@ function buildLookPanel() {
       el("div", { class: "look-row look-colour" }, el("span", {}, "Fade from"),
         el("div", { class: "seg" }, ...[["black", "Black"], ["white", "White"]].map(([k, name]) => el("button", { type: "button", "data-color": k,
           onclick: () => { look.fadeColor = k; applyLook(); } }, name)))),
-      el("p", { class: "muted look-note" }, "The fade in starts at the left handle of the part you picked and the fade out ends at the right handle. You'll see them in the finished clip.")));
+      el("p", { class: "muted look-note" }, "Fades the picture only. It starts at the left handle of the part you picked and ends at the right one. To fade the sound, use the Sound tab.")),
+    el("div", { class: "look-page", "data-tab": "sound", hidden: true },
+      el("div", { class: "look-chips" }, ...SOUND_FADES.map(([k, name, a, z]) => el("button", { class: "look-chip", type: "button", "data-sound": k,
+        onclick: () => { look.soundIn = a; look.soundOut = z; applyLook(); } }, name))),
+      slider("look-sound-in", "Fade in", 0, OPT.fade_max, 0.1, 0, (e) => { look.soundIn = Number(e.target.value); applyLook(); }, () => { look.soundIn = 0; applyLook(); }),
+      slider("look-sound-out", "Fade out", 0, OPT.fade_max, 0.1, 0, (e) => { look.soundOut = Number(e.target.value); applyLook(); }, () => { look.soundOut = 0; applyLook(); }),
+      el("p", { class: "muted look-note" }, "Fades the sound only. The white line on the sound bar shows it, and you'll hear it when you play the clip.")));
   applyLook();
 }
+const SOUND_FADES = [["none", "No fade", 0, 0], ["quick", "Quick fade", 0.3, 0.6], ["smooth", "Smooth fade", 0.5, 0.8], ["slow", "Slow fade", 0.8, 1.2]];
 async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
   const colour = colourOnly(lookValues()), fade = lookFade(), lut = lutRecipe(), effects = lookFx();
+  const sound = { in: Math.round(look.soundIn * 100) / 100, out: Math.round(look.soundOut * 100) / 100 };
   const shape = $("#quick-shape").value;
   const cur = clips.find((x) => x.id === openClipId) || {};
-  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !Object.keys(effects).length && !(fade.in || fade.out))
+  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !Object.keys(effects).length && !(fade.in || fade.out || sound.in || sound.out))
     return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a preset or a fade");
   const span = slowSpan();
   if (look.slowOn && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
@@ -1509,7 +1551,7 @@ async function quickEdit(b) {
   const q = { ...QUICK[kind], vertical: shape };
   if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
-    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, effects, fade, remove_voice: $("#remove-voice").checked });
+    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, effects, fade, sound, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
@@ -1632,7 +1674,7 @@ function drawWave() {
     return;
   }
   const dur = trim.dur || 1, len = trim.end - trim.start;
-  const fin = Math.min(look.fadeIn, len / 3), fout = Math.min(look.fadeOut, len / 3);
+  const fin = Math.min(look.soundIn, len / 3), fout = Math.min(look.soundOut, len / 3);
   const gain = (t) => {   // the same sums the finished clip uses for its sound fades
     if (t < trim.start || t > trim.end) return 1;
     let k = 1;
@@ -1698,6 +1740,22 @@ function drawVertBg() {
   const dw = v.videoWidth * s, dh = v.videoHeight * s;
   g.drawImage(lutShown ? $("#lut-view") : v, (cw - dw) / 2 - 20, (ch - dh) / 2 - 20, dw + 40, dh + 40);
 }
+let ear = null;   // the sound fades are heard live: the video's volume follows them, times whatever the player set it to
+function hearFade(v, t) {
+  const len = trim.end - trim.start, fin = Math.min(look.soundIn, len / 3), fout = Math.min(look.soundOut, len / 3);
+  let k = 1;
+  if (t >= trim.start && t <= trim.end) {
+    if (fin > 0) k = Math.min(k, (t - trim.start) / fin);
+    if (fout > 0) k = Math.min(k, (trim.end - t) / fout);
+  }
+  k = v.paused ? 1 : Math.min(1, Math.max(0, k));
+  if (!ear) ear = { base: v.volume, set: v.volume };
+  if (Math.abs(v.volume - ear.set) > 0.002) ear.base = Math.min(1, v.volume / Math.max(0.05, ear.k || 1));   // moved by hand
+  ear.k = k;
+  const want = ear.base * k;
+  if (Math.abs(v.volume - want) > 0.002) v.volume = want;
+  ear.set = v.volume;
+}
 function previewSpeed(v, t) {   // inside the slow part the viewer plays slowed down too, so you hear and see it
   const span = look.slowOn ? slowSpan() : null;
   const want = span && t >= span[0] && t < span[1] ? look.slowSpeed : 1;
@@ -1708,13 +1766,15 @@ function updatePlayhead() {
   if (!v || !trim.dur) return;
   const t = v.currentTime || 0;
   previewSpeed(v, t);
+  hearFade(v, t);
   drawLut();
   drawVertBg();
   if (!v.paused) drawGrain();
+  drawCards(t);
   const head = $("#trim-playhead"), px = $("#trim-track").clientWidth / trim.dur;
   head.style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   // standing on a handle only its dot can be grabbed, so the handle underneath still works
-  const ends = [trim.start, trim.end, ...((look.slowOn && slowSpan()) || [])];
+  const ends = [trim.start, trim.end, ...(moment != null ? [moment] : []), ...((look.slowOn && slowSpan()) || [])];
   head.classList.toggle("on-grip", ends.some((x) => Math.abs(x - t) * px < 24));
   drawWave();
   const veil = $("#fade-veil");
@@ -1724,6 +1784,87 @@ function updatePlayhead() {
   veil.classList.toggle("white", look.fadeColor === "white");
   if (a > 0) Object.assign(veil.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px",
     width: v.offsetWidth + "px", height: v.offsetHeight + "px" });
+}
+// Verse's own cards on top of everything: the ones already in the clip as they were recorded, so a preset doesn't
+// touch them, and the ones the finished clip gets put on (library._cards_needed has the same rules)
+let cardInfo = null;
+const cardPics = {};
+const easeOut = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+const easeInOut = (t) => { t = Math.min(1, Math.max(0, t)); return 3 * t * t - 2 * t * t * t; };
+function cardMove(t, len) {   // the same slide and fade the cards are drawn with (watermark._frame)
+  const i = easeOut(t / 0.5), o = easeInOut((t - (len - 0.45)) / 0.45);
+  return { alpha: i * (1 - o), dx: i - 0.6 * o - 1 };
+}
+function outTime(t) {   // where a moment of the clip lands in the finished clip
+  const span = look.slowOn ? slowSpan() : null, x = t - trim.start;
+  if (!span) return x;
+  const a = Math.max(0, span[0] - trim.start), b = Math.min(trim.end - trim.start, span[1] - trim.start);
+  return b <= a || x <= a ? x : a + (Math.min(x, b) - a) / look.slowSpeed + Math.max(0, x - b);
+}
+function tagTime(len) {   // when the new Clipped by card goes on, clear of the cards already there (cards.tag_time)
+  const busy = [];
+  for (const c of cardInfo.kept) {
+    const a = c.t0 - (c.soft_in || 0), b = c.t1 + (c.soft_out || 0);
+    if (b - trim.start <= 0.05 || a >= trim.end) continue;
+    if (c.kind === "tag" && b - trim.start > 1.75) return null;
+    busy.push([outTime(Math.max(trim.start, a)), outTime(b)]);
+  }
+  let at = 0;
+  for (const [a, b] of busy.sort((x, y) => x[0] - y[0])) if (a < at + 3 && b > at) at = b;
+  return at === 0 || at + 3 <= len ? at : null;
+}
+function drawCards(t) {
+  const cv = $("#fx-cards"), v = $("#player-video");
+  const shape = $("#quick-shape").value, jobs = [];
+  if (cardInfo && cardInfo.id === openClipId && v.videoWidth && v.readyState >= 2) {
+    if (shape !== "crop" && (lutShown || v.classList.contains("look-on") || shownFx.vignette || shownFx.grain))
+      for (const c of cardInfo.kept) {
+        const a = c.t0 - (c.soft_in || 0), z = c.t1 + (c.soft_out || 0);
+        if (t < a || t >= z) continue;
+        const m = c.moving ? cardMove(t - c.t0, c.t1 - c.t0)
+          : { alpha: Math.min(1, c.soft_in ? (t - a) / c.soft_in : 1, c.soft_out ? (z - t) / c.soft_out : 1), dx: 0 };
+        if (m.alpha > 0.01) jobs.push({ c, ...m });
+      }
+    const n = cardInfo.new, inside = t >= trim.start - 0.01 && t <= trim.end;
+    if (n && inside && (!n.marked || shape === "crop" || trim.start >= 0.05)) {
+      const x = outTime(t), k = shape ? "v" : "", len = outTime(trim.end);
+      const at0 = shape ? 0 : tagTime(len);
+      if (at0 != null && x >= at0 && x < at0 + 3) jobs.push({ pic: n["tag" + k], ...cardMove(x - at0, 3) });
+      const big = moment != null ? moment : n.at;
+      if (n["hl" + k] && n.at >= trim.start && n.at <= trim.end && (shape === "crop" || (!n.marked && !n.live)) && len >= 5.6 && big != null) {
+        const at = Math.min(Math.max(3.15, outTime(big)), len - 2.6);
+        if (at >= 3 && x >= at && x < at + 2.6) jobs.push({ pic: n["hl" + k], ...cardMove(x - at, 2.6) });
+      }
+    }
+  }
+  cv.hidden = !jobs.length;
+  if (cv.hidden) return;
+  const b = overFrame(cv), dpr = window.devicePixelRatio || 1, w = Math.round(b.w * dpr), h = Math.round(b.h * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  g.imageSmoothingQuality = "high";
+  for (const j of jobs) {
+    g.save();
+    g.globalAlpha = Math.min(1, Math.max(0, j.alpha));
+    if (j.c) {        // the clip's own pixels, cut to the shape of the card
+      const c = j.c, vw = v.videoWidth, vh = v.videoHeight, ph = shape ? w * vh / vw : h, top = shape ? (h - ph) / 2 : 0, grow = 3 / 1080;
+      const x = c.x + c.slide * j.dx - grow * vh / vw, y = c.y - grow, cw = c.w + 2 * grow * vh / vw, ch = c.h + 2 * grow;
+      g.beginPath();
+      g.roundRect(x * w, top + y * ph, cw * w, ch * ph, (c.r + grow) * ph);
+      g.clip();
+      g.drawImage(v, x * vw, y * vh, cw * vw, ch * vh, x * w, top + y * ph, cw * w, ch * ph);
+    } else {
+      const p = j.pic, img = cardPics[p.img] || (cardPics[p.img] = Object.assign(new Image(), { src: p.img, onload: () => updatePlayhead() }));
+      if (img.complete && img.naturalWidth) g.drawImage(img, (0.022 + p.slide * j.dx) * w, 0.035 * h, p.w * w, p.h * w);
+    }
+    g.restore();
+  }
+}
+function loadCards(id) {
+  cardInfo = null;
+  for (const k of Object.keys(cardPics)) delete cardPics[k];
+  call("clip_cards", id).then((r) => { if (r && openClipId === id) { cardInfo = { ...r, id }; updatePlayhead(); } });
 }
 let headLoop = 0;
 function followVideo() {   // smooth while playing, the timeupdate event alone is only ~4 times a second
@@ -2132,6 +2273,7 @@ function wire() {
   $("#trim-track").addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget) startScrub(e.currentTarget, e); });
   $("#trim-wave-box").addEventListener("pointerdown", (e) => startScrub(e.currentTarget, e));
   setupTrimDrag();
+  setupMomentDrag();
   setupCaptionDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
   $("#ed-more").addEventListener("click", () => { edShown += 24; renderEditor(); });

@@ -228,6 +228,7 @@ class App:
 
         self.watcher = GameWatcher(lambda: self.cfg)
         self.library = ClipLibrary(self.cfg["clips_folder"], DATA_DIR, ff)
+        self.library.card_spots = lambda: self.cfg.get("overlay_positions") or {}
         self.media = MediaServer(self.library, os.path.join(RES, "ui"), self.on_command)
         self.updater = Updater(self.on_update_ready)
         self.overlay = Overlay(self.popup_screen, get_positions=self.overlay_positions)
@@ -1805,6 +1806,21 @@ class Api:
         self._app.cfg["my_looks"] = looks
         save_config(self._app.cfg)
         return {"ok": True, "my_looks": looks}
+
+    def clip_cards(self, clip_id):
+        """Verse's cards for the live preview: "kept" are already in the clip (a preset leaves them alone), "new"
+        are the ones an edit can add."""
+        if not self._from_library():
+            return None
+        a = self._app
+        c = a.library.get(clip_id)
+        if not c:
+            return None
+        try:
+            return {"kept": a.library.cards_in(c), "new": a.library.new_cards(c, a.cfg.get("clip_watermark", True))}
+        except Exception:
+            log.exception("Couldn't look for the cards in a clip")
+            return None
 
     def quick_edit(self, clip_id, recipe):
         """One-click finish (finishes.py): slow-mo and zoom on the big moment, words on the clip, vertical,

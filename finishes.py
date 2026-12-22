@@ -17,6 +17,7 @@ A "recipe" is a plain dict saying what to do with one clip:
      "fade": {"in": 0.5, "out": 0.8, "color": "black"}}
                                      fade in and out in seconds (0 = none), from black or white. A name from FADES
                                      ("smooth") works too. Fades sit at the start and end of the chosen part.
+     "sound": {"in": 0.5, "out": 0.8}   the same for the sound, on its own
 
 `plan()` checks a recipe and works out the timings, `graph()` turns the plan into one FFmpeg filter graph
 (nothing here runs FFmpeg or touches files except `caption_png`). library.ClipLibrary.quick_edit does the rest:
@@ -455,8 +456,8 @@ def plan(recipe, duration):
     lut = clean_lut(r.get("lut"))
     colour = {} if lut else clean_colour(r.get("colour"))     # a LUT look is a whole look, never on top of the sliders
     effects = clean_effects(r.get("effects"))
-    fade = clean_fade(r.get("fade"))
-    if not (slowmo or zoom or vertical or caption or colour or lut or effects or fade["in"] or fade["out"] or r.get("card")):
+    fade, sound = clean_fade(r.get("fade")), clean_fade(r.get("sound"))      # the picture and the sound fade on their own
+    if not (slowmo or zoom or vertical or caption or colour or lut or effects or fade["in"] or fade["out"] or sound["in"] or sound["out"] or r.get("card")):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))
@@ -493,13 +494,24 @@ def plan(recipe, duration):
             moment_out = moment if moment <= a else a + (min(moment, b) - a) / speed + max(0.0, moment - b)
     # fades never eat more than a third of a short clip each
     fade_in, fade_out = min(fade["in"], out_len / 3), min(fade["out"], out_len / 3)
+    sound_in, sound_out = min(sound["in"], out_len / 3), min(sound["out"], out_len / 3)
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
             "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
             "caption_y": caption_y if caption_pos == "custom" else None,
             "colour": colour, "lut": lut, "effects": effects,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
+            "sound": {"in": round(sound_in, 2), "out": round(sound_out, 2)} if (sound_in or sound_out) else "",
+            "sound_in": sound_in, "sound_out": sound_out,
             "out_len": out_len, "moment_out": moment_out}
+
+
+def out_time(p, t):
+    """Where t (seconds from the start of the chosen part) lands in the finished clip."""
+    a, b = p["a"], p["b"]
+    if a is None or t <= a:
+        return t
+    return a + (min(t, b) - a) / p["speed"] + max(0.0, t - b)
 
 
 def fade_filters(p):
@@ -507,11 +519,13 @@ def fade_filters(p):
     v, a = [], []
     if p["fade_in"] > 0:
         v.append(f"fade=t=in:st=0:d={p['fade_in']:.3f}:color={p['fade_color']}")
-        a.append(f"afade=t=in:st=0:d={p['fade_in']:.3f}")
     if p["fade_out"] > 0:
         st = max(0.0, p["out_len"] - p["fade_out"])
         v.append(f"fade=t=out:st={st:.3f}:d={p['fade_out']:.3f}:color={p['fade_color']}")
-        a.append(f"afade=t=out:st={st:.3f}:d={p['fade_out']:.3f}")
+    if p["sound_in"] > 0:
+        a.append(f"afade=t=in:st=0:d={p['sound_in']:.3f}")
+    if p["sound_out"] > 0:
+        a.append(f"afade=t=out:st={max(0.0, p['out_len'] - p['sound_out']):.3f}:d={p['sound_out']:.3f}")
     return v, a
 
 
@@ -566,6 +580,17 @@ def graph(p, width, height, fps, audio=None):
     joined = "".join(f"[ap{i}]" for i in range(n))
     s.append(joined + (f"concat=n={n}:v=0:a=1[ta]" if n > 1 else "anull[ta]"))
     return ";".join(v + s), "[tv]", "[ta]"
+
+
+def layer_graph(p, width, height, fps, base, name):
+    """The time part of graph() for one more picture layer (the untouched cards), so it stays in step with
+    the clip through slow-mo and zoom. Labels start with "name"."""
+    if p["a"] is None:
+        return "", base
+    g = graph(p, width, height, fps)[0].replace("[0:v:0]", base)
+    for label in ("vi", "vp", "tv"):
+        g = g.replace(f"[{label}", f"[{name}{label}")
+    return g, f"[{name}tv]"
 
 
 def vertical_graph(mode, base):

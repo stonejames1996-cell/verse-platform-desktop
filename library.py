@@ -430,7 +430,8 @@ class ClipLibrary:
                     continue
                 strip = os.path.join(self.thumb_dir, f"{cid}.strip.jpg")
                 wave = os.path.join(self.thumb_dir, f"{cid}.wave.json")
-                for p in (self.thumb_path(c), strip, wave, self.export_path(cid), path + ".wm.mp4"):
+                found = os.path.join(self.thumb_dir, f"{cid}.cards.json")
+                for p in (self.thumb_path(c), strip, wave, found, self.export_path(cid), path + ".wm.mp4"):
                     try:
                         if p and os.path.exists(p):
                             os.remove(p)
@@ -476,6 +477,8 @@ class ClipLibrary:
         # the saved clip already starts with the watermark. If the start was trimmed off, add it again
         # (clips that never got it burned in, like death reviews, get it here so every post has it)
         wm = watermark and (start >= 0.05 or not clip.get("watermarked"))
+        if wm and clip.get("watermarked"):
+            wm = self._tag_time(clip, start, end) is not None       # e.g. cut early: the old card is still up long enough
         if wm:
             on_keyframes = False
         if whole:
@@ -502,16 +505,23 @@ class ClipLibrary:
         """Clips recorded with a mic have 2 sound tracks: 0 = game and mic, 1 = game only."""
         return 1 if remove_voice and probe_audio_tracks(self.ff, src) >= 2 else 0
 
-    def _highlight_at(self, clip, start, end):
+    def _highlight_at(self, clip, start, end, again=False):
         """For an auto highlight: (label, game, seconds into this cut) for the "Double kill" card, else None.
-        The app notes how far before the end the big moment was ("moment_from_end") when it saves."""
-        if not clip or not clip.get("highlight") or clip.get("moment_from_end") is None or clip.get("live_card"):
+        The app notes how far before the end the big moment was ("moment_from_end") when it saves.
+        again: also when The Finals' own card is in the recording (a centre crop cuts it off)."""
+        if not clip or not clip.get("highlight") or clip.get("moment_from_end") is None or (clip.get("live_card") and not again):
             return None
         dur = clip.get("duration") or probe_duration(self.ff, self.abs_path(clip))
         at = dur - float(clip["moment_from_end"]) - start
         if at < 0 or at > end - start:
             return None   # the big moment was trimmed out
         return clip["highlight"], clip.get("game", ""), at
+
+    def _tag_time(self, clip, start, end):
+        """When the Clipped by card goes on a cut of a clip that already has its cards (see cards.tag_time)."""
+        import cards
+        dur = clip.get("duration") or probe_duration(self.ff, self.abs_path(clip))
+        return cards.tag_time(cards.burned(clip, dur, 0, 0, self._highlight_at(clip, 0, dur)), start, end - start)
 
     def _encode_cmd(self, src, start, end, out, encoder, wm=False, audio=None, vertical="", clip=None):
         """clip: the library record, so an auto highlight also gets its "Double kill" card.
@@ -529,7 +539,10 @@ class ClipLibrary:
         if wm:
             import watermark
             height = 1080 if vertical else probe_height(self.ff, src)
-            cmd += watermark.inputs(watermark.png_for(height))
+            delay = 0.0
+            if clip and clip.get("watermarked") and not vertical:
+                delay = self._tag_time(clip, start, end) or 0.0        # never on top of a card that's already there
+            cmd += watermark.inputs(watermark.png_for(height), delay)
             hl, when = self._highlight_at(clip, start, end), None
             if hl:
                 when = watermark.highlight_time(end - start, hl[2])
@@ -682,6 +695,42 @@ class ClipLibrary:
         return self.get(new["id"])
 
     # ---- quick edits (one-click finishes, see finishes.py)
+    card_spots = staticmethod(lambda: {})      # where the player moved the overlays to (the app sets this)
+
+    def cards_in(self, clip):
+        """Verse's own cards in a clip's picture: when, where and how big (see cards.py)."""
+        import cards
+        src = self.abs_path(clip)
+        if clip.get("vertical") or not os.path.exists(src):
+            return []
+        width, height, fps = probe_video(self.ff, src)
+        dur = clip.get("duration") or probe_duration(self.ff, src)
+        found = cards.burned(clip, dur, width, height, self._highlight_at(clip, 0, dur))
+        moved = (self.card_spots() or {}).get("combo")
+        spots = ([tuple(float(v) for v in moved)] if moved else []) + [cards.SPOT]
+        cache = os.path.join(self.thumb_dir, f"{clip['id']}.cards.json")
+        if clip.get("edited"):
+            found = []        # slow-mo or a trim may have moved them, so they're all looked for
+        found += cards.looked_up(self.ff, clip, src, cache, width, height, fps, dur, spots)
+        return cards.with_geometry(found, width, height)
+
+    def new_cards(self, clip, watermark=True):
+        """The cards an edit of this clip can get, for the live preview: for as recorded ("") and vertical ("v"),
+        the Clipped by card and the highlight card, as pictures. Which ones it gets: _cards_needed."""
+        import cards
+        if not watermark:
+            return None
+        width, height, _ = probe_video(self.ff, self.abs_path(clip))
+        dur = clip.get("duration") or 0
+        hl = self._highlight_at(clip, 0, dur, again=True)
+        out = {"marked": bool(clip.get("watermarked")), "live": bool(clip.get("live_card")), "at": hl[2] if hl else None}
+        for key, h, w in (("", height, width), ("v", 1080, 1080)):
+            out["tag" + key] = cards.new_card(None, None, h, w)
+            if hl:
+                small = f"{hl[1]} highlight".strip().upper() if hl[1] else "HIGHLIGHT"
+                out["hl" + key] = cards.new_card(small, hl[0], h, w)
+        return out
+
     def quick_edit_cmd(self, clip, recipe, out, encoder, watermark=True, remove_voice=False):
         """The FFmpeg command for a quick edit, and the plan it came from. Raises finishes.RecipeError
         with words for the person when the recipe can't be done."""
@@ -721,14 +770,42 @@ class ClipLibrary:
         if fx.get("grain"):
             g, vlabel = finishes.grain_graph(fx["grain"], out_w, out_h, vlabel)
             parts.append(g)
+        if (p["colour"] or p["lut"] or fx) and p["vertical"] != "crop":     # Verse's own cards stay as they were
+            try:
+                import cards
+                keep = cards.keep_graph(self.cards_in(clip), p, width, height, fps, n_in,
+                                        lambda base, name: finishes.layer_graph(p, width, height, fps, base, name))
+            except Exception:
+                log.exception("Couldn't keep the cards clear of the colour, the edit goes on")
+                keep = None
+            if keep:
+                args, more, label, kw, kh = keep
+                cmd += args
+                n_in += args.count("-i")
+                parts += more
+                x = y = 0
+                if p["vertical"]:        # the picture sits shrunk in the middle of the blurred frame
+                    k = 1080 / width
+                    parts.append(f"{label}scale={round(kw * k)}:{round(kh * k)}[kz]")
+                    label, y = "[kz]", (1920 - 2 * round(height * k / 2)) // 2
+                parts.append(f"{vlabel}{label}overlay={x}:{y}:eof_action=pass,format=yuv420p[kv]")
+                vlabel = "[kv]"
         tag, hl_card = self._cards_needed(clip, p["start"], p["vertical"], watermark)
+        delay = 0.0
+        if tag and not p["vertical"]:
+            import cards
+            try:
+                delay = cards.tag_time(self.cards_in(clip), p["start"], p["out_len"], lambda t: finishes.out_time(p, t))
+            except Exception:
+                log.exception("Couldn't look for the cards already in the clip")
+            tag, delay = delay is not None, delay or 0.0
         if tag:
             card_h = 1080 if p["vertical"] else height
             pos = "x='W*0.022':y='H*0.035':eof_action=pass"
-            cmd += wmk.inputs(wmk.png_for(card_h))
+            cmd += wmk.inputs(wmk.png_for(card_h), delay)
             parts.append(f"[{n_in}:v]format=rgba[wm];{vlabel}[wm]overlay={pos}[w1]")
             vlabel, n_in = "[w1]", n_in + 1
-            hl = self._highlight_at(clip, p["start"], p["end"]) if hl_card else None
+            hl = self._highlight_at(clip, p["start"], p["end"], again=p["vertical"] == "crop") if hl_card else None
             if hl:
                 at = p["moment_out"] if p["moment_out"] is not None else hl[2]
                 when = wmk.highlight_time(p["out_len"], at)
@@ -748,9 +825,9 @@ class ClipLibrary:
         if vfade:
             parts.append(f"{vlabel}{','.join(vfade)}[fv]")
             vlabel = "[fv]"
-            if alabel:
-                parts.append(f"{alabel if alabel.startswith('[') else '[' + alabel + ']'}{','.join(afade)}[fa]")
-                alabel = "[fa]"
+        if afade and alabel:
+            parts.append(f"{alabel if alabel.startswith('[') else '[' + alabel + ']'}{','.join(afade)}[fa]")
+            alabel = "[fa]"
         cmd += ["-filter_complex", ";".join(parts), "-map", vlabel]
         if alabel:
             cmd += ["-map", alabel if alabel.startswith("[") else alabel + "?"]
@@ -797,7 +874,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "effects", "fade") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "effects", "fade", "sound") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True
