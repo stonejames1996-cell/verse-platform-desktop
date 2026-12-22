@@ -5,12 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Caption your clips. There's a new Words tab in the clip viewer: add as many pieces of words as you like, and choose when each one shows by typing the times or dragging them on the new bar under the trim bar.
-* Make your words bigger or smaller, from half size to three times the size.
-* Drag your words anywhere on the video. You see them exactly when and where they'll be in your clip.
-* Verse now minimises itself when a game starts, so it leaves more memory for your game. Recording and your save shortcut work the same. Click Verse in the taskbar to bring it back. There's a switch in Settings, under General, if you'd rather keep it open.
-* A progress bar when you press Make my clip, with the percentage and about how long is left. If you close the clip or open another one while it's being made, it saves quietly instead of jumping back to it.
-* Simpler trim bar: the big moment marker and button are gone. Slow-mo has its own start and end now, and on auto highlights it still starts out around the kill.
+* Nothing right now.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -19,8 +14,8 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
-* Words tab: captions at set times on a real 1440p clip land where and when the viewer showed them, also with slow-mo on and in a vertical clip; the words in the viewer use the same font as the finished clip.
-* Minimise when a game starts: leave Verse open, start League: the window drops to the taskbar once, the game keeps the keyboard, log says "Window minimised while ... is on" then "page unloaded", "Resource use while recording" shows window well under 111 MB. Opening it mid-game stays open.
+* 1.6.6 Words tab: captions at set times on a real 1440p clip land where and when the viewer showed them, also with slow-mo on and in a vertical clip; the words in the viewer use the same font as the finished clip.
+* 1.6.6 minimise when a game starts: leave Verse open, start League: the window drops to the taskbar once, the game keeps the keyboard, log says "Window minimised while ... is on" then "page unloaded", "Resource use while recording" shows window well under 111 MB. Opening it mid-game stays open.
 * 1.6.5: cards stay clean with a preset on a real The Finals clip (log "Cards found in ..."), sound fades heard in the viewer, time an edit takes. Memory while recording: "Resource use" lines from a full game.
 * 1.6.4 Verse Presets + effects: preview plays smoothly with Refraction or Deep picked, the finished clip matches the preview, 80s grain looks right, time an edit takes with effects on.
 * 1.6.1 Video editor: add a few of your own videos (one long, one not mp4): progress bars move, the first opens by itself, sliding the blue box works, a plain edit gets the Clipped by card. Log "Video added to the editor".
