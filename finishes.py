@@ -579,7 +579,24 @@ def _zoom_filter(p, width, height, fps):
     frames = max(2, int(round((p["b"] - p["a"]) * fps)))
     ramp = max(1, min(frames // 2, int(round(ZOOM_RAMP * fps))))
     z = f"1+{ZOOM - 1:.3f}*min(1,on/{ramp})*min(1,({frames - 1}-on)/{ramp})"
-    return (f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={width}x{height}:fps={fps:g}")
+    ax, ay = p.get("zoom_at") or (0.5, 0.5)
+    return (f"zoompan=z='{z}':x='{ax:.4f}*(iw-iw/zoom)':y='{ay:.4f}*(ih-ih/zoom)':d=1:s={width}x{height}:fps={fps:g}")
+
+
+def zoom_at(cards, margin=0.02):
+    """The spot the zoom pushes in on, as shares of the picture. The middle, unless one of Verse's own cards
+    is on screen during the zoom: then just far enough towards it that the card isn't pushed off the edge.
+    cards: [{x, y, w, h}] in shares of the picture."""
+    out = []
+    for at, size in (("x", "w"), ("y", "h")):
+        low, high = 0.0, 1.0
+        for c in cards:
+            m = min(margin, max(0.0, c[at]), max(0.0, 1 - c[at] - c[size]))
+            high = min(high, (c[at] * ZOOM - m) / (ZOOM - 1))
+            low = max(low, ((c[at] + c[size]) * ZOOM - (1 - m)) / (ZOOM - 1))
+        spot = (low + high) / 2 if low > high else min(max(0.5, low), high)
+        out.append(min(1.0, max(0.0, spot)))
+    return tuple(out)
 
 
 def graph(p, width, height, fps, audio=None):

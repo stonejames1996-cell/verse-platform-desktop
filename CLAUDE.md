@@ -1152,6 +1152,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   in the menus). Tablet width not looked at by Claude. Riot text kept at the bottom.
   23 Dec 08:05 (preview, NEEDS PUBLISH): W had the "Automatically detect and record" bar removed too (step 2 shows it). W: otherwise amazing. Page is final, waiting on his Publish.
   23 Dec 07:54 DOWNLOAD PAGE PUBLISHED by W, he checked it live: all good. Open: W's 1.6.6 game log, 1.6.7 (crash recovery) held, zoomed card fix offered (no answer yet).
+  23 Dec 08:15 RELEASED 1.6.7 (W: "fix that plz then release"): crash recovery + zoom keeps Verse's cards whole. finishes.zoom_at: with a card on screen during the zoom, the zoom's
+  anchor moves from the middle just far enough (about 0.33, 0.30 for the usual spot, crosshair shifts ~3%) that the card isn't pushed off the edge; no card = dead centre. The card still
+  grows with the picture (its pixels are in the clip). Correction: presets did NOT keep the card still in a zoom before, keep_graph zooms it too. Check in quick_edit_check card_checks.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

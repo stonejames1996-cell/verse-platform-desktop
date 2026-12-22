@@ -778,6 +778,13 @@ class ClipLibrary:
                "-t", f"{p['length']:.3f}", "-i", src]
         n_in = 1
         parts = []
+        if p["zoom"] and p["a"] is not None and p["vertical"] != "crop":    # a crop cuts the cards off anyway
+            try:
+                a, b = p["start"] + p["a"], p["start"] + p["b"]
+                p["zoom_at"] = finishes.zoom_at([c for c in self.cards_in(clip) if c["t0"] - (c.get("soft_in") or 0) < b
+                                                 and c["t1"] + (c.get("soft_out") or 0) > a])
+            except Exception:
+                log.exception("Couldn't look for cards in the zoom, it goes to the middle")
         g, vlabel, alabel = finishes.graph(p, width, height, fps, track)
         if g:
             parts.append(g)

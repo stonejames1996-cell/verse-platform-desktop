@@ -105,6 +105,22 @@ def card_checks(ff, lib, clip, root):
         got = lib._tag_time(m, start, 10)
         if (got is None) != (want is None) or (want is not None and start == 2.0 and not 0.9 < got < 10):
             wrong.append(f"cut at {start}: new card at {got}")
+    # zoomed in with a card on screen: the card is still whole. Without one the zoom goes to the middle
+    import finishes
+    for name, who, mid in (("a card", m, (kept[1]["t0"] + kept[1]["t1"]) / 2), ("no card", clip, 5.0)):
+        _, p = lib.quick_edit_cmd(who, {"start": 0, "end": 10, "slowmo": True, "zoom": True, "slow": {"from": mid - .8, "to": mid + .8, "speed": .5}},
+                                  "x.mp4", "libx264", watermark=False)
+        spot = p.get("zoom_at")
+        if name == "no card" and spot != (0.5, 0.5):
+            wrong.append(f"zoom off the middle with no card: {spot}")
+        if name == "a card":
+            c = kept[1]
+            for at, side, anchor in zip("xy", "wh", spot or (0.5, 0.5)):
+                first, last = (anchor + (v - anchor) * finishes.ZOOM for v in (c[at], c[at] + c[side]))
+                if first < 0.015 or last > 0.985:
+                    wrong.append(f"the zoom cuts the card off ({at}: {first:.3f} to {last:.3f})")
+            if min(spot or (0,)) < 0.2:
+                wrong.append(f"the zoom leans too far: {spot}")
     rows.append(("Verse cards stay clean", round(time.time() - t, 1), 0, "", wrong))
     return rows, [f"cards: {x}" for x in wrong]
 
