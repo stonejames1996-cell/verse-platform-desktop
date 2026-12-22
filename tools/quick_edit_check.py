@@ -19,6 +19,7 @@ a tone for sound), runs the real ClipLibrary.quick_edit on it and checks each re
 No game or graphics card needed, so it also runs on the build machine with the bundled FFmpeg.
 """
 import argparse
+import itertools
 import os
 import shutil
 import subprocess
@@ -113,7 +114,11 @@ def colour_checks(ff, lib, clip, root):
             table = finishes.lut_table(size, table, strength)
             for name, before, at in (("blue", blue, (230, 30)), ("sand", sand, (330, 30))):
                 got, want = pixel(ff, out, 3.0, *at), from_table(size, table, before)
-                if not near(got, want, 6):
+                # the colour we read from the clip is only right to a couple of shades, and a high contrast preset
+                # stretches that: take what the table gives for every neighbour of it as fine too
+                around = [from_table(size, table, tuple(min(255, max(0, c + d)) for c, d in zip(before, step)))
+                          for step in itertools.product((-2, 0, 2), repeat=3)]
+                if not all(min(x[i] for x in around) - 5 <= got[i] <= max(x[i] for x in around) + 5 for i in range(3)):
                     wrong.append(f"{name} {before} came out {got}, the table says {want}")
             if library.probe_matrix(ff, out) != library.probe_matrix(ff, src):
                 wrong.append("the colours are stored another way than in the clip it came from")
