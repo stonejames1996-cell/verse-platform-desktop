@@ -18,6 +18,9 @@ GAME = ("import tkinter as t; r=t.Tk(); r.title('Fake game'); r.geometry('500x40
         "r.after(200, r.focus_force); r.after(40000, r.destroy); r.mainloop()")
 u = ctypes.WinDLL("user32")
 u.GetForegroundWindow.restype = ctypes.c_void_p
+u.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+u.FindWindowW.restype = ctypes.c_void_p
+u.SetForegroundWindow.argtypes = [ctypes.c_void_p]
 u.IsIconic.argtypes = [ctypes.c_void_p]
 wrong, seen = [], []
 
@@ -29,8 +32,13 @@ def go(win):
         hwnd = int(win.native.Handle.ToInt64())
         game = subprocess.Popen([sys.executable, "-c", GAME])
         time.sleep(4)
+        fake = u.FindWindowW(None, "Fake game")
+        u.SetForegroundWindow(fake)     # allowed: this process has the front window right now
+        time.sleep(1)
         front = u.GetForegroundWindow()
-        print("the game is in front:", front != hwnd)
+        print("the game is in front:", bool(fake) and front == fake)
+        if not fake or front != fake:
+            wrong.append("couldn't put the fake game in front, so the test means nothing")
         if not rc.minimise_quietly(hwnd):
             wrong.append("Windows said there was nothing to minimise")
         time.sleep(2)
