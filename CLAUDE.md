@@ -1114,6 +1114,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   bar #words-lane, #cap-layer over the video, wordsLayout / wordsSpot = the same sums as Python (keep in step; font served as ui/fonts/InterDisplay-Bold.otf
   from assets/fonts). Words are kept per clip while the app is open (wordDrafts). Old words box and position picker are gone, Reset moved to the panel's bottom.
   Publish to Verse posts the clip as it is, words only go on with Make my clip. Tests: quick_edit_check words_checks, /tmp/fin/tools/uitest21.py.
+  22 Dec 21:45 W'S LOG, League from the tray on 1.6.5 (36 min, screen at 4K): 270 to 327 MB in all, average 304 (391 with the window open earlier the
+  same day) = recorder 185-187, app 48-75, window 37-66 (not the 3-33 of older games). 3 F1 saves + 1 auto Double kill, no capture trouble in the match,
+  W: felt good. Minimising by itself (held) should give the same. Waiting on W's OK to release 1.6.6.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
