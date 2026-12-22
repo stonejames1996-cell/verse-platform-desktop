@@ -14,6 +14,7 @@ import secrets
 import shutil
 import socketserver
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -575,17 +576,48 @@ class ClipLibrary:
             cmd += ["-preset", "veryfast", "-crf", "20"]
         return cmd + ["-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
 
-    def _run_encode(self, make_cmd, encoder, timeout=900):
-        """Runs an encode on the GPU, falling back to the CPU if that fails."""
+    def _run_encode(self, make_cmd, encoder, timeout=900, progress=None, length=None):
+        """Runs an encode on the GPU, falling back to the CPU if that fails.
+        progress: called with 0..1 while it runs. length: a function giving the finished clip's seconds."""
         last = None
         for enc in ([encoder, "libx264"] if encoder != "libx264" else ["libx264"]):
-            r = subprocess.run(make_cmd(enc), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
-                               creationflags=NO_WINDOW | LOW_PRIORITY)
+            cmd = make_cmd(enc)
+            done, watcher, pfile = threading.Event(), None, None
+            if progress:
+                fd, pfile = tempfile.mkstemp(prefix="verse_progress_", suffix=".txt")
+                os.close(fd)
+                cmd = [cmd[0], "-progress", pfile, "-nostats"] + cmd[1:]
+                progress(0.0)
+                watcher = threading.Thread(target=self._watch_progress, args=(pfile, done, progress, length() or 1), daemon=True)
+                watcher.start()
+            try:
+                r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
+                                   creationflags=NO_WINDOW | LOW_PRIORITY)
+            finally:
+                done.set()
+                if watcher:
+                    watcher.join(2)
+                    try:
+                        os.remove(pfile)
+                    except OSError:
+                        pass
             if r.returncode == 0:
                 return True, ""
             last = r.stderr.decode(errors="replace").strip()[-300:]
             log.warning("Encode with %s failed: %s", enc, last)
         return False, last or "unknown error"
+
+    @staticmethod
+    def _watch_progress(pfile, done, progress, seconds):
+        """Turns how far FFmpeg says it has got into 0..1, until done."""
+        while not done.wait(0.3):
+            try:
+                with open(pfile, "r", encoding="utf-8", errors="replace") as f:
+                    found = re.findall(r"out_time_us=(\d+)", f.read())
+                if found:
+                    progress(min(0.99, int(found[-1]) / 1e6 / seconds))
+            except (OSError, ValueError):
+                pass
 
     def _new_clip_path(self, clip_like, suffix):
         game = clip_like.get("game") or ""
@@ -848,7 +880,7 @@ class ClipLibrary:
             return True, True
         return start >= 0.05, False
 
-    def quick_edit(self, clip_id, recipe, encoder="libx264", watermark=True, remove_voice=False):
+    def quick_edit(self, clip_id, recipe, encoder="libx264", watermark=True, remove_voice=False, progress=None):
         """Makes a finished copy of a clip from a recipe (slow-mo and zoom on the big moment, a caption,
         vertical) and adds it to the library. The clip it came from is left as it is."""
         import finishes
@@ -866,7 +898,7 @@ class ClipLibrary:
             plan.update(p)
             return c
         try:
-            ok, err = self._run_encode(cmd, encoder)
+            ok, err = self._run_encode(cmd, encoder, progress=progress, length=lambda: plan.get("out_len"))
         except finishes.RecipeError as e:
             raise ExportError(str(e))
         if not ok or not os.path.exists(out):

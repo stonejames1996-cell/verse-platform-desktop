@@ -925,3 +925,10 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-head > .btn, .look-head > button { flex: none; padding-left: 5px; padding-right: 0; font-size: 12px; }
 
 .trim-head #trim-play { margin-left: auto; }
+/* while a clip is being made */
+.making { display: inline-flex; align-items: center; gap: 12px; flex: 1; min-width: 0; max-width: 460px; }
+.making[hidden], .quick-shape-hint[hidden] { display: none; }
+.making-bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.making-bar i { display: block; width: 0; height: 100%; border-radius: 999px; background: #0DA2E7; transition: width .35s linear; }
+#making-text { min-width: 128px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.btn-make:disabled { opacity: 1; background: #d4d4d8; font-variant-numeric: tabular-nums; }

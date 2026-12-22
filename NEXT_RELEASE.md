@@ -5,6 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
+* A progress bar when you press Make my clip, with the percentage and about how long is left. If you close the clip or open another one while it's being made, it saves quietly instead of jumping back to it.
 * Simpler trim bar: the big moment marker and button are gone. Slow-mo has its own start and end now, and on auto highlights it still starts out around the kill.
 
 Not in `main` yet (each needs a real game on a real PC first):

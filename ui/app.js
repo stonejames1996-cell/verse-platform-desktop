@@ -1498,6 +1498,35 @@ function buildLookPanel() {
       el("p", { class: "muted look-note" }, "Fades the sound only. The white line on the sound bar shows it, and you'll hear it when you play the clip.")));
   applyLook();
 }
+function showMaking(b) {   // the bar beside Make my clip while it's being made. Returns what to call when it's done
+  const box = $("#making"), bar = $("#making-bar i"), text = $("#making-text"), hint = $(".quick-shape-hint");
+  let on = true, first = null;
+  const show = (p) => {
+    const pct = Math.round(p * 100);
+    bar.style.width = pct + "%";
+    $("#making-bar").setAttribute("aria-valuenow", pct);
+    b.lastChild.textContent = pct ? `Making ${pct}%` : "Making...";
+    if (p > 0 && !first) first = { t: Date.now(), p };
+    const run = first ? (Date.now() - first.t) / 1000 : 0, left = first && run > 1.5 && p - first.p > 0.04 ? (1 - p) * run / (p - first.p) : null;
+    text.textContent = !pct ? "Getting your clip ready" : left == null ? "" : left < 3 ? "Nearly done" : left < 60 ? `About ${Math.ceil(left / 5) * 5}s left` : `About ${Math.ceil(left / 60)} min left`;
+  };
+  hint.hidden = true;
+  box.hidden = false;
+  show(0);
+  (async () => {
+    while (on) {
+      await new Promise((r) => setTimeout(r, 400));
+      const p = on ? await call("quick_edit_progress") : null;
+      if (on && typeof p === "number") show(p);
+    }
+  })();
+  return (ok) => {
+    on = false;
+    if (ok) show(1);
+    box.hidden = true;
+    hint.hidden = false;
+  };
+}
 const SOUND_FADES = [["none", "No fade", 0, 0], ["quick", "Quick fade", 0.3, 0.6], ["smooth", "Smooth fade", 0.5, 0.8], ["slow", "Slow fade", 0.8, 1.2]];
 async function quickEdit(b) {
   if (b.disabled) return;
@@ -1513,19 +1542,20 @@ async function quickEdit(b) {
   const btns = $$("[data-quick]");
   btns.forEach((x) => (x.disabled = true));
   const label = b.lastChild.textContent;
-  b.lastChild.textContent = "Making...";
+  const madeFrom = openClipId, stopBar = showMaking(b);
   $("#player-video").pause();
   const q = { ...QUICK[kind], vertical: shape };
   if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
     caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, effects, fade, sound, remove_voice: $("#remove-voice").checked });
+  stopBar(!!(r && r.ok));
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
   if (r.error) return toast(r.error);
   toast("Edit saved to My clips");
   await loadClips();
-  openPlayer(r.id);
+  if (openClipId === madeFrom) openPlayer(r.id);      // closed or on another clip by now: don't pull them away from it
 }
 function setupTrim(dur) {
   trim.dur = Math.max(1, dur);

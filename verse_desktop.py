@@ -1830,17 +1830,29 @@ class Api:
             return None
         a = self._app
         r = recipe if isinstance(recipe, dict) else {}
+        self._edit_pct = 0.0
+        t = time.time()
+
+        def progress(p):
+            self._edit_pct = p
         try:
             c = a.library.quick_edit(clip_id, r, a.rec.encoder if a.rec else "libx264",
-                                     watermark=a.cfg.get("clip_watermark", True), remove_voice=bool(r.get("remove_voice")))
+                                     watermark=a.cfg.get("clip_watermark", True), remove_voice=bool(r.get("remove_voice")),
+                                     progress=progress)
         except ExportError as e:
             return {"error": str(e)}
         except Exception as e:
             log.exception("Quick edit failed")
             return {"error": f"Couldn't make the edit ({e})"}
-        log.info("Quick edit made: %s (%.1fs)", c.get("edited"), c.get("duration") or 0)
+        log.info("Quick edit made: %s (%.1fs long, took %.1fs)", c.get("edited"), c.get("duration") or 0, time.time() - t)
         a.bump()
         return {"ok": True, "id": c["id"], "title": c["title"]}
+
+    def quick_edit_progress(self):
+        """How far the clip that's being made has got, 0 to 1."""
+        if not self._from_library():
+            return None
+        return getattr(self, "_edit_pct", 0.0)
 
     def recap_preview(self):
         if not self._from_library():

@@ -399,7 +399,10 @@ def run(ff):
             t = time.time()
             wrong = []
             try:
-                new = lib.quick_edit(clip["id"], recipe, "libx264", watermark=True)
+                steps = []
+                new = lib.quick_edit(clip["id"], recipe, "libx264", watermark=True, progress=steps.append)
+                if steps != sorted(steps) or not steps or max(steps) > 1 or (time.time() - t > 4 and len({round(x, 2) for x in steps}) < 4):
+                    wrong.append(f"progress went {[round(x, 2) for x in steps][:12]}")
                 out = lib.abs_path(new)
                 w, h, fps = library.probe_video(ff, out)
                 dur = library.probe_duration(ff, out)
