@@ -352,5 +352,16 @@ try:
 except Exception as e:
     print("stop test skipped or failed:", repr(e)[:200])
 
+# ---- how much room the installed app takes (for information)
+try:
+    sizes = sorted(((os.path.getsize(os.path.join(d, f)), os.path.relpath(os.path.join(d, f), "dist"))
+                    for d, _, fs in os.walk("dist") for f in fs), reverse=True)
+    if sizes:
+        print(f"\ninstalled size: {sum(s for s, _ in sizes) / 1e6:.1f} MB in {len(sizes)} files, biggest:")
+        for s, n in sizes[:20]:
+            print(f"  {s / 1e6:6.1f} MB  {n}")
+except Exception as e:
+    print("size check skipped:", repr(e)[:200])
+
 print("\nPROBLEMS:" if problems else "\nAll good", *problems, sep="\n  ")
 sys.exit(1 if problems else 0)
