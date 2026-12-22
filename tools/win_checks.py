@@ -239,7 +239,7 @@ except Exception as e:
 try:
     import time, truststore, urllib.request
     truststore.inject_into_ssl()
-    with urllib.request.urlopen("https://api.github.com/repos/stonejames1996-cell/verse-platform-desktop/releases/latest", timeout=20) as r:
+    with urllib.request.urlopen("https://api.github.com/zen", timeout=20) as r:
         print("truststore https ok:", r.status)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import rewind_core as rc

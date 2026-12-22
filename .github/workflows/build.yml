@@ -45,7 +45,7 @@ jobs:
         env:
           SQUAD_RELAY_SECRET: ${{ secrets.SQUAD_RELAY_SECRET }}
         run: |
-          # baked into the installer only, never committed (the repo is public)
+          # baked into the installer only, never committed (anyone with the installer could dig it out, so it only unlocks the relay)
           if ($env:SQUAD_RELAY_SECRET) { Set-Content squad_secret.txt $env:SQUAD_RELAY_SECRET -NoNewline -Encoding ascii }
           else { Write-Host "No SQUAD_RELAY_SECRET set, Squad POV won't be able to reach Verse" }
 
