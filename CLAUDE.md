@@ -1138,6 +1138,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 22:18 W, DOWNLOAD PAGE IDEAS (tomorrow, nothing built): a simple three step section like Ascent's "Up and running in three steps", in our own words and look;
   and the "View your clip" mock is out of date (old cyan, Blurred background / Centre crop buttons that are gone): redo it as the current video editor (Verse blue, sound bar,
   Slow-mo / Colour / Sound / Words tabs, Verse Presets, captions, Make my clip). Also the held figures box (22:15). Draft first, then builder, W publishes.
+  23 Dec 06:55 DOWNLOAD PAGE DRAFT (nothing built on the site yet): canvas https://claude.ai/artifact/9F2SULiZuPpTSXZ7FcM9z6 (source /home/claude/dlpage: shots.py = real editor
+  pictures, motion.py = moving tiles, look.py = local check). Three steps (replaces How it works + How to install), Edit your clip (Slow-mo / Colour / Captions tabs, preset on
+  Original, W's ask), Light on your PC (155 MB, about 300 MB, under 6%). W likes it; tiles 2 and 3 play, step 1 has a small downloading, installing, ready loop (idea from Ascent's page,
+  our own look). On the site use real muted looping videos and stop them for people with reduced motion. The sound bar in the pictures is from another clip (this one has no sound).
+  Also seen: with Zoom in on, Verse's own card is zoomed with the picture and its corner is cut (keep_graph only runs for colour, presets and effects): offered to W.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
