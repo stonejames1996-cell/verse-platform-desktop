@@ -1143,6 +1143,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Original, W's ask), Light on your PC (155 MB, about 300 MB, under 6%). W likes it; tiles 2 and 3 play, step 1 has a small downloading, installing, ready loop (idea from Ascent's page,
   our own look). On the site use real muted looping videos and stop them for people with reduced motion. The sound bar in the pictures is from another clip (this one has no sound).
   Also seen: with Zoom in on, Verse's own card is zoomed with the picture and its corner is cut (keep_graph only runs for colour, presets and effects): offered to W.
+  23 Dec 07:35 DOWNLOAD PAGE SENT TO THE BUILDER (W: "we can send to the builder"; preview only, NEEDS CHECK then W publishes). Light on your PC redrawn (W wanted it cooler): a circuit
+  board with a drive, a processor with our V (6 of 100 pins lit) and memory (300 MB of 16 GB lit), dlpage/board.py. All files + layout reference on site-assets/download (step-play,
+  step-edit, editor-*, pc-*.svg, draft-desktop.html, draft-phone.html). Going: View your clip, How it works, What it does, How to install. Staying: hero, games, Match analysis,
+  recording bar (now Verse blue), FAQ + a new Windows protected my PC question.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
