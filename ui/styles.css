@@ -917,3 +917,10 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .look-tiles.big { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px 12px; margin: 4px 0 14px; }
 .look-tiles.big .look-tile { font-size: 13px; }
 .look-in.browsing .look-tiles, .look-in.browsing .looks-top, .look-in.browsing .my-looks-wrap { display: none; }
+/* the playhead can be grabbed: the invisible ::after is the part you hold, only the dot while it stands on a handle */
+.trim-track .trim-playhead { pointer-events: none; z-index: 4; }
+.trim-playhead::before { transition: transform .12s; }
+.trim-playhead::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 20px; margin-left: -10px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+.trim-playhead.on-grip::after { bottom: auto; height: 18px; }
+.trim-playhead:hover::before, .trim-playhead.dragging::before { transform: scale(1.3); }
+.trim-wave { cursor: pointer; touch-action: none; }

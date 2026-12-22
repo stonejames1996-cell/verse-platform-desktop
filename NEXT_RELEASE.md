@@ -5,7 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Drag the white playhead on the trim bar to move through your clip. You can also click anywhere on the trim bar or the sound bar to jump there.
+* Clicking inside the blue box no longer sends you back to the start of the part you picked.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

@@ -905,7 +905,8 @@ function setupSlowDrag() {   // drag the striped part to move it, or its ends to
     ev.stopPropagation();
   });
   e.addEventListener("pointermove", (ev) => {
-    if (!from) return;
+    if (!from || (!from.moved && Math.abs(ev.clientX - from.x) < CLICK_PX)) return;
+    from.moved = true;
     const d = ((ev.clientX - from.x) / from.w) * trim.dur;
     if (from.end === "a") setSlow(Math.min(from.a + d, from.b - SLOW_MIN), from.b);
     else if (from.end === "b") setSlow(from.a, Math.max(from.b + d, from.a + SLOW_MIN));
@@ -916,8 +917,10 @@ function setupSlowDrag() {   // drag the striped part to move it, or its ends to
   });
   const up = () => {
     if (!from) return;
+    const { moved, x } = from;
     from = null;
     e.classList.remove("dragging");
+    if (!moved) return scrubTo(x);
     const span = slowSpan();
     if (span) $("#player-video").currentTime = Math.max(0, span[0] - 0.5);   // jump to just before it to watch
   };
@@ -1708,7 +1711,11 @@ function updatePlayhead() {
   drawLut();
   drawVertBg();
   if (!v.paused) drawGrain();
-  $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
+  const head = $("#trim-playhead"), px = $("#trim-track").clientWidth / trim.dur;
+  head.style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
+  // standing on a handle only its dot can be grabbed, so the handle underneath still works
+  const ends = [trim.start, trim.end, ...((look.slowOn && slowSpan()) || [])];
+  head.classList.toggle("on-grip", ends.some((x) => Math.abs(x - t) * px < 24));
   drawWave();
   const veil = $("#fade-veil");
   let a = fadeAmount(t);
@@ -1756,12 +1763,41 @@ function onTrimInput(which) {
   v.currentTime = which === "start" ? trim.start : Math.max(trim.start, trim.end - 1);
   renderTrim();
 }
-// dragging the blue box slides the whole part along, keeping its length
+// moves the video to where the pointer is on the bar
+function scrubTo(x) {
+  const r = $("#trim-track").getBoundingClientRect(), v = $("#player-video");
+  if (!trim.dur || !r.width) return;
+  stopAt = null;
+  v.currentTime = Math.min(trim.dur, Math.max(0, ((x - r.left) / r.width) * trim.dur));
+  updatePlayhead();
+}
+// holds the video still while the pointer is down on "on", follows it, and carries on playing after if it was playing
+function startScrub(on, e, offset = 0) {
+  if (!trim.dur || e.button) return;
+  const v = $("#player-video"), wasPlaying = !v.paused, head = $("#trim-playhead");
+  v.pause();
+  on.setPointerCapture(e.pointerId);
+  head.classList.add("dragging");
+  if (!offset) scrubTo(e.clientX);
+  const move = (m) => scrubTo(m.clientX - offset);
+  const up = () => {
+    on.removeEventListener("pointermove", move);
+    for (const ev of ["pointerup", "pointercancel"]) on.removeEventListener(ev, up);
+    head.classList.remove("dragging");
+    if (wasPlaying) v.play().catch(() => {});
+  };
+  on.addEventListener("pointermove", move);
+  for (const ev of ["pointerup", "pointercancel"]) on.addEventListener(ev, up);
+  e.preventDefault();
+}
+const CLICK_PX = 4;      // less movement than this is a click, not a drag
+// dragging the blue box slides the whole part along, keeping its length. A plain click moves the playhead there
 function setupTrimDrag() {
   const fill = $("#trim-fill"), track = $("#trim-track");
   let from = null;
   fill.addEventListener("pointerdown", (e) => {
-    if (trim.end - trim.start >= trim.dur - 0.05) return;   // the whole clip is picked: nothing to slide
+    if (e.button) return;
+    if (trim.end - trim.start >= trim.dur - 0.05) return startScrub(fill, e);   // the whole clip is picked: nothing to slide
     from = { x: e.clientX, start: trim.start, len: trim.end - trim.start, w: track.getBoundingClientRect().width };
     fill.setPointerCapture(e.pointerId);
     fill.classList.add("dragging");
@@ -1769,6 +1805,8 @@ function setupTrimDrag() {
   });
   fill.addEventListener("pointermove", (e) => {
     if (!from) return;
+    if (!from.moved && Math.abs(e.clientX - from.x) < CLICK_PX) return;
+    from.moved = true;
     const moved = ((e.clientX - from.x) / from.w) * trim.dur;
     trim.start = Math.min(trim.dur - from.len, Math.max(0, from.start + moved));
     trim.end = trim.start + from.len;
@@ -1778,9 +1816,11 @@ function setupTrimDrag() {
   });
   const end = () => {
     if (!from) return;
+    const { moved, x } = from;
     from = null;
     fill.classList.remove("dragging");
-    $("#player-video").currentTime = trim.start;
+    if (moved) $("#player-video").currentTime = trim.start;
+    else scrubTo(x);
   };
   fill.addEventListener("pointerup", end);
   fill.addEventListener("pointercancel", end);
@@ -2083,22 +2123,14 @@ function wire() {
   for (const ev of ["play", "pause", "seeked", "loadedmetadata"]) $("#player-video").addEventListener(ev, followVideo);
   $("#stage").addEventListener("pointerleave", updatePlayhead);
   $("#stage").addEventListener("pointerenter", updatePlayhead);
-  // click or drag on the bar outside the blue box to move through the video
-  $("#trim-track").addEventListener("pointerdown", (e) => {
-    if (e.target !== e.currentTarget || !trim.dur) return;
-    const track = e.currentTarget, v = $("#player-video");
-    const seek = (x) => {
-      const r = track.getBoundingClientRect();
-      v.currentTime = Math.min(trim.dur, Math.max(0, ((x - r.left) / r.width) * trim.dur));
-      updatePlayhead();
-    };
-    seek(e.clientX);
-    track.setPointerCapture(e.pointerId);
-    const move = (m) => seek(m.clientX);
-    const up = () => { track.removeEventListener("pointermove", move); track.removeEventListener("pointerup", up); };
-    track.addEventListener("pointermove", move);
-    track.addEventListener("pointerup", up);
+  // drag the playhead, or click or drag on the bar outside the blue box or on the sound bar, to move through the video
+  $("#trim-playhead").addEventListener("pointerdown", (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.stopPropagation();
+    startScrub(e.currentTarget, e, (e.clientX - (r.left + r.width / 2)) || 0.01);      // keeps its distance to the pointer, so it never jumps
   });
+  $("#trim-track").addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget) startScrub(e.currentTarget, e); });
+  $("#trim-wave-box").addEventListener("pointerdown", (e) => startScrub(e.currentTarget, e));
   setupTrimDrag();
   setupCaptionDrag();
   for (const t of $$(".ed-tab")) t.addEventListener("click", () => { edTab = t.dataset.ed; edShown = 24; renderEditor(); });
