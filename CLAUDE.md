@@ -1127,6 +1127,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 22:10 DECIDED-ISH (W's friend, Claude agrees): keep the rolling recording on disk, don't copy the RAM buffer. Crash check in the code: after a crash the footage stays in
   %TEMP%\VersePlatform\buffer_<old pid>, but nothing offers it back and nothing deletes it (~350 MB per crash at 20 Mbit). IDEA offered to W, not built: on start, offer to save
   leftover footage as a clip, then tidy old folders (never one whose process is still running).
+  22 Dec 22:15 W: Download page shows OUR figures only, no comparison with other apps; the Ascent comparison is just for us. Figures so far: 155 MB installed, about 300 MB while
+  recording League at 4K (270-327, one game, one PC), CPU app under 1% + recorder under 5%. Confirm with a 1.6.6 game before they go up (builder job, W publishes).
+  Drive writes: ~9 GB an hour at 20 Mbit, fine on SSDs. IDEA from W's friend, not urgent: on spinning drives use longer chunks (10-30s) or show a one-time note.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
