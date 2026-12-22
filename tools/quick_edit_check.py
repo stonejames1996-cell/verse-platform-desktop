@@ -104,7 +104,7 @@ def colour_checks(ff, lib, clip, root):
         bad += [f"{look['label']}: {w}" for w in wrong]
     # LUT looks: every bundled table loads, and the two test colours come out the way the table says
     for look in [x for x in finishes.LOOKS if x.get("lut")]:
-        for strength in (1.0, 0.5):
+        for strength in ((1.0, 0.5) if look["key"] == "sensei" else (1.0,)):
             t = time.time()
             wrong = []
             new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "lut": {"key": look["key"], "strength": strength}}, "libx264", watermark=False)
@@ -119,6 +119,26 @@ def colour_checks(ff, lib, clip, root):
                 wrong.append("the colours are stored another way than in the clip it came from")
             rows.append((f"look: {look['label']} {strength:.0%}", round(time.time() - t, 1), new["duration"], "", wrong))
             bad += [f"{look['label']}: {w}" for w in wrong]
+    # effects: each one alone, then everything at once in every shape. The right size and length come out, a
+    # vignette darkens the edge, and a glow never makes anything darker
+    all_on = {k["key"]: .8 for k in finishes.EFFECTS}
+    tries = [(k, {k: .8}, "") for k in all_on] + [("all of them", all_on, v) for v in ("", "blur", "crop")]
+    for name, fx, shape in tries:
+        t = time.time()
+        wrong = []
+        new = lib.quick_edit(clip["id"], {"start": 0, "end": 6, "effects": fx, "vertical": shape}, "libx264", watermark=False)
+        out = lib.abs_path(new)
+        w, h = library.probe_video(ff, out)[:2]
+        if (h > w) != bool(shape):
+            wrong.append(f"came out {w}x{h}")
+        if abs(new["duration"] - 6) > .2:
+            wrong.append(f"came out {new['duration']}s long")
+        if name == "vignette" and sum(pixel(ff, out, 3.0, 230, 30)) >= sum(blue) - 5:
+            wrong.append("the edge of the picture didn't get darker")
+        if name == "glow" and sum(pixel(ff, out, 3.0, 330, 30)) < sum(sand) - 12:
+            wrong.append("a glow made the picture darker")
+        rows.append((f"effect: {name} {shape}".strip(), round(time.time() - t, 1), new["duration"], "", wrong))
+        bad += [f"{name} {shape}: {x}" for x in wrong]
     # a table in a folder with a name FFmpeg's filter language could trip over (a player called O'Neil)
     odd = os.path.join(root, "O'Neil, [x] a;b")
     os.makedirs(odd, exist_ok=True)

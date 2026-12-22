@@ -705,12 +705,21 @@ class ClipLibrary:
         if p["colour"]:      # before the cards and the words, so only the game picture changes colour
             parts.append(f"{vlabel}{','.join(finishes.colour_filters(p['colour']))}[cv]")
             vlabel = "[cv]"
-        if p["lut"]:
-            parts.append(f"{vlabel}{','.join(finishes.lut_filters(p['lut'], probe_matrix(self.ff, src)))}[lv]")
-            vlabel = "[lv]"
+        fx = p["effects"]
+        if p["lut"] or fx:
+            g, vlabel = finishes.picture_graph(p["lut"], fx, width, height, probe_matrix(self.ff, src), vlabel)
+            if g:
+                parts.append(g)
         out_w, out_h = (1080, 1920) if p["vertical"] else (width, height)
         if p["vertical"]:
             g, vlabel = finishes.vertical_graph(p["vertical"], vlabel)
+            parts.append(g)
+        if fx.get("vignette"):       # these two go on the finished frame, vertical or not
+            cmd += ["-i", finishes.vignette_png(out_w, out_h, fx["vignette"])]
+            parts.append(f"{vlabel}[{n_in}:v]overlay=0:0[vg]")
+            vlabel, n_in = "[vg]", n_in + 1
+        if fx.get("grain"):
+            g, vlabel = finishes.grain_graph(fx["grain"], out_w, out_h, vlabel)
             parts.append(g)
         tag, hl_card = self._cards_needed(clip, p["start"], p["vertical"], watermark)
         if tag:
@@ -788,7 +797,7 @@ class ClipLibrary:
             c = self.clips.get(new["id"])
             if c:
                 c["title"] = f"{clip.get('title') or 'Clip'} (edit)"
-                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "fade") if plan.get(k)}
+                c["edited"] = {k: plan[k] for k in ("slowmo", "slow", "zoom", "vertical", "caption", "colour", "lut", "effects", "fade") if plan.get(k)}
                 c["watermarked"] = True
                 if plan.get("vertical"):
                     c["vertical"] = True

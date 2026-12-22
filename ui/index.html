@@ -552,11 +552,22 @@
       <canvas class="vert-bg" id="vert-bg" hidden aria-hidden="true"></canvas>
       <canvas class="lut-view" id="lut-view" hidden aria-hidden="true"></canvas>
       <video id="player-video" controls preload="metadata"></video>
+      <canvas class="fx-over" id="fx-vignette" hidden aria-hidden="true"></canvas>
+      <canvas class="fx-over fx-grain" id="fx-grain" hidden aria-hidden="true"></canvas>
       <div class="fade-veil" id="fade-veil" aria-hidden="true"></div>
       <div class="cap-preview" id="cap-preview" hidden title="Drag the words up or down to move them"></div>
       <aside class="look" id="look" hidden aria-label="Slow-mo, colour and fades"><div class="look-in" id="look-in"></div></aside>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="look-filter" color-interpolation-filters="sRGB"><feColorMatrix id="look-matrix" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
+    <section class="looks-browser" id="looks-browser" hidden aria-label="Verse Presets">
+      <div class="looks-browser-top"><strong>Verse Presets</strong><span class="muted">Pick one and watch your clip change above</span>
+        <button class="btn btn-sm btn-make" type="button" id="looks-done">Done</button></div>
+      <div class="looks-scroll">
+        <div class="look-sub">All presets <b id="looks-count"></b></div>
+        <div class="look-tiles big" id="looks-all"></div>
+        <div id="looks-mine" hidden><div class="look-sub">My presets <b id="looks-mine-count"></b></div><div class="look-tiles big my-looks"></div></div>
+      </div>
+    </section>
     <div class="trim" id="trim">
       <div class="trim-head">
         <strong>Choose the part to post</strong>

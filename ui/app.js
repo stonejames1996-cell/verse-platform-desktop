@@ -796,10 +796,20 @@ let lookOpen = true;
 let lookTab = "slowmo";
 let lookLuma = "601";   // how the open clip stores its colours (asked from the app when a clip opens)
 const POS_LABEL = { auto: "Words: best spot", top: "Words: top", middle: "Words: middle", bottom: "Words: bottom", custom: "Words: where you put them" };
+const isFx = (k) => !!OPT && OPT.effects.some((c) => c.key === k);
+const sliders = () => (OPT ? [...OPT.controls, ...OPT.effects] : []);
+function lookFx() {   // the effects on now: the picked look's own (at its strength), or the sliders
+  if (!OPT) return {};
+  const l = look.preset && OPT.looks.find((x) => x.key === look.preset), src = l ? l.fx || {} : look.preset ? {} : look.values;
+  const s = l ? Math.min(1, look.strength) : 1, out = {};
+  for (const c of OPT.effects) if ((src[c.key] || 0) * s > 0.004) out[c.key] = Math.round(src[c.key] * s * 1000) / 1000;
+  if (out.glow && src.glow_tint) out.glow_tint = src.glow_tint;
+  return out;
+}
+const colourOnly = (v) => Object.fromEntries(Object.entries(v).filter(([k]) => !isFx(k)));
 function offDefault(values) {   // only the controls moved off their resting value
   const out = {};
-  if (!OPT) return out;
-  for (const c of OPT.controls) {
+  for (const c of sliders()) {
     const v = values[c.key];
     if (v != null && Math.abs(v - c.default) > 0.004) out[c.key] = Math.round(v * 1000) / 1000;
   }
@@ -927,23 +937,27 @@ function renderSlowSpan() {   // the slow part drawn on the trim bar
   e.title = `Slow-mo: ${(b - a).toFixed(1)}s of the clip at ${Math.round(look.slowSpeed * 100)}% speed`;
 }
 function applyLook(show = true) {
-  const v = lookValues(), on = Object.keys(v).length > 0, shown = shownValues();
-  const fit = applyLut(show);
+  const v = lookValues(), on = Object.keys(colourOnly(v)).length > 0, shown = shownValues();
+  const fit = applyLut(show, v);
+  shownFx = show ? lookFx() : {};
+  drawVignette();
+  drawGrain(true);
   $("#look-matrix").setAttribute("values",
     (fit || colourMatrix(v)).map((r) => `${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(" ") + " 0 0 0 1 0");
   $("#player-video").classList.toggle("look-on", (on && show) || !!fit);   // .lut-on wins over it outside full screen
   const fadeOn = look.fadeIn > 0 || look.fadeOut > 0;
   $("#look").hidden = !OPT;   // always beside the video
-  $("#vert-bg").style.filter = (on && show) || (fit && !lutShown) ? "url(#look-filter)" : "";
+  $("#vert-bg").style.filter = !lutShown && ((on && show) || fit) ? "url(#look-filter)" : "";
   $("#stage").classList.toggle("with-look", !$("#look").hidden);
   renderFadeRamps();
   renderSlowSpan();
   updatePlayhead();
   renderCaption();
   if (!OPT) return;
+  $("#looks-browser").hidden = !browsing;
   for (const tab of $$("#look-in .look-tab")) tab.setAttribute("aria-selected", String(tab.dataset.tab === lookTab));
   for (const page of $$("#look-in .look-page")) page.hidden = page.dataset.tab !== lookTab;
-  for (const c of OPT.controls) {
+  for (const c of sliders()) {
     const val = shown[c.key] == null ? c.default : shown[c.key];
     const r = $(`#look-in input[data-key="${c.key}"]`);
     if (r && Math.abs(Number(r.value) - val) > 1e-6) r.value = val;
@@ -953,7 +967,7 @@ function applyLook(show = true) {
   // A preset shows only its strength; the sliders are for making your own
   $("#look-own").hidden = !look.own;
   $("#look-save-btn").hidden = !look.own;
-  $("#look-own-chip").classList.toggle("on", look.own && !myLooks.some((m) => sameValues(offDefault(look.values), m.values)));
+  for (const b of $$(".look-tile.own")) b.classList.toggle("on", look.own && !myLooks.some((m) => sameValues(offDefault(look.values), m.values)));
   if (!look.own) savingLook = false;
   const sRow = $("#look-strength-row"), hasLook = !!look.preset && look.preset !== "original";
   sRow.hidden = !hasLook;
@@ -961,7 +975,7 @@ function applyLook(show = true) {
   $("#look-strength").max = lutOf() ? 1 : OPT.strength.max;   // a table look stops at 100%, past it colours flip
   if (Number($("#look-strength").value) !== look.strength) $("#look-strength").value = look.strength;
   $("#look-strength-out").textContent = hasLook ? Math.round(look.strength * 100) + "%" : "";
-  for (const chip of $$("#look-in .look-tile[data-look]"))
+  for (const chip of $$(".look-tile[data-look]"))
     chip.classList.toggle("on", chip.dataset.look === (look.preset || (look.own ? "" : "original")));
   // slow-mo tab
   const span = slowSpan();
@@ -991,7 +1005,7 @@ function applyLook(show = true) {
   renderMyLooks();
 }
 // ---- little pictures of each look, made from the frame the clip is on
-const TILE_W = 112, TILE_H = 63;
+const TILE_W = 176, TILE_H = 99;
 let tileFrame = null;    // that frame, small, untouched
 function tilePicture(cv, l) {   // l: a look from the app, or one of the player's own
   if (!tileFrame) return;
@@ -1019,7 +1033,85 @@ function tilePicture(cv, l) {   // l: a look from the app, or one of the player'
       out[i + 3] = 255;
     }
   }
-  cv.getContext("2d").putImageData(img, 0, 0);
+  const g = cv.getContext("2d"), fx = l.fx || l.values || {};
+  g.putImageData(img, 0, 0);
+  if (fx.glow) {   // same idea as the real glow, small
+    const lit = new ImageData(TILE_W, TILE_H), t = OPT.fx.glow_from * 255, k = fx.glow * OPT.fx.glow_gain / (1 - OPT.fx.glow_from), tint = fx.glow_tint || [1, 1, 1];
+    for (let i = 0; i < out.length; i += 4) { for (let c = 0; c < 3; c++) lit.data[i + c] = Math.max(0, out[i + c] - t) * k * tint[c]; lit.data[i + 3] = 255; }
+    const c2 = Object.assign(document.createElement("canvas"), { width: TILE_W, height: TILE_H });
+    c2.getContext("2d").putImageData(lit, 0, 0);
+    g.save();
+    g.globalCompositeOperation = "screen";
+    g.filter = `blur(${OPT.fx.glow_blur * TILE_H / OPT.fx.glow_h}px)`;
+    g.drawImage(c2, 0, 0);
+    g.restore();
+  }
+  if (fx.grain) {
+    g.save();
+    g.globalCompositeOperation = "overlay";
+    g.globalAlpha = Math.min(1, fx.grain);
+    g.drawImage(grainTile(0), 0, 0);
+    g.restore();
+  }
+  if (fx.vignette) g.drawImage(vignettePicture(fx.vignette), 0, 0, TILE_W, TILE_H);
+}
+// ---- effects that lie over the finished frame: vignette and film grain (finishes.vignette_at, grain_graph)
+let shownFx = {};
+const vigKept = {};
+function vignettePicture(amount) {
+  const key = Math.round(amount * 100);
+  if (vigKept[key]) return vigKept[key];
+  const W = 160, H = 90, f = OPT.fx, cv = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const im = new ImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const x = (i % W + 0.5) / W * 2 - 1, y = (Math.floor(i / W) + 0.5) / H * 2 - 1;
+    const d = Math.min(1, Math.max(0, (Math.sqrt((x * x + y * y) / 2) - f.vig_from) / (f.vig_to - f.vig_from)));
+    im.data[i * 4 + 3] = 255 * amount * f.vig_dark * d * d * (3 - 2 * d);
+  }
+  cv.getContext("2d").putImageData(im, 0, 0);
+  return (vigKept[key] = cv);
+}
+function overFrame(e) {   // lay an effect exactly over the picture
+  const b = videoBox();
+  Object.assign(e.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+  return b;
+}
+function drawVignette() {
+  const cv = $("#fx-vignette");
+  cv.hidden = !shownFx.vignette;
+  if (cv.hidden) return;
+  overFrame(cv);
+  const g = cv.getContext("2d"), pic = vignettePicture(shownFx.vignette);
+  if (cv.width !== pic.width) { cv.width = pic.width; cv.height = pic.height; }
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.drawImage(pic, 0, 0);
+}
+const grainKept = [];
+function grainTile(i) {   // squares of soft noise around middle grey, made once
+  if (grainKept[i]) return grainKept[i];
+  const n = 256, cv = Object.assign(document.createElement("canvas"), { width: n, height: n }), im = new ImageData(n, n);
+  for (let k = 0; k < n * n; k++) {
+    const r = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
+    im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = 128 + r * OPT.fx.grain_noise / 1.732 * 1.164;
+    im.data[k * 4 + 3] = 255;
+  }
+  cv.getContext("2d").putImageData(im, 0, 0);
+  return (grainKept[i] = cv);
+}
+let grainAt = 0;
+function drawGrain(now) {
+  const cv = $("#fx-grain");
+  cv.hidden = !shownFx.grain;
+  if (cv.hidden) return;
+  const t = performance.now();
+  if (!now && t - grainAt < 1000 / OPT.fx.grain_fps) return;
+  grainAt = t;
+  const b = overFrame(cv), k = OPT.fx.grain_h / 1.5 / Math.min(b.w, b.h);
+  const w = Math.round(b.w * k), h = Math.round(b.h * k);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"), tile = grainTile(Math.floor(Math.random() * 4)), ox = Math.random() * 256 | 0, oy = Math.random() * 256 | 0;
+  for (let y = -oy; y < h; y += 256) for (let x = -ox; x < w; x += 256) g.drawImage(tile, x, y);
+  cv.style.opacity = shownFx.grain;
 }
 function paintTiles(fresh) {   // fresh: the clip is on another frame now
   if (!OPT || lookTab !== "colour" || $("#player").hidden) return;
@@ -1033,38 +1125,42 @@ function paintTiles(fresh) {   // fresh: the clip is on another frame now
   }
   for (const l of OPT.looks) {
     if (l.lut) loadLut(l.key);
-    tilePicture($(`#look-in canvas[data-tile="${l.key}"]`), l);
+    for (const cv of $$(`canvas[data-tile="${l.key}"]`)) if (cv.offsetParent) tilePicture(cv, l);
   }
-  $$("#my-looks canvas").forEach((cv, i) => { if (myLooks[i]) tilePicture(cv, myLooks[i]); });
+  for (const box of $$(".my-looks")) $$("canvas", box).forEach((cv, i) => { if (myLooks[i] && cv.offsetParent) tilePicture(cv, myLooks[i]); });
 }
 const tileCanvas = (attrs = {}) => el("canvas", { width: TILE_W, height: TILE_H, "aria-hidden": "true", ...attrs });
 let myLooks = [];
-let myShown = null;     // the list the My looks tiles were last built from
 let savingLook = false;
 const sameValues = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every((x) => Math.abs(a[x] - (b[x] ?? 1e9)) < 0.0015); };
 function renderMyLooks() {
-  const box = $("#my-looks");
-  if (!box) return;
+  if (!$("#my-looks")) return;
   const now = look.preset ? null : offDefault(look.values);
-  if (myShown !== myLooks || box.childElementCount !== myLooks.length) {
-    myShown = myLooks;
-    box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-tile mine", title: `Use your look "${m.name}"` },
+  let built = false;
+  for (const box of $$(".my-looks")) {
+    if (box.shown !== myLooks) {
+    box.shown = myLooks;
+    built = true;
+    box.replaceChildren(...myLooks.map((m) => el("span", { class: "look-tile mine", title: `Use your preset "${m.name}"` },
     el("button", { type: "button", class: "mine-use", onclick: () => { look.preset = null; look.own = true; look.strength = 1; look.values = { ...m.values }; applyLook(); } }, tileCanvas(), el("span", {}, m.name)),
     el("button", { type: "button", class: "mine-x", title: `Remove "${m.name}"`, "aria-label": `Remove ${m.name}`,
       onclick: async () => { const r = await call("delete_my_look", m.name); if (r && r.my_looks) { myLooks = r.my_looks; renderMyLooks(); toast(`Removed "${m.name}"`); } } }, "\u00d7"))));
-    paintTiles();
+    }
+    myLooks.forEach((m, i) => box.children[i].classList.toggle("on", !!now && sameValues(now, m.values)));
   }
-  myLooks.forEach((m, i) => box.children[i].classList.toggle("on", !!now && sameValues(now, m.values)));
+  $("#looks-mine").hidden = !myLooks.length;
+  $("#looks-mine-count").textContent = myLooks.length;
+  if (built) paintTiles();
   $("#my-looks-wrap").hidden = !myLooks.length && !savingLook;
   $("#my-looks-empty").hidden = !!myLooks.length;
   const canSave = Object.keys(lookValues()).length > 0;
   $("#look-save-btn").disabled = !canSave;
-  $("#look-save-btn").title = canSave ? "Keep this colour so you can use it on other clips" : "Pick a look or move a slider first";
+  $("#look-save-btn").title = canSave ? "Keep this colour so you can use it on other clips" : "Pick a preset or move a slider first";
   $("#look-save-row").hidden = !savingLook;
 }
 async function saveMyLook() {
   const name = $("#look-save-name").value.trim();
-  if (!name) return toast("Give your look a name first");
+  if (!name) return toast("Give your preset a name first");
   const r = await call("save_my_look", name, lookValues());
   if (!r) return;
   if (r.error) return toast(r.error);
@@ -1072,13 +1168,14 @@ async function saveMyLook() {
   savingLook = false;
   look.preset = null; look.values = { ...myLooks.find((m) => m.name.toLowerCase() === name.toLowerCase()).values }; look.strength = 1;
   applyLook();
-  toast(`Saved "${name}". It's under My looks on every clip`);
+  toast(`Saved "${name}". It's under My presets on every clip`);
 }
 // ---- looks that are a colour table (LUT). The page's own colour filter can't do these, so the video is drawn
 // through the table on a canvas behind it, and the video itself only shows its buttons (see .lut-on).
 const luts = {};       // key -> { size, data } as loaded from the app, or "loading"
 let lutGl = null;      // { gl, ... } once set up, false when this PC can't
 let lutShown = false;
+let fitFor = "", fitKept = null;
 const lutOf = () => { const l = OPT && look.preset && OPT.looks.find((x) => x.key === look.preset); return l && l.lut ? l.key : null; };
 function lutRecipe() {
   return lutOf() && look.strength > 0 ? { key: look.preset, strength: look.strength } : null;
@@ -1100,73 +1197,137 @@ function lutSetup() {
   lutGl = false;
   const cv = $("#lut-view"), gl = cv.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return lutGl;
-  const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const p = gl.createProgram();
-  gl.attachShader(p, make(gl.VERTEX_SHADER, `#version 300 es
-    out vec2 uv;
-    void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; uv = vec2(q.x, 1.0 - q.y); gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }`));
-  // tetrahedral, the same way FFmpeg reads between the table's points
-  gl.attachShader(p, make(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; precision highp sampler3D;
-    in vec2 uv; out vec4 o; uniform sampler2D pic; uniform sampler3D lut; uniform int n;
-    vec3 at(ivec3 i) { return texelFetch(lut, min(i, ivec3(n - 1)), 0).rgb; }
-    void main() {
-      vec3 s = clamp(texture(pic, uv).rgb, 0.0, 1.0) * float(n - 1);
-      ivec3 i = ivec3(floor(s)); vec3 d = s - vec3(i);
-      vec3 a = at(i), z = at(i + 1), c;
-      if (d.r > d.g) {
-        if (d.g > d.b) c = (1.-d.r)*a + (d.r-d.g)*at(i+ivec3(1,0,0)) + (d.g-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
-        else if (d.r > d.b) c = (1.-d.r)*a + (d.r-d.b)*at(i+ivec3(1,0,0)) + (d.b-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
-        else c = (1.-d.b)*a + (d.b-d.r)*at(i+ivec3(0,0,1)) + (d.r-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
-      } else {
-        if (d.b > d.g) c = (1.-d.b)*a + (d.b-d.g)*at(i+ivec3(0,0,1)) + (d.g-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
-        else if (d.b > d.r) c = (1.-d.g)*a + (d.g-d.b)*at(i+ivec3(0,1,0)) + (d.b-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
-        else c = (1.-d.g)*a + (d.g-d.r)*at(i+ivec3(0,1,0)) + (d.r-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
-      }
-      o = vec4(c, 1.0);
-    }`));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return lutGl;
-  gl.useProgram(p);
+  const make = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, "#version 300 es\n" + src); gl.compileShader(x); return x; };
+  const program = (body) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, make(gl.VERTEX_SHADER, `uniform bool flip; out vec2 uv;
+      void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; uv = vec2(q.x, flip ? 1.0 - q.y : q.y); gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }`));
+    gl.attachShader(p, make(gl.FRAGMENT_SHADER, "precision highp float; precision highp sampler3D; in vec2 uv; out vec4 o;\n" + body));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link");
+    const at = {};
+    return { p, u: (n) => (n in at ? at[n] : (at[n] = gl.getUniformLocation(p, n))) };
+  };
+  let progs;
+  try {
+    progs = {
+      // colour (sliders or table), then the colour split: each colour is read from a slightly bigger copy
+      main: program(`uniform sampler2D pic; uniform sampler3D lut; uniform int n; uniform mat4 m; uniform float split;
+        vec3 at(ivec3 i) { return texelFetch(lut, min(i, ivec3(n - 1)), 0).rgb; }
+        vec3 colour(vec2 p) {
+          vec3 x = clamp((m * vec4(texture(pic, p).rgb, 1.0)).rgb, 0.0, 1.0);
+          if (n < 2) return x;
+          vec3 s = x * float(n - 1);   // between the table's points the same way FFmpeg does it (tetrahedral)
+          ivec3 i = ivec3(floor(s)); vec3 d = s - vec3(i), a = at(i), z = at(i + 1), c;
+          if (d.r > d.g) {
+            if (d.g > d.b) c = (1.-d.r)*a + (d.r-d.g)*at(i+ivec3(1,0,0)) + (d.g-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
+            else if (d.r > d.b) c = (1.-d.r)*a + (d.r-d.b)*at(i+ivec3(1,0,0)) + (d.b-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
+            else c = (1.-d.b)*a + (d.b-d.r)*at(i+ivec3(0,0,1)) + (d.r-d.g)*at(i+ivec3(1,0,1)) + d.g*z;
+          } else {
+            if (d.b > d.g) c = (1.-d.b)*a + (d.b-d.g)*at(i+ivec3(0,0,1)) + (d.g-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
+            else if (d.b > d.r) c = (1.-d.g)*a + (d.g-d.b)*at(i+ivec3(0,1,0)) + (d.b-d.r)*at(i+ivec3(0,1,1)) + d.r*z;
+            else c = (1.-d.g)*a + (d.g-d.r)*at(i+ivec3(0,1,0)) + (d.r-d.b)*at(i+ivec3(1,1,0)) + d.b*z;
+          }
+          return c;
+        }
+        void main() {
+          vec3 c = colour(uv);
+          if (split > 0.0) c.rg = vec2(colour((uv - 0.5) / (1.0 + 2.0 * split) + 0.5).r, colour((uv - 0.5) / (1.0 + split) + 0.5).g);
+          o = vec4(c, 1.0);
+        }`),
+      lit: program(`uniform sampler2D pic; uniform float from; uniform vec3 gain;
+        void main() { o = vec4(clamp((texture(pic, uv).rgb - from) / (1.0 - from), 0.0, 1.0) * gain, 1.0); }`),
+      blur: program(`uniform sampler2D pic; uniform vec2 step1; uniform float sigma;
+        void main() { vec3 s = vec3(0.0); float t = 0.0; int r = int(ceil(sigma * 2.6));
+          for (int i = -r; i <= r; i++) { float w = exp(-0.5 * float(i * i) / (sigma * sigma)); s += w * texture(pic, uv + step1 * float(i)).rgb; t += w; }
+          o = vec4(s / t, 1.0); }`),
+      mixed: program(`uniform sampler2D pic, glow; void main() { vec3 a = texture(pic, uv).rgb, b = texture(glow, uv).rgb; o = vec4(a + b - a * b, 1.0); }`),
+    };
+  } catch (e) { console.warn("look preview:", e); return lutGl; }
   gl.bindVertexArray(gl.createVertexArray());
-  const tex = (unit, kind, how) => {
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(kind, gl.createTexture());
+  const deep = !!gl.getExtension("EXT_color_buffer_float");
+  const tex = (kind, how) => {
+    const x = gl.createTexture();
+    gl.bindTexture(kind, x);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) if (kind === gl.TEXTURE_3D || k !== gl.TEXTURE_WRAP_R) gl.texParameteri(kind, k, gl.CLAMP_TO_EDGE);
     gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, how);
-    gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, how);
+    gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, how === gl.NEAREST ? how : gl.LINEAR);
+    return x;
   };
-  tex(1, gl.TEXTURE_3D, gl.NEAREST);
-  tex(0, gl.TEXTURE_2D, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.uniform1i(gl.getUniformLocation(p, "pic"), 0);
-  gl.uniform1i(gl.getUniformLocation(p, "lut"), 1);
+  const kept = {};
+  const target = (name, w, h, soft) => {   // a picture kept on the graphics card to draw into
+    let k = kept[name];
+    if (!k) { k = kept[name] = { tex: tex(gl.TEXTURE_2D, soft ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR), fb: gl.createFramebuffer() }; }
+    if (k.w !== w || k.h !== h) {
+      gl.bindTexture(gl.TEXTURE_2D, k.tex);
+      if (soft && deep) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, k.fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, k.tex, 0);
+      k.w = w; k.h = h;
+    }
+    return k;
+  };
   cv.addEventListener("webglcontextlost", () => { lutGl = false; applyLook(); });   // graphics driver restarted
-  lutGl = { gl, size: gl.getUniformLocation(p, "n"), loaded: "" };
+  gl.activeTexture(gl.TEXTURE1);
+  const table = tex(gl.TEXTURE_3D, gl.NEAREST);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA32F, 1, 1, 1, 0, gl.RGBA, gl.FLOAT, new Float32Array(4));
+  gl.activeTexture(gl.TEXTURE0);
+  lutGl = { gl, progs, target, table, pic: tex(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR), loaded: "" };
   return lutGl;
 }
 function drawLut() {
   const v = $("#player-video"), cv = $("#lut-view");
   if (!lutShown || !lutGl || !v.videoWidth || v.readyState < 2) return;
-  const w = v.offsetWidth, h = v.offsetHeight, gl = lutGl.gl;
+  const { gl, progs, target } = lutGl, w = v.offsetWidth, h = v.offsetHeight, fx = lookFx(), key = lutOf();
   Object.assign(cv.style, { left: v.offsetLeft + "px", top: v.offsetTop + "px", width: w + "px", height: h + "px" });
   // as many pixels as are on screen, never more than the clip has
   const s = Math.min(1, Math.max(w / v.videoWidth, h / v.videoHeight) * (window.devicePixelRatio || 1));
   const cw = Math.max(2, Math.round(v.videoWidth * s)), ch = Math.max(2, Math.round(v.videoHeight * s));
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
-  const t = luts[look.preset], want = look.preset + "@" + look.strength;
-  if (lutGl.loaded !== want) {
+  const t = key && luts[key], want = key + "@" + look.strength;
+  if (t && lutGl.loaded !== want) {
     gl.activeTexture(gl.TEXTURE1);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA32F, t.size, t.size, t.size, 0, gl.RGBA, gl.FLOAT, lutAt(t, look.strength));
-    gl.uniform1i(lutGl.size, t.size);
     lutGl.loaded = want;
   }
-  gl.viewport(0, 0, cw, ch);
   gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, lutGl.pic);
   try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); } catch (e) { return; }
   gl.generateMipmap(gl.TEXTURE_2D);   // so small text doesn't shimmer when the picture is shrunk
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const pass = (p, to, from, set) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.fb : null);
+    gl.viewport(0, 0, to ? to.w : cw, to ? to.h : ch);
+    gl.useProgram(p.p);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, from);
+    gl.uniform1i(p.u("pic"), 0);
+    if (set) set(p.u);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const f = OPT.fx, mid = fx.glow ? target("mid", cw, ch) : null;
+  pass(progs.main, mid, lutGl.pic, (u) => {
+    const m = t ? [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]] : colourMatrix(colourOnly(lookValues()));
+    gl.uniform1i(u("flip"), 1);
+    gl.uniform1i(u("lut"), 1);
+    gl.uniform1i(u("n"), t ? t.size : 0);
+    gl.uniform1f(u("split"), (fx.fringe || 0) * f.fringe_zoom);
+    gl.uniformMatrix4fv(u("m"), false, [0, 1, 2, 3].flatMap((c) => [m[0][c], m[1][c], m[2][c], c === 3 ? 1 : 0]));
+  });
+  if (!mid) return;
+  gl.bindTexture(gl.TEXTURE_2D, mid.tex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  const gh = f.glow_h, gw = Math.round(v.videoWidth * gh / v.videoHeight), one = target("one", gw, gh, true), two = target("two", gw, gh, true);
+  const tint = fx.glow_tint || [1, 1, 1], k = fx.glow * f.glow_gain;
+  pass(progs.lit, one, mid.tex, (u) => { gl.uniform1f(u("from"), f.glow_from); gl.uniform3f(u("gain"), tint[0] * k, tint[1] * k, tint[2] * k); });
+  pass(progs.blur, two, one.tex, (u) => { gl.uniform1f(u("sigma"), f.glow_blur); gl.uniform2f(u("step1"), 1 / gw, 0); });
+  pass(progs.blur, one, two.tex, (u) => { gl.uniform1f(u("sigma"), f.glow_blur); gl.uniform2f(u("step1"), 0, 1 / gh); });
+  pass(progs.mixed, null, mid.tex, (u) => {
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, one.tex);
+    gl.uniform1i(u("glow"), 2);
+  });
+  gl.activeTexture(gl.TEXTURE0);
 }
 function lutFit(t, strength) {   // the nearest plain colour change, for full screen or a PC that can't draw the table
   const n = t.size, d = lutAt(t, strength), A = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0, 0, 0]);
@@ -1189,25 +1350,49 @@ function loadLut(key) {
   call("look_lut", key).then((r) => {
     if (r && r.data) { luts[key] = r; paintTiles(); if (look.preset === key) applyLook(); return; }
     luts[key] = "failed";
-    if (look.preset === key) { look.preset = null; applyLook(); toast((r && r.error) || "That look couldn't be loaded"); }
+    if (look.preset === key) { look.preset = null; applyLook(); toast((r && r.error) || "That preset couldn't be loaded"); }
   });
 }
-function applyLut(show) {   // returns the plain colour change to fall back on, or null when no table look is picked
+function applyLut(show, values = {}) {   // returns the plain colour change to fall back on, or null when no table look is picked
   const key = lutOf(), v = $("#player-video");
   if (key && luts[key] === "failed") delete luts[key];   // picked by hand: try again
   if (key) loadLut(key);
   const t = key && luts[key];
-  const ready = !!(t && t.data && show && look.strength > 0);
-  lutShown = ready && !!lutSetup();
+  const ready = !!(t && t.data && show && look.strength > 0), fx = OPT && show && !(key && !ready) ? lookFx() : {};
+  lutShown = (ready || !!(fx.glow || fx.fringe)) && !!lutSetup();
   $("#lut-view").hidden = !lutShown;
   $("#stage").classList.toggle("lut", lutShown);
   v.classList.toggle("lut-on", lutShown);
   drawLut();
-  return ready ? lutFit(t, look.strength) : null;
+  if (!ready) return null;
+  if (fitFor !== key + look.strength) { fitKept = lutFit(t, look.strength); fitFor = key + look.strength; }
+  return fitKept;
 }
 function resetLook() {
   look = freshLook();
   applyLook();
+}
+function pickLook(l) {
+  look.preset = l.key === "original" ? null : l.key;
+  look.own = false; look.values = {}; look.strength = 1;
+  applyLook();
+}
+const lookTile = (l) => el("button", { class: "look-tile", type: "button", "data-look": l.key, title: l.label, onclick: () => pickLook(l) }, tileCanvas({ "data-tile": l.key }), el("span", {}, l.label));
+const ownTile = (id) => el("button", { class: "look-tile own", type: "button", id, title: "Set the colour and effects yourself with sliders, and save it if you like it",
+  onclick: () => {
+    if (!look.own) { look.preset = null; look.own = true; look.values = {}; look.strength = 1; }
+    browsing = false;
+    applyLook();
+    $("#look-own").scrollIntoView({ block: "start", behavior: "smooth" });
+  } }, el("i", {}, "+"), el("span", {}, "Your own"));
+let browsing = false;   // the big looks browser, over the trim part so the clip stays in view
+function browseLooks(open) {
+  browsing = open;
+  const b = $("#looks-browser"), st = $("#stage");
+  $("#look-in").classList.toggle("browsing", open);      // the small copies would only repeat what's below
+  b.style.top = st.offsetTop + st.offsetHeight + 12 + "px";
+  applyLook();
+  if (open) paintTiles();
 }
 function buildLookPanel() {
   if (!OPT) return;
@@ -1222,6 +1407,8 @@ function buildLookPanel() {
     el("input", { type: "range", id, min, max, step, value, "aria-label": label, oninput, ondblclick }),
     el("output", { id: id + "-out" }, ""));
   const S = OPT.strength;
+  $("#looks-count").textContent = OPT.looks.length - 1;      // Original isn't one
+  $("#looks-all").replaceChildren(...OPT.looks.map(lookTile), ownTile("looks-own-big"));
   box.replaceChildren(
     el("div", { class: "look-head" },
       el("div", { class: "look-tabs", role: "tablist" },
@@ -1262,35 +1449,34 @@ function buildLookPanel() {
       el("p", { class: "muted look-note", id: "look-slow-sum" }, ""),
       el("p", { class: "muted look-note" }, "Or drag the striped part on the trim bar: grab the middle to move it, or an end to make it longer or shorter."))),
     el("div", { class: "look-page", "data-tab": "colour", hidden: true },
-      el("div", { class: "look-tiles" }, ...OPT.looks.map((l) => el("button", { class: "look-tile", type: "button", "data-look": l.key,
-        onclick: () => { look.preset = l.key === "original" ? null : l.key; look.own = false; look.values = {}; look.strength = 1; applyLook(); } }, tileCanvas({ "data-tile": l.key }), el("span", {}, l.label))),
-        el("button", { class: "look-tile own", type: "button", id: "look-own-chip", title: "Set the colour yourself with sliders, and save it if you like it",
-          onclick: () => { if (!look.own) { look.preset = null; look.own = true; look.values = {}; look.strength = 1; } applyLook(); $("#look-save-btn").scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, el("i", {}, "+"), el("span", {}, "Your own"))),
+      el("div", { class: "looks-top" }, el("span", { class: "look-sub" }, "Verse Presets"),
+        el("button", { class: "link-btn", type: "button", onclick: () => browseLooks(true) }, "See them bigger")),
+      el("div", { class: "look-tiles" }, ...OPT.looks.map(lookTile), ownTile("look-own-chip")),
       el("div", { class: "my-looks-wrap", id: "my-looks-wrap", hidden: true },
-        el("div", { class: "look-sub" }, "My looks"),
-        el("div", { class: "look-tiles", id: "my-looks" }),
-        el("p", { class: "muted look-note", id: "my-looks-empty" }, "Your saved looks show here.")),
-      el("label", { class: "look-row look-strength", id: "look-strength-row", title: "How much of the picked look: less to the left, more to the right" },
-        el("span", {}, "Look strength"),
-        el("input", { type: "range", id: "look-strength", min: S.min, max: S.max, step: S.step, value: S.default, "aria-label": "Strength of the look",
+        el("div", { class: "look-sub" }, "My presets"),
+        el("div", { class: "look-tiles my-looks", id: "my-looks" }),
+        el("p", { class: "muted look-note", id: "my-looks-empty" }, "Your saved presets show here.")),
+      el("label", { class: "look-row look-strength", id: "look-strength-row", title: "How much of the picked preset: less to the left, more to the right" },
+        el("span", {}, "Preset strength"),
+        el("input", { type: "range", id: "look-strength", min: S.min, max: S.max, step: S.step, value: S.default, "aria-label": "Strength of the preset",
           oninput: (e) => { look.strength = Number(e.target.value); applyLook(); },
           ondblclick: () => { look.strength = 1; applyLook(); } }),
         el("output", { id: "look-strength-out" }, "100%")),
-      el("div", { class: "look-own", id: "look-own", hidden: true }, ...OPT.controls.map((c) => el("label", { class: "look-row" },
+      el("div", { class: "look-own", id: "look-own", hidden: true }, ...sliders().flatMap((c) => [c === OPT.controls[0] ? el("div", { class: "look-sub" }, "Colour") : c === OPT.effects[0] ? el("div", { class: "look-sub" }, "Effects") : null, el("label", { class: "look-row" },
         el("span", {}, c.label),
         el("input", { type: "range", min: c.min, max: c.max, step: c.step, value: c.default, "data-key": c.key, "aria-label": c.label,
           // moving a slider by hand keeps what's on screen and lets go of the preset
           oninput: (e) => { look.values = shownValues(); look.preset = null; look.strength = 1; look.values[c.key] = Number(e.target.value); applyLook(); },
           ondblclick: () => { look.values = shownValues(); look.preset = null; look.strength = 1; delete look.values[c.key]; applyLook(); } }),
-        el("output", { "data-key": c.key }, "0")))),
+        el("output", { "data-key": c.key }, "0"))]).filter(Boolean)),
       el("div", { class: "look-save-row", id: "look-save-row", hidden: true },
-        el("input", { type: "text", id: "look-save-name", maxlength: 24, placeholder: "Name it, like My League look", "aria-label": "Name for your look",
+        el("input", { type: "text", id: "look-save-name", maxlength: 24, placeholder: "Name it, like My League preset", "aria-label": "Name for your preset",
           onkeydown: (e) => { if (e.key === "Enter") saveMyLook(); if (e.key === "Escape") { savingLook = false; renderMyLooks(); } } }),
         el("button", { class: "btn btn-sm btn-make", type: "button", onclick: saveMyLook }, "Save"),
         el("button", { class: "link-btn", type: "button", onclick: () => { savingLook = false; renderMyLooks(); } }, "Cancel")),
       el("div", { class: "look-foot look-foot-row" }, compare,
         el("button", { class: "btn btn-quiet btn-sm", type: "button", id: "look-save-btn",
-          onclick: () => { savingLook = true; renderMyLooks(); $("#look-save-name").value = ""; $("#look-save-name").focus(); } }, "Save this look"))),
+          onclick: () => { savingLook = true; renderMyLooks(); $("#look-save-name").value = ""; $("#look-save-name").focus(); } }, "Save as preset"))),
     el("div", { class: "look-page", "data-tab": "fades", hidden: true },
       el("div", { class: "look-chips" }, ...OPT.fades.map((f) => el("button", { class: "look-chip", type: "button", "data-fade": f.key,
         onclick: () => { look.fadeIn = f.in; look.fadeOut = f.out; look.fadeColor = f.color; applyLook(); } }, f.label))),
@@ -1305,11 +1491,11 @@ function buildLookPanel() {
 async function quickEdit(b) {
   if (b.disabled) return;
   const kind = b.dataset.quick, caption = $("#quick-caption").value.trim();
-  const colour = lookValues(), fade = lookFade(), lut = lutRecipe();
+  const colour = colourOnly(lookValues()), fade = lookFade(), lut = lutRecipe(), effects = lookFx();
   const shape = $("#quick-shape").value;
   const cur = clips.find((x) => x.id === openClipId) || {};
-  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !(fade.in || fade.out))
-    return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a colour look or a fade");
+  if (cur.watermarked && !look.slowOn && !shape && !caption && !Object.keys(colour).length && !lut && !Object.keys(effects).length && !(fade.in || fade.out))
+    return toast("Nothing to make yet: switch on slow-mo, pick a vertical shape, or add words, a preset or a fade");
   const span = slowSpan();
   if (look.slowOn && !span) return toast("Pick the slow-mo part first: pause where it should start and press Starts here in the Slow-mo tab");
   const btns = $$("[data-quick]");
@@ -1320,7 +1506,7 @@ async function quickEdit(b) {
   const q = { ...QUICK[kind], vertical: shape };
   if (look.slowOn) { q.slowmo = true; q.zoom = look.zoom; q.slow = { from: span[0], to: span[1], speed: look.slowSpeed }; }
   const r = await call("quick_edit", openClipId, { ...q, start: trim.start, end: trim.end, moment, caption,
-    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, fade, remove_voice: $("#remove-voice").checked });
+    caption_pos: $("#quick-pos").value || "auto", caption_y: capY, colour, lut, effects, fade, remove_voice: $("#remove-voice").checked });
   btns.forEach((x) => (x.disabled = false));
   b.lastChild.textContent = label;
   if (!r) return;
@@ -1492,6 +1678,8 @@ function layoutStage() {
   }
   $("#vert-bg").hidden = shape !== "blur";
   drawVertBg();
+  drawVignette();
+  drawGrain(true);
   renderCaption();
   updatePlayhead();
 }
@@ -1519,6 +1707,7 @@ function updatePlayhead() {
   previewSpeed(v, t);
   drawLut();
   drawVertBg();
+  if (!v.paused) drawGrain();
   $("#trim-playhead").style.left = (Math.min(t, trim.dur) / trim.dur) * 100 + "%";
   drawWave();
   const veil = $("#fade-veil");
@@ -1620,7 +1809,11 @@ function closePlayer() {
   v.classList.remove("look-on");
   look = freshLook();
   tileFrame = null;
+  browsing = false;
   applyLut(false);
+  shownFx = {};
+  drawVignette();
+  drawGrain(true);
   openClipId = null;
   stopAt = null;
 }
@@ -1851,6 +2044,7 @@ function wire() {
   }
   window.addEventListener("keydown", async (e) => {
     if (!listening) {
+      if (e.key === "Escape" && browsing) { browseLooks(false); return; }
       if (e.key === "Escape" && openClipId) closePlayer();
       return;
     }
@@ -1958,6 +2152,7 @@ function wire() {
   });
   for (const b of $$("[data-quick]")) b.addEventListener("click", () => quickEdit(b));
   setupSlowDrag();
+  $("#looks-done").addEventListener("click", () => browseLooks(false));
   $("#quick-shape").addEventListener("change", layoutStage);
   window.addEventListener("resize", layoutStage);
   $("#player-video").addEventListener("loadedmetadata", layoutStage);

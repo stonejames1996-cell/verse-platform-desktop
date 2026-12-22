@@ -1765,7 +1765,7 @@ class Api:
             size, rows = finishes.load_lut(str(key))
         except (OSError, ValueError):
             log.exception("Couldn't read the colour look %r", key)
-            return {"error": "That look couldn't be loaded"}
+            return {"error": "That preset couldn't be loaded"}
         return {"size": size, "data": [round(x, 5) for row in rows for x in row]}
 
     MY_LOOKS_MAX = 24
@@ -1775,7 +1775,7 @@ class Api:
         out = []
         for x in self._app.cfg.get("my_looks") or []:
             if isinstance(x, dict) and str(x.get("name", "")).strip():
-                out.append({"name": str(x["name"]).strip()[:24], "values": finishes.clean_colour(x.get("values"))})
+                out.append({"name": str(x["name"]).strip()[:24], "values": finishes.clean_look(x.get("values"))})
         return out
 
     def save_my_look(self, name, values):
@@ -1784,14 +1784,14 @@ class Api:
             return None
         import finishes
         name = " ".join(str(name or "").split())[:24]
-        vals = finishes.clean_colour(values)
+        vals = finishes.clean_look(values)
         if not name:
-            return {"error": "Give your look a name first"}
+            return {"error": "Give your preset a name first"}
         if not vals:
-            return {"error": "Move a colour slider or pick a look first, there's nothing to save yet"}
+            return {"error": "Move a colour slider or pick a preset first, there's nothing to save yet"}
         looks = [x for x in self._my_looks() if x["name"].lower() != name.lower()]
         if len(looks) >= self.MY_LOOKS_MAX:
-            return {"error": f"You can keep up to {self.MY_LOOKS_MAX} looks. Remove one first"}
+            return {"error": f"You can keep up to {self.MY_LOOKS_MAX} presets. Remove one first"}
         looks.append({"name": name, "values": vals})
         self._app.cfg["my_looks"] = looks
         save_config(self._app.cfg)

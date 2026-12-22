@@ -53,6 +53,21 @@ CONTROLS = [
     {"key": "saturation", "label": "Saturation", "min": 0.0, "max": 2.0, "default": 1.0, "step": 0.01},
     {"key": "warmth", "label": "Warmth", "min": -1.0, "max": 1.0, "default": 0.0, "step": 0.01},
 ]
+# Our own picture effects, 0 (off) to 1. Sizes go by the picture's height, so a clip looks the same at any resolution.
+# The app's preview draws the same sums (ui/app.js drawLut, drawVignette, drawGrain).
+EFFECTS = [
+    {"key": "glow", "label": "Glow", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.01},
+    {"key": "vignette", "label": "Vignette", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.01},
+    {"key": "fringe", "label": "Colour split", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.01},
+    {"key": "grain", "label": "Film grain", "min": 0.0, "max": 1.0, "default": 0.0, "step": 0.01},
+]
+FX = {"glow_from": 0.45,      # only what's brighter than this glows
+      "glow_h": 270,          # the glow is worked out on a small copy this high
+      "glow_blur": 9.0,       # how far it spreads, in pixels of that small copy
+      "glow_gain": 0.9,
+      "vig_from": 0.35, "vig_to": 1.05, "vig_dark": 0.85,    # 0 is the middle of the picture, 1 a corner
+      "fringe_zoom": 0.004,   # green is this much bigger than blue at full strength, red twice this
+      "grain_h": 720, "grain_fps": 24, "grain_noise": 42}    # like film: soft specks that change 24 times a second
 # One tap fills the sliders. "original" puts everything back.
 LOOKS = [
     {"key": "original", "label": "Original", "values": {}},
@@ -65,8 +80,26 @@ LOOKS = [
 ]
 # Looks made in a grading program and saved as a LUT (a .cube file in assets/luts: a table saying what every colour
 # turns into). A new one is the file plus one line here. The app's preview runs the same table (ui/app.js).
+# "fx" is what the look adds on top (EFFECTS); the strength bar turns table and effects down together.
+def _look(key, label, **fx):
+    return {"key": key, "label": label, "values": {}, "lut": True, "fx": fx}
+
+
 LOOKS += [
-    {"key": "sensei", "label": "Sensei", "values": {}, "lut": True},
+    _look("sensei", "Sensei"),
+    _look("ice", "Ice", glow=.35, glow_tint=(.8, .85, 1), vignette=.65),
+    _look("violet", "Violet", glow=.35, glow_tint=(.75, .6, 1), vignette=.55),
+    _look("refraction", "Refraction", fringe=.65, vignette=.55),
+    _look("glass", "Glass", glow=.18, fringe=.15, vignette=.45),
+    _look("redmoon", "Red Moon", glow=.85, glow_tint=(1, .22, .15), fringe=.3, vignette=.5),
+    _look("midnight", "Midnight", glow=.3, glow_tint=(.7, .9, 1), fringe=.6, vignette=.5),
+    _look("shiny", "Shiny", glow=.12, fringe=.3),
+    _look("bright", "Bright", glow=.55, glow_tint=(1, .9, .6)),
+    _look("memories", "Memories", glow=1, glow_tint=(.95, .9, 1), fringe=.25),
+    _look("snow", "Snow", vignette=.12),
+    _look("extra", "Extra contrast"),
+    _look("eighties", "80s", glow=.4, glow_tint=(1, .7, .9), fringe=.45, vignette=.6, grain=.6),
+    _look("deep", "Deep", glow=.35, fringe=1),
 ]
 # name, seconds in, seconds out, colour
 FADES = [
@@ -92,7 +125,7 @@ WARM = 0.16                       # how far full warmth pushes red up and blue d
 
 def options():
     """Everything the app's panel needs to draw itself."""
-    return {"controls": CONTROLS, "looks": LOOKS, "fades": FADES, "positions": list(POSITIONS),
+    return {"controls": CONTROLS, "looks": LOOKS, "effects": EFFECTS, "fx": FX, "fades": FADES, "positions": list(POSITIONS),
             "lumas": LUMAS, "sat_nudge": SAT_NUDGE, "strength": STRENGTH, "fade_max": FADE_MAX,
             "slow": {"before": SLOW_BEFORE, "after": SLOW_AFTER, "speed": SLOW_SPEED,
                      "limits": SLOW_LIMITS, "speeds": SPEEDS}}
@@ -156,6 +189,32 @@ def clean_colour(colour):
         if abs(v - c["default"]) > 0.004:
             out[c["key"]] = round(v, 3)
     return out
+
+
+def clean_effects(fx, strength=1.0):
+    """Only the effects that are on, inside their range, plus the glow's colour when it isn't white. {} for none."""
+    out = {}
+    if not isinstance(fx, dict):
+        return out
+    for c in EFFECTS:
+        try:
+            v = min(c["max"], max(c["min"], float(fx.get(c["key"]) or 0) * strength))
+        except (TypeError, ValueError):
+            continue
+        if v > 0.004:
+            out[c["key"]] = round(v, 3)
+    tint = fx.get("glow_tint")
+    if "glow" in out and isinstance(tint, (list, tuple)) and len(tint) == 3:
+        try:
+            out["glow_tint"] = [round(min(1.0, max(0.0, float(x))), 3) for x in tint]
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def clean_look(values):
+    """A look the player saved: the colour sliders and the effects together."""
+    return {**clean_colour(values), **{k: v for k, v in clean_effects(values).items() if k != "glow_tint"}}
 
 
 def read_cube(path):
@@ -231,13 +290,69 @@ def filter_path(path):
     return p
 
 
-def lut_filters(lut, luma="601"):
-    """The FFmpeg filters for a LUT look. The table works on red, green and blue, so the picture is turned into
-    those and back, both times the way this clip stores its colours (library.probe_matrix)."""
+def picture_graph(lut, fx, width, height, luma, base):
+    """A LUT look, the colour split and the glow: (FFmpeg graph, label). They work on red, green and blue, so the
+    picture is turned into those and back, both times the way this clip stores its colours (library.probe_matrix)."""
+    if not (lut or fx.get("glow") or fx.get("fringe")):
+        return "", base
     m = "bt709" if luma == "709" else "bt470bg"
-    return [f"scale=in_color_matrix={m}:flags=accurate_rnd+full_chroma_int+bicubic", "format=gbrp",
-            f"lut3d=file={filter_path(lut_file(lut))}:interp=tetrahedral",
-            f"scale=out_color_matrix={m}:out_range=tv:flags=accurate_rnd+full_chroma_int+bicubic", "format=yuv420p"]
+    flags = "flags=accurate_rnd+full_chroma_int+bicubic"
+    g = [f"{base}scale=in_color_matrix={m}:{flags},format=gbrp"
+         + (f",lut3d=file={filter_path(lut_file(lut))}:interp=tetrahedral" if lut else "") + "[p0]"]
+    at = "[p0]"
+    if fx.get("fringe"):      # green a hair bigger than blue, red a hair bigger than green
+        k = fx["fringe"] * FX["fringe_zoom"]
+        g.append(f"{at}split=3[f0][f1][f2];[f0]extractplanes=r[pr];[f1]extractplanes=g[pg];[f2]extractplanes=b[pb]")
+        for name, zoom in (("pg", 1 + k), ("pr", 1 + 2 * k)):
+            w, h = 2 * round(width * zoom / 2), 2 * round(height * zoom / 2)
+            g.append(f"[{name}]scale={w}:{h}:flags=bicubic,crop={width}:{height},setsar=1[{name}z]")
+        g.append("[pb]setsar=1[pbz];[pgz][pbz][prz]mergeplanes=map0s=0:map0p=0:map1s=1:map1p=0:map2s=2:map2p=0:format=gbrp,setsar=1[p1]")
+        at = "[p1]"
+    if fx.get("glow"):
+        t, gain, tint = FX["glow_from"], fx["glow"] * FX["glow_gain"], fx.get("glow_tint") or (1, 1, 1)
+        h = FX["glow_h"]
+        w = 2 * round(width * h / height / 2)
+        part = ":".join(f"{c}='clip((val/maxval-{t})/{1 - t:.3f}\\,0\\,1)*maxval*{gain * v:.4f}'" for c, v in zip("rgb", tint))
+        g.append(f"{at}split=2[ga][gb];[gb]scale={w}:{h}:flags=area,format=gbrp16le,lutrgb={part},"
+                 f"gblur=sigma={FX['glow_blur']}:steps=2,scale={width}:{height}:flags=bilinear,format=gbrp[gc];"
+                 "[ga][gc]blend=all_mode=screen[p2]")
+        at = "[p2]"
+    g.append(f"{at}scale=out_color_matrix={m}:out_range=tv:{flags},format=yuv420p[pv]")
+    return ";".join(g), "[pv]"
+
+
+def vignette_at(x, y, amount):
+    """How much darker (0 to 1) a spot gets. x and y go from -1 to 1 across the picture."""
+    d = min(1.0, max(0.0, (((x * x + y * y) / 2) ** 0.5 - FX["vig_from"]) / (FX["vig_to"] - FX["vig_from"])))
+    return amount * FX["vig_dark"] * d * d * (3 - 2 * d)
+
+
+def vignette_png(width, height, amount):
+    """A black picture that's see-through in the middle, laid over the finished frame."""
+    folder = os.path.join(tempfile.gettempdir(), "VersePlatform", "luts")
+    path = os.path.join(folder, f"vignette_{width}x{height}_{round(amount * 1000)}.png")
+    if not os.path.exists(path):
+        from PIL import Image
+        os.makedirs(folder, exist_ok=True)
+        w, h = 160, 90
+        small = Image.new("F", (w, h))
+        small.putdata([255 * vignette_at((i % w + 0.5) / w * 2 - 1, (i // w + 0.5) / h * 2 - 1, amount) for i in range(w * h)])
+        full = small.resize((width, height), Image.BICUBIC).convert("L")
+        im = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        im.putalpha(full)
+        tmp = f"{path}.{os.getpid()}.tmp"
+        im.save(tmp, "PNG")
+        os.replace(tmp, path)
+    return path
+
+
+def grain_graph(amount, width, height, base):
+    """Film grain: a grey picture full of noise, mixed in so the middle tones show it and black and white don't."""
+    h = min(height, width) * FX["grain_h"] // 1080
+    w, h = 2 * round(width * h / min(height, width) / 2), 2 * round(height * h / min(height, width) / 2)
+    return (f"color=c=gray:s={w}x{h}:r={FX['grain_fps']},format=yuv420p,lutyuv=y=128,"
+            f"noise=c0s={max(1, round(amount * FX['grain_noise']))}:c0f=t,scale={width}:{height}:flags=bilinear[gn];"
+            f"{base}format=yuv420p[gv];[gv][gn]blend=c0_mode=overlay:c1_mode=normal:c2_mode=normal:shortest=1[gr]", "[gr]")
 
 
 def warmth_gains(w):
@@ -339,8 +454,9 @@ def plan(recipe, duration):
         caption_pos = "auto"
     lut = clean_lut(r.get("lut"))
     colour = {} if lut else clean_colour(r.get("colour"))     # a LUT look is a whole look, never on top of the sliders
+    effects = clean_effects(r.get("effects"))
     fade = clean_fade(r.get("fade"))
-    if not (slowmo or zoom or vertical or caption or colour or lut or fade["in"] or fade["out"] or r.get("card")):
+    if not (slowmo or zoom or vertical or caption or colour or lut or effects or fade["in"] or fade["out"] or r.get("card")):
         raise RecipeError("Nothing to do yet: add words, a colour look or a fade, or pick an edit")
     moment = r.get("moment")
     slow = clean_slow(r.get("slow"))
@@ -380,7 +496,7 @@ def plan(recipe, duration):
     return {"start": start, "end": end, "length": length, "moment": moment, "a": a, "b": b, "speed": speed,
             "slowmo": slowmo, "zoom": zoom, "slow": slow if slowmo else None, "vertical": vertical, "caption": caption, "caption_pos": caption_pos,
             "caption_y": caption_y if caption_pos == "custom" else None,
-            "colour": colour, "lut": lut,
+            "colour": colour, "lut": lut, "effects": effects,
             "fade": {"in": round(fade_in, 2), "out": round(fade_out, 2), "color": fade["color"]} if (fade_in or fade_out) else "",
             "fade_in": fade_in, "fade_out": fade_out, "fade_color": fade["color"],
             "out_len": out_len, "moment_out": moment_out}
