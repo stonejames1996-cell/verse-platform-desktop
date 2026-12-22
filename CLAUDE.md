@@ -1117,6 +1117,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   22 Dec 21:45 W'S LOG, League from the tray on 1.6.5 (36 min, screen at 4K): 270 to 327 MB in all, average 304 (391 with the window open earlier the
   same day) = recorder 185-187, app 48-75, window 37-66 (not the 3-33 of older games). 3 F1 saves + 1 auto Double kill, no capture trouble in the match,
   W: felt good. Minimising by itself (held) should give the same. Waiting on W's OK to release 1.6.6.
+  22 Dec 22:00 VS ASCENT'S OWN CHARTS (W's screenshots, v0.5.81, 8 Oct): disk Ascent 173 / Medal 670 / Outplayed 620 MB, Verse 1.6.5+ = 155 MB installed (win_checks now
+  prints it; ffmpeg.exe is 105 of it). Memory recording Ascent 16 / Medal 711 / Outplayed 823, Verse 270 to 327 from the tray (app 48-75, window 37-66, recorder ~186).
+  Their method isn't stated; W's PC showed Ascent's main process at 36 MB idle. Not a like for like test: measure all on W's PC before quoting it publicly.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
