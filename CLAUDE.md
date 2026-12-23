@@ -1157,7 +1157,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   grows with the picture (its pixels are in the clip). Correction: presets did NOT keep the card still in a zoom before, keep_graph zooms it too. Check in quick_edit_check card_checks.
   23 Dec 14:10 W'S LOG, League on 1.6.7 (17 min, 4K, window left OPEN): auto minimise WORKS ("Window minimised while League of Legends is on", page unloaded straight after). Window 505 MB just before the
   game to 51-98 during it; in all 285, 330, 333, 345 MB (average 323: recorder 190, app 45-57), CPU 3.6% at most. No capture warnings, 2 F1 clips + Double kill + Victory saved. The first 1.6.7 start cleared
-  163 old recording folders (one log line each: make that one line some day). Download page's "about 300 MB" is a touch low: suggested "under 350 MB" to W, no answer yet.
+  163 old recording folders (one log line each: make that one line some day). Download page's "about 300 MB" is a touch low: suggested "under 350 MB", W: leave the page as is.
   Halo auto results idea (W's doc, 23 Dec): assessed only, W: leave for now. Free, few credits, but unofficial data and the sign-in was never run live; first step would be a test with a spare Xbox account.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
