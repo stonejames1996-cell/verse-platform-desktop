@@ -1159,6 +1159,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   game to 51-98 during it; in all 285, 330, 333, 345 MB (average 323: recorder 190, app 45-57), CPU 3.6% at most. No capture warnings, 2 F1 clips + Double kill + Victory saved. The first 1.6.7 start cleared
   163 old recording folders (one log line each: make that one line some day). Download page's "about 300 MB" is a touch low: suggested "under 350 MB", W: leave the page as is.
   Halo auto results idea (W's doc, 23 Dec): assessed only, W: leave for now. Free, few credits, but unofficial data and the sign-in was never run live; first step would be a test with a spare Xbox account.
+  24 Dec 10:29 (W, iPhone app screenshots): "Link Epic Games" button IS live in Edit profile (these notes had it as not built; real sign-in + Brand Review state not checked). Discord linking says coming soon.
+  PHONE PLAYER CROPS 16:9 CLIPS: Clarkie96's League clip fills the tall screen with its sides cut off (desktop shows it whole). Not confirmed in the code yet. Offered W: whole clip with a blurred copy behind + a
+  fill screen button, vertical clips unchanged. Same screenshot: the close X (old cyan) sits under the left header pill and the header pills touch the iPhone status bar. No answer yet, nothing sent to the builder.
+  GameSync (info@gamesync.consulting) partnership email drafted 23 Dec for W to send: one Fortnite battle royale as a test. Private lobby needs Epic's event licence request form.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
