@@ -1167,6 +1167,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   status bar. Cause not told to us, publish state not confirmed. W: leave wide clips centred for now, like and comment buttons cover a bit of their right side (League minimap); action buttons must stay in the
   same spot on every clip. Idea if it comes up again: move only the wide clip up.
   GameSync (info@gamesync.consulting) partnership email drafted 23 Dec for W to send: one Fortnite battle royale as a test. Private lobby needs Epic's event licence request form.
+- VERSE STORE, FIRST REAL COLLECTION (24 Dec, W): made with ChatGPT "6.3 Astra" in W's Chrome (chat "Verse Collection Concept Board", https://chatgpt.com/c/6b2c81f3-8b50-83ec-be6a-75d711ab2827), given our logo,
+  the store page and the partner art guide PDF (sizes in it). Name so far "First Cut" ("Wear Verse blue from your first clip to the final round."); pieces Crescent (ring), Light Trail (banner), Sparks (overlay),
+  Split Diamond (badge). W: theme = cutting edge gaming platform, must look like a professional designer did it (likes behance.net/heavenlystorm: use general craft lessons, don't copy). Board 1 blue crystal, 2 armour and
+  glow, 3 flat graphic crescent with halftone and grain. Emblem = our real logo, never AI drawn. WAITING ON W to pick a style, then final files one by one (transparent PNGs, exact sizes), checks at 24 and 32 px, then the builder.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
