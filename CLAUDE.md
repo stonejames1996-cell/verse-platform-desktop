@@ -1171,6 +1171,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   the store page and the partner art guide PDF (sizes in it). Name so far "First Cut" ("Wear Verse blue from your first clip to the final round."); pieces Crescent (ring), Light Trail (banner), Sparks (overlay),
   Split Diamond (badge). W: theme = cutting edge gaming platform, must look like a professional designer did it (likes behance.net/heavenlystorm: use general craft lessons, don't copy). Board 1 blue crystal, 2 armour and
   glow, 3 flat graphic crescent with halftone and grain. Emblem = our real logo, never AI drawn. WAITING ON W to pick a style, then final files one by one (transparent PNGs, exact sizes), checks at 24 and 32 px, then the builder.
+  PAUSED 24 Dec 13:41 (W): he may get a designer to make the collection instead. Nothing final made, nothing on the site. Three concept boards are in the ChatGPT chat above; name First Cut not confirmed.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
