@@ -1163,6 +1163,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   PHONE PLAYER CROPS 16:9 CLIPS: Clarkie96's League clip fills the tall screen with its sides cut off (desktop shows it whole). Not confirmed in the code yet. Offered W: whole clip with a blurred copy behind + a
   fill screen button, vertical clips unchanged. Same screenshot: the close X (old cyan) sits under the left header pill and the header pills touch the iPhone status bar. W 10:34: fix all three with the builder when he's home; he says wide clips
   DIDN'T use to be cropped, so FIRST ask the builder which change caused it (read only) and put the old fit back, then decide on the blur + fill button. Nothing sent yet.
+  24 Dec 10:55 FIXED (W ran Claude's prompt himself, his iPhone screenshot): wide clips show whole on phones, centred with a blurred copy behind; X is glass and clear of the header; header clear of the
+  status bar. Cause not told to us, publish state not confirmed. W: leave wide clips centred for now, like and comment buttons cover a bit of their right side (League minimap); action buttons must stay in the
+  same spot on every clip. Idea if it comes up again: move only the wide clip up.
   GameSync (info@gamesync.consulting) partnership email drafted 23 Dec for W to send: one Fortnite battle royale as a test. Private lobby needs Epic's event licence request form.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
