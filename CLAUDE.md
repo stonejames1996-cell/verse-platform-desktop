@@ -1184,6 +1184,13 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Anyone half installed on 1.6.8 is put right by the next release. His log confirms the picture froze at 11:44 in TFT; the TFT recording fix is in the exe, so it works even half installed.
   RELEASED 1.6.9 26 Dec ~17:25 (W: "ok we can release this now"): safer updates. W reinstalled 1.6.8 and TFT shows. Self repair of a half install has no test of its own yet. TFT match in Fullscreen still to test.
 - BROWSER GAMES (26 Dec, W's idea, he's thinking it over, nothing built): browsers are ignored on purpose today. Claude suggested a "Record this browser game" button that stops when the tab isn't in front (privacy), automatic for known games later.
+- APEX TOURNAMENT MODE FIXES (27 Dec, W: "fix now", held for 1.6.10, waiting on his OK; test lobby with Michelle Tuesday morning Sydney): only a match with one squad left at MatchStateEnd is sent by itself.
+  Restarted, early ended or not-from-Apex games get sent "held" + "problem" and a Send anyway button (sends finished True + problem); a replay reuses the held game's number, games have an "id".
+  WebSocket: any Origin that isn't localhost gets 403; program_behind (psutil) must be r5apex*, unknown is let in. Test tools/apex_check.py (in win_checks). Event names match public LiveAPI projects; never seen from a real lobby.
+  To check with a real Apex: our launch options leave out cl_liveapi_use_websocket (in Respawn's old sample config, not in the unofficial docs' list). Unknown: what Base44's apexResults does with "problem" and a repeated game number.
+  OVERSTAT / RESPAWN: organisers get admin, player and STATS codes from EA; the stats code goes to https://r5-crossplay.r5prod.stryder.respawn.com/privatematch/?token=<code> and gives official per match JSON (no observer
+  PC needed). Overstat's Event 5 source "statscode+livedata" = that plus LiveAPI (our inference). IDEA offered to W, not built: host pastes the stats code on Verse (server only, never shown), used as the main result or to check ours.
+  Never use the old codes that other sites have published.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

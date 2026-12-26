@@ -379,6 +379,17 @@ try:
 except Exception as e:
     print("stop test skipped or failed:", repr(e)[:200])
 
+# ---- Apex tournament mode with a pretend Apex (restarted matches, web pages, other programs)
+try:
+    print("\nApex tournament mode:")
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "apex_check.py")],
+                       capture_output=True, text=True, timeout=120)
+    print(r.stdout.strip()[-2000:])
+    if r.returncode:
+        problems.append("Apex tournament mode: " + (r.stdout + r.stderr).strip()[-300:])
+except Exception as e:
+    problems.append(f"Apex check crashed: {e}")
+
 # ---- Verse opened in the middle of an update (last, it installs and starts the app)
 try:
     print("\nopened in the middle of an update:")

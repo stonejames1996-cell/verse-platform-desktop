@@ -1772,10 +1772,7 @@ class Api:
     def apex_send(self, game):
         if not self._from_library():
             return None
-        try:
-            return self._app.apex.send_game(int(game))
-        except (TypeError, ValueError):
-            return {"ok": False, "message": "Unknown game"}
+        return self._app.apex.send_game(str(game))
 
     def apex_open_folder(self):
         if not self._from_library():

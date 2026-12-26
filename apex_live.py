@@ -15,7 +15,12 @@ What it does:
   each finished game is sent to Verse Brackets (functions/apexResults). The host checks and confirms it there before
   the leaderboard changes. The key lives only in this PC's config; it is never logged.
 
-The game sends JSON when cl_liveapi_use_protobuf is 0. The exact JSON shape isn't documented, so the reader is lenient:
+Only a game that ran to its end is sent by itself. One that was cut short (the host restarted the match), or that came
+from a program other than Apex, is kept with "held" and a reason, and the observer decides with the Send button.
+
+The game sends JSON when cl_liveapi_use_protobuf is 0. Respawn doesn't document the JSON shape, but public
+projects that read the game's own JSON files use the same names (category "playerKilled", awardedTo, teamId ...). Still
+not seen from a real lobby by us, so the reader is lenient:
 it looks for the event's type in "@type" / "category" and reads players by their field names (name, teamId, teamName,
 nucleusHash). Field names are from the LiveAPI event list (package rtech.liveapi); no third party code is used.
 If the game sends protobuf anyway, the raw bytes are still saved so nothing is lost.
@@ -27,6 +32,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import socket
 import struct
 import threading
@@ -50,9 +56,27 @@ def launch_options(port=DEFAULT_PORT):
 # Apex is the client and we only need: the opening handshake, reading (masked) frames, answering pings and closes,
 # and sending text (for lobby requests later). Written here so the app needs no extra package.
 
+def program_behind(addr, port):
+    """Name of the program on this PC at the other end of a connection to our port ("" = couldn't tell)."""
+    try:
+        import psutil
+        for c in psutil.net_connections("tcp4"):
+            if c.pid and c.laddr and tuple(c.laddr) == tuple(addr[:2]) and c.raddr and c.raddr[1] == port:
+                return psutil.Process(c.pid).name()
+    except Exception as e:
+        log.info("Apex tournament: couldn't look up the program behind the connection: %s", e)
+    return ""
+
+
+def is_apex(program):
+    return program.lower().startswith("r5apex")
+
+
 class _Conn:
-    def __init__(self, sock, addr):
+    def __init__(self, sock, addr, program=""):
         self.sock, self.addr = sock, addr
+        self.program = program      # who is connecting. Unknown is let through, the host still checks every game
+        self.trusted = not program or is_apex(program)
         self.lock = threading.Lock()
 
     def _read_exact(self, n):
@@ -74,11 +98,17 @@ class _Conn:
             if len(data) > 65536:
                 raise ConnectionError("handshake too big")
         head = data.split(b"\r\n\r\n", 1)[0].decode("latin-1")
-        key = ""
+        key = origin = ""
         for line in head.split("\r\n")[1:]:
             k, _, v = line.partition(":")
             if k.strip().lower() == "sec-websocket-key":
                 key = v.strip()
+            elif k.strip().lower() == "origin":
+                origin = v.strip()
+        # Any web page can try to connect to this PC. Browsers always say which site is asking, so turn those away
+        if origin and not re.fullmatch(r"\w+://(127\.0\.0\.1|localhost)(:\d+)?/?", origin, re.I):
+            self.sock.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+            raise ConnectionError("turned away: a web page tried to connect")
         if not key:
             self.sock.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
             raise ConnectionError("not a websocket request")
@@ -151,7 +181,7 @@ def _event_type(msg):
     if t:
         return t.rsplit(".", 1)[-1], inner
     cat = str(inner.get("category") or msg.get("category") or "")
-    return cat[:1].upper() + cat[1:], inner
+    return "".join(w[:1].upper() + w[1:] for w in cat.split("_")), inner      # playerKilled or player_killed
 
 
 def _player(p):
@@ -177,6 +207,7 @@ class GameTally:
         self.player_kills = {}     # player name -> kills (for leagues that score players, not just teams)
         self.winner = None
         self.ended = None
+        self.problem = ""          # why this game shouldn't be sent without someone looking at it
 
     def _team(self, pl):
         t = self.teams.setdefault(pl["team"], {"name": "", "players": {}, "kills": 0})
@@ -217,11 +248,14 @@ class GameTally:
                 self.winner = p["team"]
         self.ended = time.time()
 
+    def alive(self):
+        return [t for t in self.teams if t not in self.out_order and t != self.winner]
+
     def placements(self):
-        """[(place, team id, name, kills, players)] best first. Teams still alive at the end share the places
-        just below the winner in id order (only happens if the match was ended early)."""
+        """[(place, team id, name, kills, players)] best first. Teams still alive at the end get the places
+        just below the winner in id order (only happens if the match was ended early, and then it's held)."""
         order = list(reversed(self.out_order))
-        alive = [t for t in self.teams if t not in self.out_order and t != self.winner]
+        alive = self.alive()
         ranked = ([self.winner] if self.winner is not None and self.winner not in order else []) + sorted(alive) + order
         out = []
         for i, tid in enumerate(ranked, 1):
@@ -235,7 +269,7 @@ class GameTally:
         return {"game": self.number, "map": self.map, "server": self.server_id,
                 "started": datetime.datetime.fromtimestamp(self.started).isoformat(timespec="seconds"),
                 "ended": datetime.datetime.fromtimestamp(self.ended).isoformat(timespec="seconds") if self.ended else "",
-                "finished": bool(self.ended), "teams": self.placements()}
+                "finished": bool(self.ended) and not self.problem, "problem": self.problem, "teams": self.placements()}
 
 
 def _post(body, url=None, timeout=20):
@@ -362,26 +396,30 @@ class ApexTournament:
             threading.Thread(target=self._serve, args=(sock, addr), daemon=True, name="apex-conn").start()
 
     def _serve(self, sock, addr):
-        c = _Conn(sock, addr)
+        c = _Conn(sock, addr, program_behind(addr, self.port))
         try:
             sock.settimeout(None)
             c.handshake()
             self._conns.append(c)
             self.connected = True
             log.info("Apex connected to tournament mode")
+            if not c.trusted:
+                log.warning("Apex tournament: %s connected, not Apex. Its games won't be sent by themselves", c.program)
             for is_text, data in c.messages():
                 self.last_event = time.time()
                 self.events_seen += 1
                 self._record(is_text, data)
                 if is_text:
                     try:
-                        self._handle(json.loads(data.decode("utf-8", "replace")))
+                        if c.trusted or not any(x.trusted for x in self._conns):   # Apex itself always wins
+                            self._handle(json.loads(data.decode("utf-8", "replace")), c)
                     except ValueError:
                         pass
                     except Exception:
                         log.exception("Apex tournament: couldn't read an event")
-        except (ConnectionError, OSError):
-            pass
+        except (ConnectionError, OSError) as e:
+            if "turned away" in str(e):
+                log.warning("Apex tournament: %s", e)
         finally:
             if c in self._conns:
                 self._conns.remove(c)
@@ -393,19 +431,23 @@ class ApexTournament:
             log.info("Apex disconnected from tournament mode")
 
     # ---- events
-    def _handle(self, msg):
+    def _handle(self, msg, conn=None):
         kind, ev = _event_type(msg)
         with self._lock:
             if kind == "Init":
                 log.info("Apex LiveAPI: game %s", ev.get("gameVersion") or ev.get("game_version") or "?")
             elif kind == "MatchSetup":
                 self._close_current()
-                self.current = GameTally(len(self.games) + 1, str(ev.get("map") or ""),
+                self.current = GameTally(self._next_number(), str(ev.get("map") or ""),
                                          str(ev.get("serverId") or ev.get("server_id") or ""))
                 log.info("Apex tournament: game %s starting on %s", self.current.number, self.current.map or "?")
             elif self.current is None:
                 return
-            elif kind == "PlayerKilled":
+            elif conn is not None and not conn.trusted:
+                self.current.problem = f"it came from {conn.program}, not Apex"
+            if self.current is None or kind == "MatchSetup":
+                return
+            if kind == "PlayerKilled":
                 self.current.kill(_player(ev.get("attacker")), _player(ev.get("victim")),
                                   _player(ev.get("awardedTo") or ev.get("awarded_to")))
             elif kind == "SquadEliminated":
@@ -414,20 +456,33 @@ class ApexTournament:
                 self.current.end([_player(p) for p in ev.get("winners") or []])
                 self._close_current()
 
+    def _next_number(self):
+        """A restarted match gets the number of the one that was cut short, so game 2 stays game 2."""
+        if self.games and self.games[-1].get("problem") and self.games[-1].get("sent") != "ok":
+            return self.games[-1]["game"]
+        return max([g.get("game") or 0 for g in self.games], default=0) + 1
+
     def _close_current(self):
         g, self.current = self.current, None
         if not g or not g.teams:
             return
         if not g.ended:
             g.ended = time.time()
+            g.problem = g.problem or "the match was restarted or stopped before it finished"
+        elif len(g.alive()) + (g.winner is not None) != 1:
+            # a finished match leaves one squad standing. Anything else and the places can't be trusted
+            g.problem = g.problem or "it ended with more than one squad left, or Apex didn't say who won"
         s = g.summary()
+        s["id"] = f"{s['started']}-{len(self.games)}"
         if self.key:
-            s["sent"] = "waiting"
+            s["sent"] = "held" if g.problem else "waiting"
         self.games.append(s)
         self._save()
         top = ", ".join(f"{t['place']}. {t['name']} ({t['kills']} kills)" for t in s["teams"][:3])
         log.info("Apex tournament: game %s done on %s, %s teams: %s", s["game"], s["map"] or "?", len(s["teams"]), top)
-        if self.key:
+        if g.problem:
+            log.warning("Apex tournament: game %s kept but not sent, %s", s["game"], g.problem)
+        elif self.key:
             threading.Thread(target=self._send, args=(s,), daemon=True, name="apex-send").start()
 
     # ---- sending results to Verse Brackets
@@ -467,7 +522,7 @@ class ApexTournament:
         if not self.key:
             return
         body = {"key": self.key, "action": "game", "app_version": self.version,
-                "game": {k: g.get(k) for k in ("game", "map", "server", "started", "ended", "finished", "teams")}}
+                "game": {k: g.get(k) for k in ("game", "map", "server", "started", "ended", "finished", "teams", "problem")}}
         r = _post(body, self.url)
         with self._lock:
             if r.get("ok"):
@@ -482,17 +537,20 @@ class ApexTournament:
                 log.info("Apex results: game %s not sent: %s", g.get("game"), g["send_error"])
             self._save()
 
-    def send_game(self, number):
-        """Settings: send (or send again) one game."""
+    def send_game(self, game_id):
+        """Settings: send (or send again) one game, by its id (games from before 1.6.10 only have a number)."""
         if not self.key:
             return {"ok": False, "message": "Paste your results key from the tournament page first"}
         with self._lock:
-            g = next((x for x in self.games if x.get("game") == number), None)
+            g = next((x for x in self.games if (x.get("id") or str(x.get("game"))) == str(game_id)), None)
             if not g:
                 return {"ok": False, "message": "That game isn't here any more"}
+            if g.get("problem"):
+                g["finished"] = True        # the observer looked at it and says it counts
+                g["checked_by_observer"] = True
             g["sent"] = "waiting"
         threading.Thread(target=self._send, args=(g,), daemon=True, name="apex-send").start()
-        return {"ok": True, "message": f"Sending game {number} to Verse"}
+        return {"ok": True, "message": f"Sending game {g.get('game')} to Verse"}
 
     def _retry_loop(self):
         while self.key:

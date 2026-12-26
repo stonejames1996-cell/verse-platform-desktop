@@ -2813,13 +2813,14 @@ async function refreshApex() {
       const label = g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}`
         : g.sent === "waiting" ? "Sending to Verse"
         : g.sent === "retry" ? `Not sent yet (${g.send_error || "Verse unreachable"}), trying again`
+        : g.sent === "held" || (g.problem && !g.sent) ? `Not sent, ${g.problem}. Only send it if it counts`
         : g.sent === "failed" ? `Not sent: ${g.send_error || "Verse said no"}` : "";
       const canSend = res.has_key && g.sent !== "ok" && g.sent !== "waiting";
       sent = el("div", { class: "apex-sent" + (g.sent === "ok" ? " ok" : "") },
         el("span", {}, label || (res.has_key ? "Not sent" : "")),
         canSend ? el("button", { class: "btn btn-quiet", type: "button", onclick: async () => {
-          const r = await call("apex_send", g.game); if (r) toast(r.message); setTimeout(refreshApex, 1500);
-        } }, g.sent ? "Send again" : "Send to Verse") : "");
+          const r = await call("apex_send", g.id || g.game); if (r) toast(r.message); setTimeout(refreshApex, 1500);
+        } }, g.sent === "held" ? "Send anyway" : g.sent ? "Send again" : "Send to Verse") : "");
     }
     const head = el("div", { class: "apex-game-head" },
       el("strong", {}, `Game ${g.game}${g.live ? " (playing now)" : ""}`), el("span", {}, apexMapName(g.map)));

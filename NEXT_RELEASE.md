@@ -5,7 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Apex tournament mode: a match that gets restarted or stops early isn't sent to Verse any more. It's kept in Settings with the reason, and the observer can still send it if it counts. The replay takes the same game number.
+* Apex tournament mode: only Apex can send results by itself now. Web pages are turned away, and a game that comes from any other program is held.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
