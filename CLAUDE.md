@@ -1178,6 +1178,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   "no picture" when none ever came), those may switch method even during loading; save_clip caps the length (_join limit). KNOWN_GAMES TFT_EXE = Teamfight Tactics, config tft_record, Settings section, icon from the website.
   Test tools/stall_check.py (in win_checks). NOT known yet: whether ddagrab gets TFT's full screen picture; W to test (his cause = full screen is inferred, log not seen).
   RELEASED 1.6.8 26 Dec ~14:15 (W: "plz release and I can test later"). W to play a TFT match in Fullscreen, save a clip and send the log.
+  26 Dec 17:05 HALF INSTALLED UPDATES (W on 1.6.8 with no TFT section): he quit with an update waiting (installs on quit, no relaunch) and opened Verse 3.5s later, mid install: locked files made the
+  silent installer stop (exit 5) with the new exe but old ui. Reproduced on the build machine. FIXED in main, HELD for 1.6.9 (waiting on W's OK): SetupMutex VersePlatformInstalling + updater.wait_for_installer
+  (app closes, leaves open_after_update, installer opens it after with --after-update), zz_installed.txt (copied last) + updater.HAVE so a half install is installed again. Test tools/update_check.py (win_checks).
+  Anyone half installed on 1.6.8 is put right by the next release. His log confirms the picture froze at 11:44 in TFT; the TFT recording fix is in the exe, so it works even half installed.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
