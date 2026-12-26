@@ -1,0 +1,194 @@
+desktop window screen: 65537 DISPLAY1 1024x768, main (0, 0, 1024, 768)
+Desktop Duplication output for it: 0
+visible windows: 3 [('windowsterminal.exe', 131430, 662940), ('systempropertiesperformance.exe', 65682, 80640), ('explorer.exe', 65754, 786432)]
+ffmpeg gfxcapture=hmonitor=65537:max_framerate=30: exit 2981409195 ror opening input: Unknown error occurred
+Error opening input file gfxcapture=hmonitor=65537:max_framerate=30.
+Error opening input files: Unknown error occurred
+ffmpeg gfxcapture=monitor_idx=0:max_framerate=30: exit 2981409195 rror opening input: Unknown error occurred
+Error opening input file gfxcapture=monitor_idx=0:max_framerate=30.
+Error opening input files: Unknown error occurred
+ffmpeg ddagrab=output_idx=0:framerate=30: exit 2981409195 b6ac0] Error opening input: Unknown error occurred
+Error opening input file ddagrab=output_idx=0:framerate=30.
+Error opening input files: Unknown error occurred
+ffmpeg: ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
+input queue option: ['-thread_queue_size', '1024']
+recording command layout: exit 0 [aist#1:0/pcm_s16le @ 000001cfa9d622c0] Guessed Channel Layout: stereo
+gfxcapture knows hmonitor: True
+item ideas: {
+ "style": "ad",
+ "champion": "Jinx",
+ "rows": [
+  {
+   "why": "Lots of healing: Aatrox, Soraka",
+   "items": [
+    3033,
+    3123,
+    6609
+   ],
+   "champs": [
+    "Aatrox",
+    "Soraka"
+   ]
+  },
+  {
+   "why": "Kai'Sa is building crit",
+   "items": [
+    3026,
+    6333
+   ],
+   "champs": [
+    "Kaisa"
+   ]
+  },
+  {
+   "why": "They're stacking armour (Malphite)",
+   "items": [
+    3036,
+    6694,
+    3071
+   ],
+   "champs": [
+    "Malphite"
+   ]
+  }
+ ]
+}
+  Lots of healing: Aatrox, Soraka -> ['Mortal Reminder', "Executioner's Calling", 'Chempunk Chainsword']
+  Kai'Sa is building crit -> ['Guardian Angel', "Death's Dance"]
+  They're stacking armour (Malphite) -> ["Lord Dominik's Regards", "Serylda's Grudge", 'Black Cleaver']
+your game: {'cs_min': 7.5, 'kp': 1.0, 'vision_min': 0.7, 'cs': 150, 'minutes': 20.0, 'kills': 4, 'deaths': 3, 'assists': 5, 'kda': 3.0, 'level': 11, 'vision': 14.0} {'me': 5900, 'them': 7250, 'me_key': 'Jinx', 'them_key': 'Kaisa', 'them_name': "Kai'Sa"}
+timers: [('Ocean Dragon', '1:00', 'dragon_ocean'), ('Their top inhib', '3:20', 'inhibitor'), ('Baron', '5:10', 'baron')]
+benchmarks: [{'label': 'CSM', 'value': '+1.0', 'base': '6.5', 'state': 'up', 'spark': [5.1, 5.8, 6.2, 6.0, 6.9, 7.2, 7.5]}, {'label': 'GPM', 'value': '295', 'base': '380', 'state': 'down', 'spark': None}, {'label': 'KP%', 'value': '100', 'base': '45', 'state': 'up', 'spark': None}, {'label': 'KDA', 'value': '3.0', 'base': '2.8', 'state': 'up', 'spark': None}, {'label': 'LVL', 'value': '11', 'base': '9', 'state': 'up', 'spark': None, 'face': <PIL.Image.Image image mode=RGBA size=64x64 at 0x215257EFEC0>}]
+suggested items not in this patch's Summoner's Rift shop: [] []
+move mode spots (try 1): {'strip': [0.8105, 0.2995], 'panel': [0.5, 0.3229], 'popup': [0.0234, 0.0312], 'combo': [0.0215, 0.0339], 'finals_box': [0.8105, 0.2995], 'wow_popup': [0.4092, 0.0299]}
+move mode spots (try 2): {'strip': [0.8105, 0.2995], 'panel': [0.5, 0.3229], 'popup': [0.0234, 0.0312], 'combo': [0.0215, 0.0339], 'finals_box': [0.8105, 0.2995], 'wow_popup': [0.4092, 0.0299]}
+move mode spots (try 3): {'strip': [0.8105, 0.2995], 'panel': [0.5, 0.3229], 'popup': [0.0234, 0.0312], 'combo': [0.0215, 0.0339], 'finals_box': [0.8105, 0.2995], 'wow_popup': [0.4092, 0.0299]}
+opgg profile: None
+opgg Jinx at tier: {'kda': 2.16, 'win_rate': 0.51, 'games': 179986, 'tier': 'Emerald'}
+opgg top Jinx OCE: {'cs_min': 8.19324868589571, 'gpm': 504.29927188208984, 'kda': 2.6469321851453174, 'dpm': 883.2611144106338, 'players': 10, 'games': 4945}
+finals sample 0 want=elim bright=True got=[('elim', 'SEERKING', 100)]
+   v0: ['ELIMINATED SEERKING $100', 'ELIMINA TION I + 250']
+finals sample 1 want=elim bright=True got=[('elim', '?', 100)]
+   v0: ['ELIMINATED', "ELIMINA TION /l'+ 250", '$100']
+finals sample 2 want=wipe bright=True got=[('wipe', '', 0)]
+   v0: ['TEAM WIPE BONUS', 'ELIMINA TION 250 +696']
+finals sample 3 want=steal bright=True got=[('steal', '', 0)]
+   v0: ['TEAM STOL�A CASHdUT80NUS $7;pee_', 'ASSIST* 600']
+finals: 4/4 banners read right (OCR available: True)
+finals game icons downloaded: {'elims': True, 'wipes': True, 'cashouts': True, 'steals': True, 'cash': True}
+finals overlays drawn
+truststore https ok: 200
+calm game WoW: Forever: True League: False input since 1h ago: True
+process names: 55 programs, first look 0.0 ms, next look 0.0 ms, old way 4.8 ms
+trim_memory: 67 MB -> 1 MB
+screenshot tools not games: True
+WebView2 memory levels: Low Normal | TrySuspendAsync: True | Resume: True
+
+saving a clip, memory used:
+clip   saved  size     app memory rise   FFmpeg peak   time   sound
+ 60s   yes    148.1 MB        2.3 MB        33.0 MB   0.89s   True
+120s   yes    291.5 MB        2.3 MB        33.6 MB   0.96s   True
+
+crash in the middle of a game:
+  recorder left running after the crash: no
+  offer: {'state': 'offer', 'game': 'League of Legends', 'seconds': 20}
+  clip: League of Legends\League of Legends Recovered 2026-12-26_06-24-32.mp4  17.0s  sound: True
+  RESULT ok
+
+picture stops while the sound goes on:
+no picture capture starts: [(0.2, 'gfxcapture'), (6.5, 'ddagrab')]
+stall capture starts: [(0.2, 'gfxcapture'), (14.8, 'gfxcapture'), (44.9, 'ddagrab')]
+asked for 10s while the picture is stuck, saved 4.03
+tabbed out capture starts: [(0.2, 'gfxcapture')]
+RESULT ok
+
+quick edits on a made-up clip:
+  slow-mo + zoom             4.8s to make   11.60s long   1280x720   WRONG: progress went [0.0, 0.32, 0.32, 0.67, 0.67]
+  TikTok ready              15.7s to make    9.60s long   1080x1920  OK
+  vertical crop + words      2.5s to make    6.00s long   1080x1920  OK
+  words only                 1.1s to make    5.00s long   1280x720   OK
+  words that come and go     2.8s to make   11.60s long              OK
+  words, vertical           13.0s to make   10.00s long              OK
+  look: Clean                1.2s to make    6.00s long              OK
+  look: Punchy               1.2s to make    6.00s long              OK
+  look: Cinematic            2.0s to make    6.00s long              OK
+  look: Warm                 2.0s to make    6.00s long              OK
+  look: Cold                 2.0s to make    6.00s long              OK
+  look: Night boost          1.2s to make    6.00s long              OK
+  look: Sensei 100%          4.5s to make    6.00s long              OK
+  look: Sensei 50%           4.4s to make    6.00s long              OK
+  look: Ice 100%             4.6s to make    6.00s long              OK
+  look: Violet 100%          4.6s to make    6.00s long              OK
+  look: Refraction 100%      4.6s to make    6.00s long              OK
+  look: Glass 100%           4.7s to make    6.00s long              OK
+  look: Red Moon 100%        4.7s to make    6.00s long              OK
+  look: Midnight 100%        4.6s to make    6.00s long              OK
+  look: Shiny 100%           4.7s to make    6.00s long              OK
+  look: Bright 100%          4.7s to make    6.00s long              OK
+  look: Memories 100%        4.7s to make    6.00s long              OK
+  look: Snow 100%            4.6s to make    6.00s long              OK
+  look: Extra contrast 100%   4.6s to make    6.00s long              OK
+  look: 80s 100%             4.7s to make    6.00s long              OK
+  look: Deep 100%            5.2s to make    6.00s long              OK
+  effect: glow               2.9s to make    6.00s long              OK
+  effect: vignette           1.3s to make    6.00s long              OK
+  effect: fringe             2.1s to make    6.00s long              OK
+  effect: grain              3.1s to make    6.00s long              OK
+  effect: all of them        4.9s to make    6.00s long              OK
+  effect: all of them blur  13.4s to make    6.00s long              OK
+  effect: all of them crop   8.3s to make    6.00s long              OK
+  fade: Quick fade           1.3s to make    6.00s long              OK
+  fade: Smooth fade          1.3s to make    6.00s long              OK
+  fade: Slow fade            1.3s to make    6.00s long              OK
+  fade: White flash          1.7s to make    6.00s long              OK
+  fade: 1.2s in, by hand     1.2s to make    6.00s long              OK
+  sound fade on its own      2.2s to make    6.00s long              OK
+  slow-mo set by hand        1.9s to make   13.50s long              OK
+  added: phone video.mp4     1.8s to make    4.00s long              OK
+  added: screen grab.webm    1.3s to make    4.00s long              OK
+  Verse cards stay clean    17.0s to make    0.00s long              OK
+
+minimise for a game: the game is in front: False
+events: ['minimized', 'restored']
+RESULT couldn't put the fake game in front, so the test means nothing 
+
+default sound device (COM once per thread): {'ids': [None, None, None], 'hr': 0}
+
+stopping FFmpeg, what each way leaves behind:
+  how=terminate  exited=True  seconds=0.0  code=1  chunks=3  last_bytes=0  whole_packets=True  last_duration=  read_errors=3
+  how=close stdin  exited=False  chunks=3  last_bytes=0  whole_packets=True  last_duration=  read_errors=3
+  how=ctrl_break  note=OSError: [WinError 6] The handle is invalid  exited=False  chunks=6  last_bytes=0  whole_packets=True  last_duration=  read_errors=3
+  how=attach + ctrl_c  note=sent  exited=True  seconds=0.51  code=255  chunks=3  last_bytes=161680  whole_packets=True  last_duration=00:00:01.50  read_errors=0
+  how=attach + ctrl_break  note=sent  exited=True  seconds=0.5  code=255  chunks=3  last_bytes=159236  whole_packets=True  last_duration=00:00:01.47  read_errors=0
+
+opened in the middle of an update:
+before the fix: {'installer seen': True, 'opened during the install': True, 'installer exit': 5, 'page replaced': False}
+  now: {'installer seen': True, 'opened during the install': True, 'installer exit': 0, 'page replaced': True, 'app stepped aside': True, 'opened again after': True, 'note cleared': True}
+RESULT ok
+
+installed size: 155.0 MB in 318 files, biggest:
+   105.4 MB  Verse Platform\_internal\ffmpeg.exe
+     6.9 MB  Verse Platform\_internal\python312.dll
+     6.1 MB  Verse Platform\Verse Platform.exe
+     5.2 MB  Verse Platform\_internal\libcrypto-3.dll
+     2.3 MB  Verse Platform\_internal\PIL\_imaging.cp312-win_amd64.pyd
+     1.8 MB  Verse Platform\_internal\PIL\_imagingft.cp312-win_amd64.pyd
+     1.4 MB  Verse Platform\_internal\ucrtbase.dll
+     1.3 MB  Verse Platform\_internal\base_library.zip
+     1.1 MB  Verse Platform\_internal\unicodedata.pyd
+     0.9 MB  Verse Platform\_internal\assets\luts\refraction.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\midnight.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\memories.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\eighties.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\redmoon.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\violet.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\bright.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\shiny.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\glass.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\extra.cube
+     0.9 MB  Verse Platform\_internal\assets\luts\snow.cube
+
+PROBLEMS:
+  OP.GG answers missing (profile / champion at tier / top players)
+  quick edit: slow-mo + zoom: progress went [0.0, 0.32, 0.32, 0.67, 0.67]
+  minimising the window for a game didn't work as expected
