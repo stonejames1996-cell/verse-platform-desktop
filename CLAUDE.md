@@ -1182,6 +1182,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   silent installer stop (exit 5) with the new exe but old ui. Reproduced on the build machine. FIXED in main, HELD for 1.6.9 (waiting on W's OK): SetupMutex VersePlatformInstalling + updater.wait_for_installer
   (app closes, leaves open_after_update, installer opens it after with --after-update), zz_installed.txt (copied last) + updater.HAVE so a half install is installed again. Test tools/update_check.py (win_checks).
   Anyone half installed on 1.6.8 is put right by the next release. His log confirms the picture froze at 11:44 in TFT; the TFT recording fix is in the exe, so it works even half installed.
+  RELEASED 1.6.9 26 Dec ~17:25 (W: "ok we can release this now"): safer updates. W reinstalled 1.6.8 and TFT shows. Self repair of a half install has no test of its own yet. TFT match in Fullscreen still to test.
+- BROWSER GAMES (26 Dec, W's idea, he's thinking it over, nothing built): browsers are ignored on purpose today. Claude suggested a "Record this browser game" button that stops when the tab isn't in front (privacy), automatic for known games later.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
