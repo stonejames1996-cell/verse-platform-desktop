@@ -2810,7 +2810,7 @@ async function refreshApex() {
   box.replaceChildren(...games.slice(0, 4).map((g) => {
     let sent = null;
     if (!g.live) {
-      const label = g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}`
+      const label = g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}${g.note ? `. ${g.note}` : ""}`
         : g.sent === "waiting" ? "Sending to Verse"
         : g.sent === "retry" ? `Not sent yet (${g.send_error || "Verse unreachable"}), trying again`
         : g.sent === "held" || (g.problem && !g.sent) ? `Not sent, ${g.problem}. Only send it if it counts`

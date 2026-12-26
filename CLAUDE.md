@@ -1191,6 +1191,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   OVERSTAT / RESPAWN: organisers get admin, player and STATS codes from EA; the stats code goes to https://r5-crossplay.r5prod.stryder.respawn.com/privatematch/?token=<code> and gives official per match JSON (no observer
   PC needed). Overstat's Event 5 source "statscode+livedata" = that plus LiveAPI (our inference). IDEA offered to W, not built: host pastes the stats code on Verse (server only, never shown), used as the main result or to check ours.
   Never use the old codes that other sites have published.
+  FRIEND'S REVIEW (27 Dec): approach sound. Built in the app, held: hold on dropped connection or a squad that joined but was never heard of again (playerConnected), same second note, ring/team 0 no credit, stable game "id",
+  "events" + "log_sha256" (raw messages matchSetup to matchStateEnd, each + newline) in the payload. NEEDS THE BUILDER (not asked yet): apexResults must treat a repeated id as the same report, show problem + note to the host,
+  keep id/hash and the points table used per game; then the stats code as second source (compare per game, show differences). Until then: host compares totals with Apex's end of match screen.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

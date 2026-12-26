@@ -1,9 +1,11 @@
 """Apex tournament mode against a pretend Apex and a pretend Verse. Needs neither the game nor the internet.
 
 Checks: a full game is sent by itself, a restarted match is held and its replay takes the same number, a game that
-stops with squads still alive is held, a web page is turned away, another program can't get a game sent, and the
+stops with squads still alive is held, a squad that vanishes or a dropped connection holds the game, ring deaths give
+nobody a point, the raw log matches the hash that was sent, a web page is turned away, another program can't get a game sent, and the
 Send button still works on a held game."""
 import base64
+import hashlib
 import http.server
 import json
 import os
@@ -142,6 +144,39 @@ def main():
     wait(lambda: len(t.games) == n + 1)
     check("another program's game is held", len(t.games) == n + 1 and t.games[-1]["sent"] == "held"
           and "something.exe" in t.games[-1]["problem"] and len(got) == sent, str(t.games[-1:]))
+    who[0] = "r5apex.exe"
+    p = lambda t, i=1: {"name": f"P{t}{i}", "teamId": t, "teamName": f"Team {t}"}
+    n = len(t.games)
+    z = Game(port)
+    z.send("matchSetup", map="m")
+    for i in (2, 3, 4, 5):
+        z.send("playerConnected", player=p(i))
+    z.send("playerConnected", player={"name": "Observer", "teamId": 0})
+    z.send("playerKilled", attacker={"name": "Ring"}, victim=p(3), awardedTo={})
+    z.send("squadEliminated", players=[p(3)])
+    z.send("playerKilled", attacker=p(2), victim=p(4), awardedTo=p(2))
+    z.send("squadEliminated", players=[p(4)])
+    z.send("matchStateEnd", winners=[p(2)])
+    wait(lambda: len(t.games) == n + 1)
+    g = t.games[-1]
+    check("a squad that left unseen holds the game", g["sent"] == "held" and "Team 5" in g["problem"], str(g))
+    check("the ring and observers don't get in the results", [(x["name"], x["kills"]) for x in g["teams"]]
+          == [("Team 2", 1), ("Team 4", 0), ("Team 3", 0)], str(g["teams"]))
+    check("squads out in the same second are pointed out", "same second" in g["note"], str(g))
+    lines = [json.loads(x)["json"] for f in os.listdir(t.dir) if f.endswith(".jsonl") for x in open(os.path.join(t.dir, f), encoding="utf-8")]
+    raw = "".join(x + "\n" for x in lines[-g["events"]:]).encode()
+    check("the raw log matches the hash", hashlib.sha256(raw).hexdigest() == g["log_sha256"])
+    z.send("matchSetup", map="m")
+    z.send("squadEliminated", players=[p(3)])
+    z.s.close()
+    wait(lambda: t.current and t.current.problem)
+    z = Game(port)
+    z.send("matchStateEnd", winners=[p(2)])
+    wait(lambda: len(t.games) == n + 2)
+    check("a dropped connection holds the game", t.games[-1]["sent"] == "held" and "connection" in t.games[-1]["problem"], str(t.games[-1]))
+    z.s.close()
+    check("every sent game has its own id", len({x["id"] for x in got}) == len(got) and all(x["id"] for x in got))
+    sent = len(got)
     who[0] = ""                             # Windows wouldn't say: let it in, the host still checks
     y = Game(port)
     y.match()

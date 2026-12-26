@@ -39,6 +39,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 log = logging.getLogger("verse.apex")
 
@@ -207,6 +208,11 @@ class GameTally:
         self.player_kills = {}     # player name -> kills (for leagues that score players, not just teams)
         self.winner = None
         self.ended = None
+        self.id = uuid.uuid4().hex  # stays the same however often this game is sent, so Verse can spot a repeat
+        self.joined = {}           # team id -> name, everyone Apex said was in the match
+        self.out_at = {}           # team id -> Apex's own time (whole seconds) for when they went out
+        self.events = 0
+        self.log_hash = hashlib.sha256()   # of the raw messages from matchSetup to matchStateEnd, for disputes
         self.problem = ""          # why this game shouldn't be sent without someone looking at it
 
     def _team(self, pl):
@@ -218,28 +224,37 @@ class GameTally:
         return t
 
     def see(self, pl):
-        if pl and (pl["name"] or pl["team"]):
+        if pl and pl["team"]:              # team 0 = observers, and the ring or a fall as an "attacker"
             self._team(pl)
 
+    def join(self, pl):
+        if pl and pl["team"] and pl["name"]:
+            self.joined[pl["team"]] = pl["team_name"] or self.joined.get(pl["team"]) or f"Team {pl['team']}"
+
+    def message(self, raw):
+        self.events += 1
+        self.log_hash.update(raw + b"\n")
+
     def kill(self, attacker, victim, awarded):
-        who = awarded if awarded and (awarded["name"] or awarded["team"]) else attacker
+        who = awarded if awarded and awarded["team"] else attacker
         self.see(victim)
-        if not who or not (who["name"] or who["team"]):
-            return
+        if not who or not who["team"]:
+            return                      # the ring, a fall: nobody gets the point
         if victim and victim["team"] == who["team"]:
             return                      # no points for downing your own team
         self._team(who)["kills"] += 1
         if who["name"]:
             self.player_kills[who["name"]] = self.player_kills.get(who["name"], 0) + 1
 
-    def squad_out(self, players):
+    def squad_out(self, players, at=""):
         team = None
         for p in players:
             self.see(p)
             if team is None and p:
                 team = p["team"]
-        if team is not None and team not in self.out_order:
+        if team and team not in self.out_order:
             self.out_order.append(team)
+            self.out_at[team] = str(at or "")
 
     def end(self, winners):
         for p in winners:
@@ -247,6 +262,19 @@ class GameTally:
             if p and self.winner is None:
                 self.winner = p["team"]
         self.ended = time.time()
+
+    def name(self, team):
+        return self.teams.get(team, {}).get("name") or self.joined.get(team) or f"Team {team}"
+
+    def missing(self):
+        """Squads that joined, but Apex never mentioned again (left before anything happened to them)."""
+        return [self.name(t) for t in self.joined if t not in self.teams]
+
+    def note(self):
+        """Squads that went out in the same second: Apex's order is used, but it's worth a look."""
+        pairs = [f"{self.name(a)} and {self.name(b)}" for a, b in zip(self.out_order, self.out_order[1:])
+                 if self.out_at.get(a) and self.out_at[a] == self.out_at.get(b)]
+        return f"{', '.join(pairs)} went out in the same second, check their order" if pairs else ""
 
     def alive(self):
         return [t for t in self.teams if t not in self.out_order and t != self.winner]
@@ -269,7 +297,8 @@ class GameTally:
         return {"game": self.number, "map": self.map, "server": self.server_id,
                 "started": datetime.datetime.fromtimestamp(self.started).isoformat(timespec="seconds"),
                 "ended": datetime.datetime.fromtimestamp(self.ended).isoformat(timespec="seconds") if self.ended else "",
-                "finished": bool(self.ended) and not self.problem, "problem": self.problem, "teams": self.placements()}
+                "finished": bool(self.ended) and not self.problem, "problem": self.problem, "note": self.note(),
+                "id": self.id, "events": self.events, "log_sha256": self.log_hash.hexdigest(), "teams": self.placements()}
 
 
 def _post(body, url=None, timeout=20):
@@ -412,7 +441,7 @@ class ApexTournament:
                 if is_text:
                     try:
                         if c.trusted or not any(x.trusted for x in self._conns):   # Apex itself always wins
-                            self._handle(json.loads(data.decode("utf-8", "replace")), c)
+                            self._handle(json.loads(data.decode("utf-8", "replace")), c, data)
                     except ValueError:
                         pass
                     except Exception:
@@ -423,6 +452,10 @@ class ApexTournament:
         finally:
             if c in self._conns:
                 self._conns.remove(c)
+                with self._lock:
+                    if c.trusted and self.current:
+                        # whatever happened until Apex is back is gone for good
+                        self.current.problem = self.current.problem or "Apex lost its connection to Verse during the match, so something may be missing"
             self.connected = bool(self._conns)
             try:
                 sock.close()
@@ -431,7 +464,7 @@ class ApexTournament:
             log.info("Apex disconnected from tournament mode")
 
     # ---- events
-    def _handle(self, msg, conn=None):
+    def _handle(self, msg, conn=None, raw=b""):
         kind, ev = _event_type(msg)
         with self._lock:
             if kind == "Init":
@@ -445,13 +478,18 @@ class ApexTournament:
                 return
             elif conn is not None and not conn.trusted:
                 self.current.problem = f"it came from {conn.program}, not Apex"
-            if self.current is None or kind == "MatchSetup":
+            if self.current is None:
+                return
+            self.current.message(raw)
+            if kind == "MatchSetup":
                 return
             if kind == "PlayerKilled":
                 self.current.kill(_player(ev.get("attacker")), _player(ev.get("victim")),
                                   _player(ev.get("awardedTo") or ev.get("awarded_to")))
+            elif kind == "PlayerConnected":
+                self.current.join(_player(ev.get("player")))
             elif kind == "SquadEliminated":
-                self.current.squad_out([_player(p) for p in ev.get("players") or []])
+                self.current.squad_out([_player(p) for p in ev.get("players") or []], ev.get("timestamp"))
             elif kind == "MatchStateEnd":
                 self.current.end([_player(p) for p in ev.get("winners") or []])
                 self._close_current()
@@ -472,8 +510,9 @@ class ApexTournament:
         elif len(g.alive()) + (g.winner is not None) != 1:
             # a finished match leaves one squad standing. Anything else and the places can't be trusted
             g.problem = g.problem or "it ended with more than one squad left, or Apex didn't say who won"
+        elif g.missing():
+            g.problem = g.problem or f"{', '.join(g.missing())} joined but Apex never said how they finished"
         s = g.summary()
-        s["id"] = f"{s['started']}-{len(self.games)}"
         if self.key:
             s["sent"] = "held" if g.problem else "waiting"
         self.games.append(s)
@@ -522,7 +561,8 @@ class ApexTournament:
         if not self.key:
             return
         body = {"key": self.key, "action": "game", "app_version": self.version,
-                "game": {k: g.get(k) for k in ("game", "map", "server", "started", "ended", "finished", "teams", "problem")}}
+                "game": {k: g.get(k) for k in ("game", "map", "server", "started", "ended", "finished", "teams", "problem", "note",
+                                               "id", "events", "log_sha256")}}
         r = _post(body, self.url)
         with self._lock:
             if r.get("ok"):
