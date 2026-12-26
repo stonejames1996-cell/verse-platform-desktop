@@ -175,9 +175,9 @@ function openEditor(id) {
   openPlayer(id);
 }
 // game logos for the filter tabs and headings (ui/games), or a letter badge for games without one
-const GAME_LOGOS = new Set(["apex-legends", "counter-strike-2", "dead-by-daylight", "destiny-2", "dota-2", "escape-from-tarkov", "fortnite", "gta-v", "league-of-legends", "marvel-rivals", "minecraft", "old-school-runescape", "overwatch-2", "pubg", "rainbow-six-siege", "roblox", "rust", "the-finals", "valorant", "world-of-warcraft"]);
+const GAME_LOGOS = new Set(["apex-legends", "counter-strike-2", "dead-by-daylight", "destiny-2", "dota-2", "escape-from-tarkov", "fortnite", "gta-v", "league-of-legends", "marvel-rivals", "minecraft", "old-school-runescape", "overwatch-2", "pubg", "rainbow-six-siege", "roblox", "rust", "teamfight-tactics", "the-finals", "valorant", "world-of-warcraft"]);
 // Games that share another game's logo (WoW flavours are named from the install folder)
-const LOGO_ALIASES = { "wow-forever": "world-of-warcraft", "wow-classic": "world-of-warcraft", "wow-classic-era": "world-of-warcraft" };
+const LOGO_ALIASES = { "tft": "teamfight-tactics", "wow-forever": "world-of-warcraft", "wow-classic": "world-of-warcraft", "wow-classic-era": "world-of-warcraft" };
 function logoSrc(name) {   // the game's logo picture, or "" when we don't have one
   let slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   slug = LOGO_ALIASES[slug] || slug;
@@ -2660,6 +2660,7 @@ const GROUP_INFO = {
   "Games": ["i-pad", "Which games and apps get recorded"],
   "Audio": ["i-sound", "Game sound and microphone"],
   "League of Legends": ["games/league-of-legends.png", "Highlights, pop-ups, stats box and shortcuts"],
+  "Teamfight Tactics": ["games/teamfight-tactics.png", "Record TFT's own app"],
   "The Finals": ["games/the-finals.png", "Highlights, elimination cards and your game so far"],
   "World of Warcraft": ["games/world-of-warcraft.png", "Highlights from WoW's combat log, switched on for you"],
   "Counter-Strike 2": ["games/counter-strike-2.png", "Highlights from Valve's game data"],
@@ -2725,7 +2726,7 @@ function setupGroups() {
     settings.append(left, right);
     const all = (on) => groups.forEach((g) => { if (g.classList.contains("open") !== on) g.querySelector(".set-head").click(); });
     // general first, then each game, then the rest
-    const SEC_ORDER = ["Recording", "Games", "Audio", "Auto highlights", "League of Legends", "The Finals", "World of Warcraft",
+    const SEC_ORDER = ["Recording", "Games", "Audio", "Auto highlights", "League of Legends", "Teamfight Tactics", "The Finals", "World of Warcraft",
       "Counter-Strike 2", "Dota 2", "Apex Legends", "Squad POV", "More ways to save a clip", "Storage", "General"];
     const nameOf = (g) => g.querySelector(".set-title h3").childNodes[0].textContent.trim();
     const rank = (g) => { const i = SEC_ORDER.indexOf(nameOf(g)); return i < 0 ? 99 : i; };

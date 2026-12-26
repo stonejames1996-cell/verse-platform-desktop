@@ -58,7 +58,7 @@ PARKED_HTML = "<html><body style='margin:0;background:#0A0A0A'></body></html>"
 RESTART_KEYS = {"fps", "bitrate", "output_height", "monitor", "record_desktop_audio", "mic_device",
                 "encoder", "capture", "draw_mouse", "audio_offset_ms"}
 LIVE_KEYS = {"hotkey", "buffer_seconds", "record_mode", "detect_fullscreen_apps", "stop_delay_seconds",
-             "custom_games", "ignored_apps", "play_sound_on_save", "sort_clips_by_game",
+             "custom_games", "ignored_apps", "tft_record", "play_sound_on_save", "sort_clips_by_game",
              "auto_highlights", "highlight_events", "highlight_before",
              "highlight_after", "highlight_max_per_game", "voice_command",
              "death_review", "death_review_before", "squad_code", "squad_name", "squad_share",
@@ -222,7 +222,7 @@ def origin_of(url):
 
 _crash_file = None
 
-GAME_TAGS = {"League of Legends": "leagueoflegends", "VALORANT": "valorant", "Counter-Strike 2": "cs2", "CS2": "cs2",
+GAME_TAGS = {"League of Legends": "leagueoflegends", "Teamfight Tactics": "tft", "VALORANT": "valorant", "Counter-Strike 2": "cs2", "CS2": "cs2",
              "Fortnite": "fortnite", "Apex Legends": "apexlegends", "Overwatch 2": "overwatch2",
              "Rocket League": "rocketleague", "Minecraft": "minecraft", "Marvel Rivals": "marvelrivals"}
 
@@ -685,6 +685,7 @@ class App:
             rec = Recorder(self.cfg, self.ff)
             rec.on_saved = self.on_saved
             rec.tap = self.finals.feed_frame
+            rec.game_in_front = self.watcher.in_front
             rec.tap_for = lambda label: is_finals(label) and self.cfg.get("auto_highlights", True)
             rec.start(capture=False)  # the watch loop decides when to actually record
             self.rec = rec

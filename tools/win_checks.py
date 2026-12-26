@@ -308,6 +308,19 @@ except Exception as e:
     traceback.print_exc()
     problems.append(f"crash check crashed: {e}")
 
+# ---- the picture stops reaching the recorder while the sound goes on (TFT in full screen)
+try:
+    ff = os.path.abspath(os.path.join("build_deps", "ffmpeg.exe"))
+    if os.path.exists(ff):
+        print("\npicture stops while the sound goes on:")
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stall_check.py"), ff],
+                           capture_output=True, text=True, timeout=240)
+        print(r.stdout.strip()[-1500:])
+        if r.returncode:
+            problems.append("stalled picture check: " + (r.stdout + r.stderr).strip()[-300:])
+except Exception as e:
+    problems.append(f"stalled picture check crashed: {e}")
+
 # ---- quick edits (finishes.py): slow-mo, zoom, words and vertical with the bundled FFmpeg
 try:
     import quick_edit_check

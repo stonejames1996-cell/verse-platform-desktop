@@ -5,7 +5,9 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* **Teamfight Tactics has its own spot in Settings**, with its logo, a switch to record it or not, and the right name on clips (TFT left the League client in November and has its own app now).
+* **Fixed TFT clips stopping on the lobby picture** and coming out 15 or 40 minutes long with only sound. If a game's picture stops coming through, the app notices within about 10 seconds, restarts recording and switches to the other recording method if that doesn't help.
+* **A saved clip can't come out far longer than the length you picked** any more.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -14,6 +16,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* TFT on its own app, full screen: a real match shows the board in the clip. Log: "Capture started for Teamfight Tactics", then maybe "Capture froze", "Switching from gfxcapture to ddagrab"; no switching in a normal League game or while tabbed out. If it's still black in full screen, Windowed in TFT's settings is the way round.
 * 1.6.7 zoom: a slow-mo edit with Zoom in on a real clip where a card shows: the card stays whole, the zoom still feels centred.
 * Crash recovery: in a League game, end "Verse Platform.exe" in Task Manager. No ffmpeg.exe left running. Open Verse: the card in the bottom corner offers the footage, Save clip puts "League of Legends (recovered)" in My clips with sound. Log "Found ...s of ... from before a crash". No "couldn't be tied to the app" warning.
 * 1.6.6 Words tab: captions at set times on a real 1440p clip land where and when the viewer showed them, also with slow-mo on and in a vertical clip; the words in the viewer use the same font as the finished clip.

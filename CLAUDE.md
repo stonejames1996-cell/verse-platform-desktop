@@ -1172,6 +1172,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Split Diamond (badge). W: theme = cutting edge gaming platform, must look like a professional designer did it (likes behance.net/heavenlystorm: use general craft lessons, don't copy). Board 1 blue crystal, 2 armour and
   glow, 3 flat graphic crescent with halftone and grain. Emblem = our real logo, never AI drawn. WAITING ON W to pick a style, then final files one by one (transparent PNGs, exact sizes), checks at 24 and 32 px, then the builder.
   PAUSED 24 Dec 13:41 (W): he may get a designer to make the collection instead. Nothing final made, nothing on the site. Three concept boards are in the ChatGPT chat above; name First Cut not confirmed.
+- TFT (26 Dec, W; held, see NEXT_RELEASE): TFT left League's client on 4 Nov 2026 (Unreal, lobby and match are one program, TFTClient-Win64-Shipping.exe in Riot Games\\Teamfight Tactics\\Live, window title "TFT",
+  only Fullscreen or Windowed, no Live Client Data API so no auto highlights). It was only picked up by "any fullscreen app". W's two clips were 15:42 and 41:34 long: the picture stopped at Match found, gfxcapture sends nothing
+  when nothing arrives so freezedetect stayed silent, and the last chunk went on as sound only. FIX in rewind_core: _watch_picture also watches for new chunks ("stalled", only while the game's window is in front and there's input;
+  "no picture" when none ever came), those may switch method even during loading; save_clip caps the length (_join limit). KNOWN_GAMES TFT_EXE = Teamfight Tactics, config tft_record, Settings section, icon from the website.
+  Test tools/stall_check.py (in win_checks). NOT known yet: whether ddagrab gets TFT's full screen picture; W to test (his cause = full screen is inferred, log not seen).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

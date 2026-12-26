@@ -91,6 +91,7 @@ DEFAULT_CONFIG = {
     "stop_delay_seconds": 20,      # keep recording this long after a game closes
     "custom_games": {},            # extra games: {"SomeGame.exe": "Some Game"}
     "ignored_apps": [],            # exe names that should never trigger recording
+    "tft_record": True,            # Teamfight Tactics' own app (Settings > Teamfight Tactics)
     "ffmpeg_path": "",             # blank = find ffmpeg automatically
     "play_sound_on_save": True,
     "show_save_overlay": True,
@@ -144,6 +145,7 @@ NO_WINDOW = 0x08000000 if IS_WINDOWS else 0  # CREATE_NO_WINDOW so ffmpeg doesn'
 # --------------------------------------------------------------------------- config / setup
 
 FREEZE_SECONDS = 8   # a picture that hasn't changed at all for this long means capture went stale
+NO_PICTURE_SECONDS = 15  # capture that has sent no picture at all after this long doesn't work for this game
 LOADING_SECONDS = 180  # start of a game (loading screen): a still picture there never moves us to a slower capture
 
 
@@ -546,6 +548,8 @@ class Recorder:
         self.freeze_path = ""
         self.last_freeze = 0.0
         self.freezes = 0
+        self.stalls = 0
+        self.game_in_front = lambda: False   # the app tells us: is the game the window in front?
         self.unfreeze_path = ""
         self._tried = set()
         self.zero_copy = True
@@ -755,6 +759,7 @@ class Recorder:
         # every game gets a fresh start: a fallback picked during the last game (or a loading
         # screen) shouldn't stick to the slower capture for the rest of the app's life
         self.freezes = 0
+        self.stalls = 0
         self._tried = set()
         if self.capture != self.first_capture:
             log.info("Back to %s capture for this game", self.first_capture)
@@ -886,15 +891,21 @@ class Recorder:
                 continue          # relaunches straight away on the new sound device / screen
             if problem:
                 self.last_freeze = time.time()
+                if problem == "stalled":
+                    self.stalls += 1
+                # frames stopped coming altogether (TFT in full screen does this to Windows Graphics
+                # Capture): that's no loading screen, so the other method gets its turn straight away
+                dead = problem == "no picture" or (problem == "stalled" and self.stalls >= 2)
                 # a loading screen is often one still picture while you click about: restart capture if it
                 # looks stuck, but never drop to a slower method for the whole game because of it
                 loading = time.time() - getattr(self, "capture_started", 0) < LOADING_SECONDS
                 if not loading:
                     self.freezes += 1
-                alt = (self.fallback_capture() if not loading and (problem == "starved" or self.freezes >= 2)
+                alt = (self.fallback_capture() if dead or not loading and (problem == "starved" or self.freezes >= 2)
                        else None)
                 if alt and alt != self.capture:
                     log.warning("Screen capture is being starved (%s). Switching from %s to %s for this session",
+                                "no picture is coming through" if dead else
                                 "the picture keeps stalling" if problem == "starved" else "it froze again",
                                 self.capture, alt)
                     self._tried.add(self.capture)
@@ -924,8 +935,10 @@ class Recorder:
             time.sleep(min(30, 1 + failures * 2))
 
     def _watch_picture(self, started):
-        """Waits while ffmpeg runs. Returns "frozen", "starved" or None (ffmpeg stopped / capture stopped)."""
+        """Waits while ffmpeg runs. Returns "frozen", "starved", "stalled" (pictures stopped coming), "no picture"
+        (none ever came) or None (ffmpeg stopped / capture stopped)."""
         starts_seen, open_since, recent = 0, None, []
+        newest, newest_at, looked = "", started, 0.0
         while self.running and self.capturing and self.proc and self.proc.poll() is None:
             time.sleep(0.25)
             if self._audio_reload:
@@ -936,6 +949,16 @@ class Recorder:
             starts = _count(self.freeze_path, "freeze_start=")
             ends = _count(self.unfreeze_path, "freeze_end=")
             now = time.time()
+            # The freeze check above only sees pictures that arrive. If none arrive at all it stays silent
+            # and the sound carries on alone, so also watch the chunks: a new one needs a new picture.
+            if now - looked >= 1:
+                looked = now
+                mine = glob.glob(os.path.join(self.seg_dir, f"seg_{self.run:05d}_*.ts"))
+                last = max(mine) if mine else ""
+                if last != newest:
+                    newest, newest_at = last, now
+            if not newest and now - started > NO_PICTURE_SECONDS:
+                return "no picture"
             if starts > starts_seen:
                 recent += [now] * (starts - starts_seen)
                 starts_seen = starts
@@ -948,6 +971,11 @@ class Recorder:
             calm = is_calm_game(self.label)
             if open_since and now - open_since > FREEZE_SECONDS - 2 and input_since(open_since + 1):
                 return "frozen"   # one picture for 8s straight while you were playing
+            # only while the game is in front: playing on, but no new picture for 8s past the usual chunk.
+            # (On another screen or tabbed out, a game's picture can stand still for good reason.)
+            if (newest and now - newest_at > SEGMENT_SECONDS + FREEZE_SECONDS
+                    and input_since(newest_at + SEGMENT_SECONDS + 1) and self.game_in_front()):
+                return "stalled"
             # loading screens can be still for a while, so only judge 2 minutes into the game
             in_game_for = now - max(started, getattr(self, "capture_started", 0))
             if (len(recent) >= 4 and in_game_for > 120 and self.capture != "gdigrab" and not calm
@@ -1056,7 +1084,9 @@ class Recorder:
                 stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
                 name = " ".join(x for x in (safe_name(self.label) or "Verse Platform", safe_name(tag), stamp) if x)
             out = os.path.join(folder, f"{name}.mp4")
-            ok, msg, err = self._join(pick, out)
+            # if the picture stops, its last chunk goes on as sound only for as long as the game lasts:
+            # never let that turn a 60 second save into a 40 minute one
+            ok, msg, err = self._join(pick, out, limit=len(pick) * SEGMENT_SECONDS + 15)
             if not ok:
                 log.error("Saving clip failed: %s", err.strip()[-500:])
                 if not quiet:
@@ -1069,8 +1099,8 @@ class Recorder:
         finally:
             self.save_lock.release()
 
-    def _join(self, pick, out):
-        """Glues recorded chunks into one mp4 at 'out'. Returns (saved?, message for the player, FFmpeg's words)."""
+    def _join(self, pick, out, limit=None):
+        """Glues recorded chunks into one mp4 at 'out' (at most 'limit' seconds). Returns (saved?, message for the player, FFmpeg's words)."""
         snap = tempfile.mkdtemp(prefix="verse_platform_save_")
         # glue chunks byte for byte, one file per ffmpeg run (.ts files allow this). Copied through
         # a 1 MB buffer, file to file: the clip itself never sits in the app's memory
@@ -1107,7 +1137,7 @@ class Recorder:
                 f.writelines(f"file '{p.replace(chr(92), '/')}'\n" for p in parts)
             source = ["-f", "concat", "-safe", "0", "-i", lst]
         head = [self.ff, "-hide_banner", "-loglevel", "error", "-y"]
-        tail = ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
+        tail = (["-t", str(limit)] if limit else []) + ["-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out]
         copy = ["-map", "0", "-c", "copy"]
         attempts = [
             ("quick", quick, copy),
@@ -1188,8 +1218,11 @@ class Recorder:
 # The exe is the actual MATCH window, not the launcher. For League that's
 # "League of Legends.exe", which only exists while you're in a game. The lobby
 # (LeagueClientUx.exe) doesn't count, so lobby time never gets recorded.
+TFT_EXE = "tftclient-win64-shipping.exe"
 KNOWN_GAMES = {
-    "league of legends.exe": "League of Legends",      # also TFT and Arena
+    "league of legends.exe": "League of Legends",      # also Arena
+    # TFT left the League client in November 2026: its own Unreal app, one program for the lobby and the match
+    TFT_EXE: "Teamfight Tactics",
     "valorant-win64-shipping.exe": "VALORANT",
     "cs2.exe": "Counter-Strike 2",
     "fortniteclient-win64-shipping.exe": "Fortnite",
@@ -1510,12 +1543,31 @@ class GameWatcher:
         w = self.game_window
         return monitor_of(w.hwnd) if w and w.hwnd else None
 
+    def in_front(self):
+        """Is the game's own window the one in front right now?"""
+        w = self.game_window
+        if not IS_WINDOWS or not w:
+            return False
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u32 = ctypes.WinDLL("user32")
+            u32.GetForegroundWindow.restype = wintypes.HWND
+            u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+            pid = wintypes.DWORD()
+            u32.GetWindowThreadProcessId(u32.GetForegroundWindow(), ctypes.byref(pid))
+            return bool(pid.value) and pid.value == w.pid
+        except Exception:
+            return False
+
     def games(self):
         cfg = self.get_cfg()
         g = dict(KNOWN_GAMES)
         g.update({k.lower(): v for k, v in cfg.get("custom_games", {}).items()})
         for ign in cfg.get("ignored_apps", []):
             g.pop(ign.lower(), None)
+        if not cfg.get("tft_record", True):
+            g.pop(TFT_EXE, None)
         return g
 
     def folder_name(self, exe, name):
@@ -1548,6 +1600,8 @@ class GameWatcher:
         """Returns the name of the game being played, or None."""
         cfg = self.get_cfg()
         ignored = {x.lower() for x in cfg.get("ignored_apps", [])}
+        if not cfg.get("tft_record", True):
+            ignored.add(TFT_EXE)      # so "any fullscreen app" doesn't pick it up anyway
         games = self.games()
         exes = self.list_exes()
         windows = None
