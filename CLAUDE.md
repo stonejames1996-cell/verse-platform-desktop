@@ -1197,6 +1197,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   27 Dec 09:13 WEBSITE PART BUILT (preview, NEEDS PUBLISH by W): apexResults saves id, problem, note, events, log_sha256; same id = same report; amber warning + "Check this against the end of match screen in Apex before you confirm."
   on the host's screen; "Confirmed observer games" list (sender, confirmer, id, hash, points rules copy; host + admins). Builder tested the five server cases on a temp is_test event (deleted); host screen not looked at by anyone yet.
   The LIVE version already ignores unknown fields and matches repeats on server + start time, so 1.6.10 is safe before or after the publish. W: event organiser is the verifier for now, NO stats code work.
+  27 Dec 09:16: website part PUBLISHED by W. RELEASED 1.6.10 (W: "you can release 1.6.10"). Test lobby Tuesday 29 Dec morning Sydney: Michelle needs a test event on Verse Brackets first (approved hosts can't make is_test events, only admins can).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

@@ -5,10 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Apex tournament mode: a match that gets restarted or stops early isn't sent to Verse any more. It's kept in Settings with the reason, and the observer can still send it if it counts. The replay takes the same game number.
-* Apex tournament mode: a game is also held if the connection dropped mid match, or a squad joined and Apex never said how they finished. Squads that go out in the same second are pointed out. Ring deaths never give anyone a point.
-* Apex tournament mode: each game is sent with its own id and a fingerprint of the raw recording, for spotting repeats and settling disputes (the website doesn't use them yet).
-* Apex tournament mode: only Apex can send results by itself now. Web pages are turned away, and a game that comes from any other program is held.
+* Nothing right now.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -17,6 +14,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* 1.6.10 Apex tournament mode in a real lobby (Michelle, Tuesday 29 Dec morning Sydney): Settings says Apex is connected, a finished game sends by itself, the host screen shows it, a restarted match is held. Ask for the recording (Open recordings) either way: it's our first real Apex data.
 * 1.6.8 TFT on its own app, full screen: a real match shows the board in the clip. Log: "Capture started for Teamfight Tactics", then maybe "Capture froze", "Switching from gfxcapture to ddagrab"; no switching in a normal League game or while tabbed out. If it's still black in full screen, Windowed in TFT's settings is the way round.
 * 1.6.7 zoom: a slow-mo edit with Zoom in on a real clip where a card shows: the card stays whole, the zoom still feels centred.
 * Crash recovery: in a League game, end "Verse Platform.exe" in Task Manager. No ffmpeg.exe left running. Open Verse: the card in the bottom corner offers the footage, Save clip puts "League of Legends (recovered)" in My clips with sound. Log "Found ...s of ... from before a crash". No "couldn't be tied to the app" warning.
