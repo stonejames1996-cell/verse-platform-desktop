@@ -30,6 +30,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 CloseApplications=force
+; the app looks for this name: while it exists, files are being copied and the app must not start
+SetupMutex=VersePlatformInstalling
 RestartApplications=no
 
 [Tasks]
@@ -49,7 +51,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --background"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName} now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Parameters: "--after-update"; Description: "Launch {#AppName} now"; Flags: nowait postinstall skipifsilent
 ; auto updates run this installer silently with /RELAUNCH, so the app reopens by itself afterwards
 Filename: "{app}\{#AppExe}"; Parameters: "{code:RelaunchArgs}"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
@@ -79,14 +81,20 @@ begin
     if Pos('/RELAUNCH', Uppercase(ParamStr(i))) = 1 then Result := Uppercase(ParamStr(i));
 end;
 
+// Someone opened Verse while it was updating: the app left this note and closed, so open it for them now
+function OpenedMeanwhile: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{userappdata}\Verse Platform\open_after_update'));
+end;
+
 function ShouldRelaunch: Boolean;
 begin
-  Result := WizardSilent and (RelaunchParam <> '');
+  Result := WizardSilent and ((RelaunchParam <> '') or OpenedMeanwhile);
 end;
 
 function RelaunchArgs(Param: String): String;
 begin
-  if RelaunchParam = '/RELAUNCH=BACKGROUND' then Result := '--background' else Result := '';
+  if (RelaunchParam = '/RELAUNCH=BACKGROUND') and not OpenedMeanwhile then Result := '--after-update --background' else Result := '--after-update';
 end;
 
 // The app used to be called "Verse Rewind". Remove that version quietly so there aren't two.

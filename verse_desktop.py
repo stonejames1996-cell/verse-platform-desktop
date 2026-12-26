@@ -35,7 +35,7 @@ from rewind_core import (APP_NAME, APP_VERSION, DATA_DIR, IS_WINDOWS, KNOWN_GAME
                          get_autostart, list_mics, load_config, load_icon_image, message_box, minimise_quietly, open_path,
                          save_config, screen_rect, set_autostart, trim_memory, visible_windows, _size)
 from library import ALLOWED_ORIGINS, ClipLibrary, ExportError, MediaServer
-from updater import Updater
+from updater import Updater, half_installed, wait_for_installer
 from overlay import MoveMode, Overlay, secs_text
 from highlights import DEFAULT_EVENTS, GAME_EVENTS, LeagueHighlights, events_config
 from lol_live import LeagueCompanion
@@ -2063,6 +2063,11 @@ def main():
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=handlers)
     log.info("%s %s starting", APP_NAME, APP_VERSION)
+    if wait_for_installer(sys.argv):
+        log.info("Opened while an update is installing: closing, the installer opens Verse when it's done")
+        return
+    if half_installed():
+        log.warning("The last update didn't finish, some files are still the old ones. Installing it again")
     try:  # if the app ever crashes hard, write down where
         import faulthandler
         global _crash_file

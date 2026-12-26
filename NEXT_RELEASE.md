@@ -5,7 +5,8 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* **Fixed updates that only half installed.** Opening Verse again while it was still updating could leave you on the new version with the old pages (that's why Teamfight Tactics could be missing from Settings on 1.6.8). Verse now waits for the update to finish, then opens by itself.
+* **Repairs itself:** if an update ever gets cut short, Verse notices and installs it again.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

@@ -379,6 +379,17 @@ try:
 except Exception as e:
     print("stop test skipped or failed:", repr(e)[:200])
 
+# ---- Verse opened in the middle of an update (last, it installs and starts the app)
+try:
+    print("\nopened in the middle of an update:")
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "update_check.py")],
+                       capture_output=True, text=True, timeout=600)
+    print(r.stdout.strip()[-2000:])
+    if r.returncode:
+        problems.append("opened in the middle of an update: " + (r.stdout + r.stderr).strip()[-300:])
+except Exception as e:
+    problems.append(f"update check crashed: {e}")
+
 # ---- how much room the installed app takes (for information)
 try:
     sizes = sorted(((os.path.getsize(os.path.join(d, f)), os.path.relpath(os.path.join(d, f), "dist"))

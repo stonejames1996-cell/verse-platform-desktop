@@ -21,7 +21,7 @@ import threading
 import time
 import urllib.request
 
-from rewind_core import APP_VERSION, UPDATE_REPO
+from rewind_core import APP_VERSION, DATA_DIR, FROZEN, IS_WINDOWS, RES, UPDATE_REPO
 
 log = logging.getLogger("verse.update")
 
@@ -35,6 +35,56 @@ UA = f"VersePlatform/{APP_VERSION}"
 def _ver(s):
     """'v1.2.10' -> (1, 2, 10)"""
     return tuple(int(x) for x in re.findall(r"\d+", s or "")[:3]) or (0,)
+
+
+MUTEX = "VersePlatformInstalling"      # SetupMutex in installer.iss
+OPEN_AFTER = os.path.join(DATA_DIR, "open_after_update")
+
+
+def installer_running():
+    """Is our installer copying files right now?"""
+    if not IS_WINDOWS:
+        return False
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32")
+    k.OpenMutexW.argtypes, k.OpenMutexW.restype = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR], wintypes.HANDLE
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    h = k.OpenMutexW(0x00100000, False, MUTEX)     # SYNCHRONIZE
+    if h:
+        k.CloseHandle(h)
+    return bool(h)
+
+
+def wait_for_installer(args):
+    """Opened in the middle of an update? Running now would lock files the installer still has to replace,
+    and leave half of the old version behind. True = close straight away, the installer opens the app after."""
+    if "--after-update" in args or not installer_running():
+        try:
+            os.remove(OPEN_AFTER)
+        except OSError:
+            pass
+        return False
+    try:
+        open(OPEN_AFTER, "w").close()
+    except OSError:
+        pass
+    return True
+
+
+def half_installed():
+    """An update was cut short: this program is new, but files next to it are still the old ones."""
+    if not FROZEN:
+        return False
+    try:
+        with open(os.path.join(RES, "zz_installed.txt"), encoding="utf-8") as f:
+            return f.read().strip() != APP_VERSION
+    except OSError:
+        return True
+
+
+# what to compare releases with: a half installed version gets installed again
+HAVE = "0.0.0" if half_installed() else APP_VERSION
 
 
 def _get_json(url, headers):
@@ -74,7 +124,7 @@ class Updater:
         try:
             for f in os.listdir(FOLDER):
                 m = re.fullmatch(r"VersePlatformSetup-v(\d+\.\d+\.\d+)\.exe(\.part)?", f)
-                if m and _ver(m.group(1)) <= _ver(APP_VERSION):
+                if m and _ver(m.group(1)) <= _ver(HAVE):
                     os.remove(os.path.join(FOLDER, f))
         except OSError:
             pass
@@ -92,7 +142,7 @@ class Updater:
         try:
             for f in os.listdir(FOLDER):
                 m = re.fullmatch(r"VersePlatformSetup-v(\d+\.\d+\.\d+)\.exe", f)
-                if m and _ver(m.group(1)) > _ver(APP_VERSION) and (not best or _ver(m.group(1)) > _ver(best[0])):
+                if m and _ver(m.group(1)) > _ver(HAVE) and (not best or _ver(m.group(1)) > _ver(best[0])):
                     best = (m.group(1), os.path.join(FOLDER, f))
         except OSError:
             pass
@@ -131,7 +181,7 @@ class Updater:
             latest = rel.get("tag_name", "")
             if self.version and _ver(latest) <= _ver(self.version):
                 return
-            if _ver(latest) <= _ver(APP_VERSION):
+            if _ver(latest) <= _ver(HAVE):
                 log.info("Up to date (%s, latest %s)", APP_VERSION, latest)
                 return
             asset = next((a for a in rel.get("assets", []) if a.get("name") == ASSET_NAME), None)
