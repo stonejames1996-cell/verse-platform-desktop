@@ -1198,6 +1198,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   on the host's screen; "Confirmed observer games" list (sender, confirmer, id, hash, points rules copy; host + admins). Builder tested the five server cases on a temp is_test event (deleted); host screen not looked at by anyone yet.
   The LIVE version already ignores unknown fields and matches repeats on server + start time, so 1.6.10 is safe before or after the publish. W: event organiser is the verifier for now, NO stats code work.
   27 Dec 09:16: website part PUBLISHED by W. RELEASED 1.6.10 (W: "you can release 1.6.10"). Test lobby Tuesday 29 Dec morning Sydney: Michelle needs a test event on Verse Brackets first (approved hosts can't make is_test events, only admins can).
+  27 Dec 12:30 BB TEST LOBBY GUIDE (W: a Verse document like the Store one): Design canvas https://claude.ai/artifact/7af9dzbmYVd2uRw3jyDm2c, 3 A4 pages (plan, set up before the day, running the test), private to W, exports as PDF.
+  Source /home/claude/bbguide/project. Says Verse makes the hidden test event with BBESPORTS as host + observer. STILL TO DO with the builder this arvo: make that event (needs team names + start time from Michelle).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
