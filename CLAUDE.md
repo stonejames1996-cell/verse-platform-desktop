@@ -1200,6 +1200,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   27 Dec 09:16: website part PUBLISHED by W. RELEASED 1.6.10 (W: "you can release 1.6.10"). Test lobby Tuesday 29 Dec morning Sydney: Michelle needs a test event on Verse Brackets first (approved hosts can't make is_test events, only admins can).
   27 Dec 12:30 BB TEST LOBBY GUIDE (W: a Verse document like the Store one): Design canvas https://claude.ai/artifact/7af9dzbmYVd2uRw3jyDm2c, 3 A4 pages (plan, set up before the day, running the test), private to W, exports as PDF.
   Source /home/claude/bbguide/project. Says Verse makes the hidden test event with BBESPORTS as host + observer. STILL TO DO with the builder this arvo: make that event (needs team names + start time from Michelle).
+  27 Dec 12:40 APEX TEST EVENT (W: a REAL event, not is_test, so BBESPORTS runs it herself): "Apex Test" DRAFT made by the builder, verseplatform.gg/Tournament?id=6b306ad378dc490329682df8. Host + observer BBESPORTS,
+  trios, 20 teams, 2 games, Event 5 points, no league or prize, Mon 28 Dec 5pm CST (= Tue 29 Dec 10am Sydney, our pick, Michelle can change it). She presses Publish herself (no notices go out); teams sign up with a Verse team
+  (game Apex Legends, 3+ accepted members, no linked account). She can only confirm results after starting it (2+ teams). AFTER THE TEST: she must NOT finish it (finishing puts it in Past results, the stats box and profiles). Ask the
+  builder to switch it to a test event or remove it (W's own Delete button sends "Tournament cancelled" to everyone). Players taken part goes up as soon as new players sign up. BB guide updated to match (3 pages).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
