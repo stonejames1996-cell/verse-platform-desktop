@@ -1208,6 +1208,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   observes (W or his developer friend, added under Results observers) while Michelle hosts from the browser; get the warning's name from her; W reports the file at aka.ms/wdsi as a software developer (Claude can write the text); a
   certificate alone may not clear it. W has spoken to her, outcome not told to us. The BB guide still says her side installs the app.
   27 Dec 18:26 HALO AUTO RESULTS (looked at again): W: leave it, host score reporting is fine, because players would have to turn on "Show Halo Infinite Non-Matchmade Games" in Halo Waypoint. Nothing built.
+- CLASH ROYALE (28 Dec, W's idea, nothing built): official Supercell API (developer.clashroyale.com). W made a developer account 28 Dec; review its docs + terms with him in Chrome when he's home, then build. Ideas: Game Stats profile card
+  (player, recent battles), then 1v1 Brackets scores filled in from both players' recent battles (test that friendly battles show up). TO SORT: (1) allowed? Supercell fan content policy = non-commercial (ads, donations, coaching excepted),
+  Verse has Boosts + a Store coming; tournament guidelines: free entry, prizes up to EUR 50,000, 13+ (parent consent for minors with cash prizes), no promoting other game companies, game logo needs written permission; ask
+  tournaments@supercell.com (email offered, not written). (2) Keys are locked to an IP address, Base44's may change: RoyaleAPI proxy (key made for 45.79.218.79, https://proxy.royaleapi.dev/v1) or a fixed address of our own.
+  (3) Ownership: typed player tags prove nothing, verify endpoint reportedly restricted; idea = use a set deck for a minute and check it. API key goes in Base44 secrets only, never in chat or this repo.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
