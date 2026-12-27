@@ -1204,6 +1204,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   trios, 20 teams, 2 games, Event 5 points, no league or prize, Mon 28 Dec 1:30pm CST (= Tue 29 Dec 6:30am Sydney, W). She presses Publish herself (no notices go out); teams sign up with a Verse team
   (game Apex Legends, 3+ accepted members, no linked account). She can only confirm results after starting it (2+ teams). AFTER THE TEST: she must NOT finish it (finishing puts it in Past results, the stats box and profiles). Ask the
   builder to switch it to a test event or remove it (W's own Delete button sends "Tournament cancelled" to everyone). Players taken part goes up as soon as new players sign up. BB guide updated to match (3 pages).
+  27 Dec 15:11 DOWNLOAD BLOCKED FOR MICHELLE: her browser says "Couldn't download - Virus detected" for VersePlatformSetup.exe (1.6.10) and she couldn't run it anyway. Cause not confirmed (likely a false alarm, unsigned app). Suggested to W: someone else
+  observes (W or his developer friend, added under Results observers) while Michelle hosts from the browser; get the warning's name from her; W reports the file at aka.ms/wdsi as a software developer (Claude can write the text); a
+  certificate alone may not clear it. W has spoken to her, outcome not told to us. The BB guide still says her side installs the app.
+  27 Dec 18:26 HALO AUTO RESULTS (looked at again): W: leave it, host score reporting is fine, because players would have to turn on "Show Halo Infinite Non-Matchmade Games" in Halo Waypoint. Nothing built.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
