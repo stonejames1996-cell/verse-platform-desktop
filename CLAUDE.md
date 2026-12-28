@@ -1237,6 +1237,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   IP 45.79.218.79, then https://proxy.royaleapi.dev/v1 in place of https://api.clashroyale.com/v1; Clash of Clans https://cocproxy.royaleapi.dev, Brawl Stars https://bsproxy.royaleapi.dev. Build it so the base address is ONE server setting
   (swap = new address + new key), results saved in Base44, calm error text when it's down. The key passes through their server, so use a key made only for this. Own server fallback: about $4 to $5 a month (DigitalOcean, Lightsail).
   NEXT GAME after this (W): CLASH OF CLANS (own developer site and key, developer.clashofclans.com).
+  28 Dec 16:25 PART 1 BUILT by the builder (preview, NEEDS W's TEST + PUBLISH): link steps (tag, two cards in your deck, done), unlink, Clash Royale section on Game Stats, saved stats (30 min), secret CLASH_ROYALE_API_KEY typed in by W
+  (Supercell calls it a token), API address = one app setting. The proxy works with a real token: all of W's numbers and his deck matched. NOT seen yet: a finished link, the section itself on desktop or phone, real battle rows, refresh, proxy down.
+  Builder's traps: expLevel says 21 but the king level is kingTowerLevel (9). W links his own tag himself. NEXT: check the section, then card guide, tournaments (one friendly 1v1 to time the log), clan tryouts + game lists.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
