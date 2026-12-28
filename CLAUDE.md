@@ -1355,6 +1355,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 10:20 VERSE STYLE VERSION (W: new graphic for the hyped "first league on Verse" caption, no characters, just the background, like the Ghostify one): Design canvas https://claude.ai/artifact/5YV3xG7ecejLGQas5TsKkr (wide + square,
   source /home/claude/eqverse/build.py; empty canyon = eqpost/scene/canyon.html + shot_canyon.py, turned Verse blue). Ghostify layout: corner brackets, hexagons, Orbitron + Space Grotesk, "First ever league on Verse" tag, BB crest, three steps,
   EA line. The Apex themed one (SbBwB36svibsoQfcYf49if) is kept too.
+  29 Dec 10:35 MAP VERSION (W sent an Apex map screenshot and asked for it after hearing EA's rule against using their artwork to promote a tournament; his call, as with the Halo map): 2 more boards on the same canvas (5YV3xG7ecejLGQas5TsKkr), source
+  /home/claude/eqverse/map (bg.py, build.py). Verse blue over it, in-game lettering blurred, BB crest moved into the host bar. The canyon version is the one with no EA artwork in it. Not known yet which one he posts.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
