@@ -1224,6 +1224,13 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   crowns, king + princess tower HP, full decks (evolutionLevel), elixirLeaked. So tournament scores must be read soon after a match. NOT seen yet: a friendly battle, how fast a battle shows up. W offered his home IP: fine for a private
   test key, not for the live site (Verse calls from Base44's computers, home addresses change, his PC would have to stay on).
   W's view on the terms: fine, since Verse charges nothing for stats, tournaments or features and Store items for pro teams are separate. Email to Supercell not confirmed sent.
+  28 Dec 15:45 W DECIDED: no email to Supercell (non-commercial for Clash Royale: Verse will never charge for its guides, stats or tournaments). Go for all of it: profile stats, card guide, tournaments, clans in Tryouts, in Verse branding.
+  CHECKED LIVE from the docs page: W's tag #Q8CQJY02U = Will, King level 9, 3,552 trophies (best 3,708), Electro Valley, 169 wins 63 losses, 120 three crown wins, no clan, empty battle log (needs to play). Shown card level = level + 16 - maxLevel.
+  FRIENDLY BATTLES SHOW UP in battle logs (types friendly and clanMate, 1v1, crowns, both tags, decks, time; also clan duels with a rounds list), so automatic 1v1 scores can work. isHostedMatch was false on all. Delay after a match not measured.
+  Meta test: 5 top US players' logs = 116 ranked battles, 101 different cards (Skeletons in 70% of decks, Royal Hogs + Archer Queen deck 63 games, 67% wins). Tiny sample, only 5 players tracked: the real guide needs a few hundred.
+  Logo is in the icon map already (170a7ba62_Clash_Royale.png); Clash Royale is in the Upload list, tournament + Tryouts lists still to add. Card pictures come from the API's iconUrls (api-assets.clashroyale.com).
+  DRAFTS (design canvas, private to W): https://claude.ai/artifact/FuofBve71whheJWQwnGDcG, 7 screens on 3 pages: Game Stats desktop + phone, Link (tag, then put two named cards in your deck), Card guide desktop + phone, Match page with
+  scores found by Verse, Clan tryout. Source /home/claude/clash (gen.py, look.py). Every page carries Supercell's unofficial notice. NOTHING BUILT. Waiting on W: OK on the drafts, the fixed address server, one friendly 1v1 as a test. Not checked: a Copy deck link into the game.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
