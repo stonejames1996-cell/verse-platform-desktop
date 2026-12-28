@@ -1217,6 +1217,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   (type incl. FRIENDLY, CLANMATE, TOURNAMENT, isHostedMatch, battleTime, team + opponent with tag, crowns, king tower HP, cards), tournaments/{tag} (members with rank + score), cards (icons, elixir), rankings. NO token check path (only leftover models),
   so ownership = set-a-deck check via currentDeck. Keys: allowed IP addresses + rate limits (no numbers given); API terms = the Fan Content Policy (non-commercial; any fee incl. in-app needs Supercell's approval; ads, donations, coaching OK).
   W 14:48 also wants a card META GUIDE: no win rate endpoint, work it out ourselves from top players' battle logs. Plan: build admin-only, ask Supercell before it goes public. Not tested with a real tag yet.
+  28 Dec 15:00 W: official API directly, NOT the RoyaleAPI proxy. Base44 static outbound IPs = Enterprise plan only (docs.base44.com/Enterprise/static-outbound-ips), so we need a small server of our own with a fixed address that passes requests on
+  (not chosen or built). W read the Use Limitations and thinks we're fine; that section is OK (no betting, tags only, never logins), but section 1 of the Terms gives use "for your own non-commercial entertainment purposes" and the Fan
+  Content Policy needs approval for fees, so permission email drafted in chat for W to send to tournaments@supercell.com. Nothing goes public before their reply.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
