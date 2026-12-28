@@ -1247,6 +1247,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   VERIFYING NEEDS NO BATTLE: POST players/{tag}/verifytoken with the one time code from the game's settings (never saved). Battle log has every attack with stars, destruction, loot, time and army code (46 entries for a top player); there is also a league history.
   No hero or troop pictures in the API (only clan badge, league icons). W's tag #L9QLR9Y9R = Will, Town Hall 11, level 99, 155 war stars, best 2,751, clan Da BOIs; tiles use warStars + the Conqueror, Unbreakable and Friend in Need achievements.
   Draft source /home/claude/coc/build.py. ORDER AFTER THIS (W asked, Claude suggested): Clash Royale tournaments, card guide, clans in Tryouts for both games.
+  28 Dec 17:00 STATS BUILT (preview, NEEDS CHECK + PUBLISH): every number matched W's account, the code check works through the proxy (made up code = invalid). ARTWORK: Supercell's official fan kit (fankit.supercell.com/clashofclans, 6,088 pictures, allowed for
+  free fan pages with the unofficial notice, no editing beyond resizing); 101 files saved to our storage: heroes, 28 troops, 17 spells, 28 equipment, gold and elixirs, Town Halls 1 to 19 (source host media.ffycdn.net, eu, supercell, file; Clash Royale has a kit too).
+  W'S ORDER (16:55): Clash Royale card guide, then tournaments for both games on Verse Brackets, then a Clash of Clans guide (troops, builds, layouts). DATA: armies yes (battle log armyShareCode + stars, track top players), base layouts NO (idea: players post
+  their own base picture + copy link by Town Hall), clan v clan scores from clans/{tag}/currentwar (TEST: do friendly wars show, war log must be public?), 1v1 friendly challenges not seen in the battle log yet (only homeVillage and legend). W keeps his PC on; keep his tabs open.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
