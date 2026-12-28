@@ -1265,6 +1265,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   CLASH OF CLANS TOURNAMENTS prompt is ready in /home/claude/coc/match/prompt.txt (attach the three pictures); W is happy to go ahead, send it right after he has published, so nothing half built goes live.
   28 Dec 17:38 PUBLISHED by W: Clash Royale stats + guide (guide still admins only until he turns the switch on) and Clash of Clans stats. 17:42 CLASH OF CLANS TOURNAMENTS SENT TO THE BUILDER (preview only, check then W publishes).
   NEXT after it: Clash Royale 1v1 tournaments (draft MatchDesk approved), clans in Tryouts, then the Clash of Clans guide.
+  28 Dec 18:22 CLASH OF CLANS TOURNAMENTS BUILT (preview, NOT ready to publish yet): war reading, every war test, host settings and host override work; real Da BOIs check fine. Match page works but was plainer than the draft: polish list sent 18:22.
+  Two hidden test events (is_test) are in the data on purpose: "CoC test (delete me)" 6b320b0757ed4da2b24ca52c (matches ending 1f6 waiting, 1f7 war on, 1f8 finished, 1f9 please check, opened as CocMatch?id=...) and "CoC matrix (temp)" 6b320b1ddd0ae9196a55b54c.
+  Claude REJECTED the builder's delete card for the temp bracket (it didn't say which records). Remove the test events only after W says OK. LESSON: the builder pauses on long jobs with a Keep going? card and then just sits there, so check on it every few minutes.
+  W 17:47: he tests everything at once when all of it is done. Clash Royale 1v1 request ready in /home/claude/clash/match_prompt.txt (attach clash-royale-match-desktop.png).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
