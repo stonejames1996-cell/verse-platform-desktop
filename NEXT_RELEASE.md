@@ -6,6 +6,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 In `main`, held:
 
 * Apex tournament mode: each player's and team's damage is added up and sent with the results (for the Elite Queue tie breaker). Not shown in Settings yet. Waiting on W's OK, and the website has to use it.
+* Apex tournament mode: a match that was ended before anyone went out now shows in Settings as "Doesn't count" (it was left out without a word), can't be sent, and the next match takes its number. One that ended early with squads still in says which places are only a guess.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

@@ -601,11 +601,17 @@ class ApexTournament:
 
     def _close_current(self):
         g, self.current = self.current, None
-        if not g or not g.teams:
+        if not g or not (g.teams or (g.ended and g.joined)):
             return
+        void = bool(g.ended) and g.winner is None and not g.out_order    # stopped before anybody went out
         if not g.ended:
             g.ended = time.time()
             g.problem = g.problem or "the match was restarted or stopped before it finished"
+        elif void:
+            g.problem = g.problem or "it was ended before anyone went out, so there are no places to give"
+        elif g.winner is None and len(g.alive()) > 1:
+            n = len(g.alive())
+            g.problem = g.problem or f"it was ended early with {n} squads still in, so places 1 to {n} are only a guess"
         elif len(g.alive()) + (g.winner is not None) != 1:
             # a finished match leaves one squad standing. Anything else and the places can't be trusted
             g.problem = g.problem or "it ended with more than one squad left, or Apex didn't say who won"
@@ -614,8 +620,11 @@ class ApexTournament:
         elif g.gaps():
             g.problem = g.problem or f"nobody has place {', '.join(map(str, g.gaps()))}, so a squad may be missing"
         s = g.summary()
+        if void:
+            s.update(void=True, teams=[{"place": 0, "team": i, "name": g.name(i), "kills": g.teams.get(i, {}).get("kills", 0)}
+                                       for i in sorted({*g.joined, *g.teams})])
         if self.key:
-            s["sent"] = "held" if g.problem else "waiting"
+            s["sent"] = "void" if void else "held" if g.problem else "waiting"
         self.games.append(s)
         self._save()
         top = ", ".join(f"{t['place']}. {t['name']} ({t['kills']} kills)" for t in s["teams"][:3])
@@ -686,6 +695,8 @@ class ApexTournament:
             g = next((x for x in self.games if (x.get("id") or str(x.get("game"))) == str(game_id)), None)
             if not g:
                 return {"ok": False, "message": "That game isn't here any more"}
+            if g.get("void"):
+                return {"ok": False, "message": "That match was ended before anyone went out, so there's nothing to send"}
             if g.get("problem"):
                 g["finished"] = True        # the observer looked at it and says it counts
                 g["checked_by_observer"] = True

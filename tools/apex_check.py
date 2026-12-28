@@ -5,7 +5,7 @@ team 1, the winner is announced just before the last kill, and the winner is "ki
 
 Checks: a full game is sent by itself with the last kill and the runner-up in it, a restarted match is held and its replay takes the same number, a game that
 stops with squads still alive is held, a squad that vanishes or a dropped connection holds the game, ring deaths give
-nobody a point, the raw log matches the hash that was sent, a web page is turned away, another program can't get a game sent, and the
+nobody a point, a match stopped before anyone went out is shown but can't be sent, the raw log matches the hash that was sent, a web page is turned away, another program can't get a game sent, and the
 Send button still works on a held game."""
 import base64
 import hashlib
@@ -158,6 +158,13 @@ def main():
     a.match(out=1, winner=False)
     wait(lambda: len(t.games) == 5)
     check("games that end early are held", [g["sent"] for g in t.games[3:]] == ["held", "held"], str(t.games[3:]))
+    check("it says how many places are a guess", "3 squads still in, so places 1 to 3" in t.games[4]["problem"], t.games[4]["problem"])
+    a.match(out=0, winner=False)            # stopped before anyone went out (W's lobby, 29 Dec): kept, but never sendable
+    wait(lambda: len(t.games) == 6)
+    v = t.games[-1]
+    check("a match nobody went out of is shown, not dropped", v.get("void") and v["sent"] == "void"
+          and [(x["place"], x["name"]) for x in v["teams"]] == [(0, f"Team {i}") for i in (2, 3, 4, 5)], str(v))
+    check("and it can't be sent", not t.send_game(v["id"])["ok"] and len(got) == 2, str(len(got)))
     r = t.send_game(t.games[1]["id"])
     check("Send anyway sends the one that was picked", r["ok"] and wait(lambda: len(got) == 3)
           and got[2]["started"] == t.games[1]["started"] and got[2]["finished"], str(r))

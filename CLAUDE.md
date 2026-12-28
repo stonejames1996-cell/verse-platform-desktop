@@ -1330,6 +1330,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Elite Queue: a DQ'd team's week doesn't count for them, others' points and streaks stay. There is NO way to remove a team from the season. OFFERED W: undo for a DQ, remove from season, and asked if points should move up instead (default: keep as played).
   29 Dec 07:36 W SAID YES to an undo for a DQ and Remove from season (someone may be banned for cheating). Builder prompt WRITTEN, NOT SENT: /home/claude/elitequeue/prompt.txt (damage tie break + both of these). Send it only once W says the live test
   with Michelle is over (server changes go live straight away). Claude's choices in it: removed players can't rejoin that season on another team, weeks already played stay as they were, reason is private, can be undone, season ties add up damage from all weeks.
+  29 Dec 07:41 MATCH ENDED EARLY ON PURPOSE (W's second recording, 7:38, World's Edge (ALGS), about a minute, nobody hit by another player): Apex sends matchStateEnd "WinnerDetermined" with NO winners, then Resolution (13s), Postmatch, and only then
+  squadEliminated for everyone with made-up places (3, 2, 1). We close at Resolution, so those are never used. Nothing was sent, but the app also dropped the match without a word. FIXED in main, HELD: shown as "Doesn't count" (void, no Send button),
+  next match takes its number; ended with squads still in = held, says which places are a guess. Same recording again has game 1 right with the 1.6.11 code. Not known which version W's app was on for this match.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

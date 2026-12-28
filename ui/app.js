@@ -2810,12 +2810,13 @@ async function refreshApex() {
   box.replaceChildren(...games.slice(0, 4).map((g) => {
     let sent = null;
     if (!g.live) {
-      const label = g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}${g.note ? `. ${g.note}` : ""}`
+      const label = g.void ? `Doesn't count, ${g.problem}. The next match takes its number`
+        : g.sent === "ok" ? `Sent to Verse, ${g.send_status || "waiting for the host"}${g.note ? `. ${g.note}` : ""}`
         : g.sent === "waiting" ? "Sending to Verse"
         : g.sent === "retry" ? `Not sent yet (${g.send_error || "Verse unreachable"}), trying again`
         : g.sent === "held" || (g.problem && !g.sent) ? `Not sent, ${g.problem}. Only send it if it counts`
         : g.sent === "failed" ? `Not sent: ${g.send_error || "Verse said no"}` : "";
-      const canSend = res.has_key && g.sent !== "ok" && g.sent !== "waiting";
+      const canSend = res.has_key && !g.void && g.sent !== "ok" && g.sent !== "waiting";
       sent = el("div", { class: "apex-sent" + (g.sent === "ok" ? " ok" : "") },
         el("span", {}, label || (res.has_key ? "Not sent" : "")),
         canSend ? el("button", { class: "btn btn-quiet", type: "button", onclick: async () => {
@@ -2825,7 +2826,7 @@ async function refreshApex() {
     const head = el("div", { class: "apex-game-head" },
       el("strong", {}, `Game ${g.game}${g.live ? " (playing now)" : ""}`), el("span", {}, apexMapName(g.map)));
     const rows = g.teams.slice(0, 20).map((t) => el("div", { class: "apex-row" },
-      el("span", { class: "apex-place" }, `#${t.place}`), el("span", { class: "apex-team" }, t.name),
+      el("span", { class: "apex-place" }, t.place ? `#${t.place}` : ""), el("span", { class: "apex-team" }, t.name),
       el("span", { class: "apex-kills" }, `${t.kills} kills`)));
     return el("div", { class: "apex-game" }, head, ...rows, ...(sent ? [sent] : []));
   }));
