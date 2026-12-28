@@ -1220,6 +1220,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 15:00 W: official API directly, NOT the RoyaleAPI proxy. Base44 static outbound IPs = Enterprise plan only (docs.base44.com/Enterprise/static-outbound-ips), so we need a small server of our own with a fixed address that passes requests on
   (not chosen or built). W read the Use Limitations and thinks we're fine; that section is OK (no betting, tags only, never logins), but section 1 of the Terms gives use "for your own non-commercial entertainment purposes" and the Fan
   Content Policy needs approval for fees, so permission email drafted in chat for W to send to tournaments@supercell.com. Nothing goes public before their reply.
+  28 Dec 15:00 LIVE LOOKUPS WORK from the docs page's own Execute buttons (W signed in, no key of ours needed): US Path of Legend top players, and a battle log = last 30 battles (about 25 hours for the no. 1 US player) with time,
+  crowns, king + princess tower HP, full decks (evolutionLevel), elixirLeaked. So tournament scores must be read soon after a match. NOT seen yet: a friendly battle, how fast a battle shows up. W offered his home IP: fine for a private
+  test key, not for the live site (Verse calls from Base44's computers, home addresses change, his PC would have to stay on).
+  W's view on the terms: fine, since Verse charges nothing for stats, tournaments or features and Store items for pro teams are separate. Email to Supercell not confirmed sent.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
