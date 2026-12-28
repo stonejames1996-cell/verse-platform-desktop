@@ -1233,6 +1233,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   scores found by Verse, Clan tryout. Source /home/claude/clash (gen.py, look.py). Every page carries Supercell's unofficial notice. NOTHING BUILT. Waiting on W: OK on the drafts, the fixed address server, one friendly 1v1 as a test. Not checked: a Copy deck link into the game.
   28 Dec 15:55 W: keep the Clash Royale logo on the stats card (the API has no avatar or banner; card picture idea passed on). RoyaleAPI looked at: free for players, paid for by ads, donations and a Supercell creator code; their own public API closed in
   2020 (15 million requests a day, too costly); they still offer a proxy for developers without a fixed address, W already said no to it. Our server only passes requests on, results are kept in Base44.
+  28 Dec 16:00 W CHANGED HIS MIND: use RoyaleAPI's free PROXY first (no server cost), go direct with our own small server if it ever stops. docs.royaleapi.com/proxy.html (updated Feb 2023, no price, limits or promises given): key made with allowed
+  IP 45.79.218.79, then https://proxy.royaleapi.dev/v1 in place of https://api.clashroyale.com/v1; Clash of Clans https://cocproxy.royaleapi.dev, Brawl Stars https://bsproxy.royaleapi.dev. Build it so the base address is ONE server setting
+  (swap = new address + new key), results saved in Base44, calm error text when it's down. The key passes through their server, so use a key made only for this. Own server fallback: about $4 to $5 a month (DigitalOcean, Lightsail).
+  NEXT GAME after this (W): CLASH OF CLANS (own developer site and key, developer.clashofclans.com).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
