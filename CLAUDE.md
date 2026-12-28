@@ -1259,6 +1259,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Winner = most stars, then most damage, then the host decides. DATA CHECKED on real wars: clans/{tag}/currentwar gives state, teamSize, attacksPerMember, times, stars, destructionPercentage and every attack (stars, damage, seconds) with Town Hall levels.
   Friendly wars show there too according to the coc.py library's docs (NOT seen live by us yet). War log must be public (clan details: isWarLogPublic). Only the current or last war is kept, so read it at endTime. Da BOIs (#2LY2PUJLJ): 5 members, war log public, W is a
   plain member there (leader Trentunderscore, co-leaders Damonjay and joshydee), so for a test they start the friendly war.
+  28 Dec 17:40 CLASH ROYALE GUIDE BUILT + CHECKED by Claude on desktop and phone size (preview, NEEDS PUBLISH by W): 300 top players, 4,185 battles, 124 cards with our own picture copies, about 1 to 2 credits a day, count runs 3:40 AM Sydney. Tidy-up
+  done: tabs start at the top, pinned header clear of the top bar, only decks winning 50%+ (29 of 44), no two decks share a name, elixir costs match the game data. Admin switch "Show this guide to everyone" at the top of the guide, OFF (works without a
+  publish; signed out visitor refused, normal user not tested). Not tested: the deck link opening the game on a real phone, the automatic 3:40 AM run. Small one left for the next batch: opening the guide from a scrolled Guides page starts part way down.
+  CLASH OF CLANS TOURNAMENTS prompt is ready in /home/claude/coc/match/prompt.txt (attach the three pictures); W is happy to go ahead, send it right after he has published, so nothing half built goes live.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
