@@ -1345,6 +1345,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
 - ELITE QUEUE REGISTRATION X POST (29 Dec, W): "Elite Queue: The Return, registration is open". Design canvas https://claude.ai/artifact/SbBwB36svibsoQfcYf49if (wide + square, source /home/claude/eqpost: scene/ = three.js 3D staircase of the
   Elite Streak bonus +2 to +20 with the BB crest on top, shot.py renders it, build.py lays out + exports 4K). Facts read off the live league page 29 Dec: registration opened 28 Dec, 0 of 40 teams, 4 Saturdays from 6 Feb 2027, top 20 to the Match Point
   Championship 6 Mar, no rank cap, first 20 teams = Lobby A. FOUND: the league banner still says "Sign-ups open 2 Jan" (wrong now, told W, offered a fixed one).
+  29 Dec 08:40 round 2 (W: show people how to do it): three numbered steps on both boards, 1 Make a free account (teammates need one too), 2 Create your team, 3 Register for Elite Queue (Events, then Verse Brackets), checked against the live
+  Register pop-up (you pick an Apex Legends team and must be its captain; it can also create the team). Small "Elite Streak bonus, Top 5 finishes in a row" label on the staircase.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
