@@ -1335,6 +1335,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   next match takes its number; ended with squads still in = held, says which places are a guess. Same recording again has game 1 right with the 1.6.11 code. Not known which version W's app was on for this match.
   29 Dec 07:44 IDEAS (W, about to play an ALGS mode match): (1) POI DRAFT: teams or the host pick landing spots on Verse, (2) fill the Apex lobby's team names from Verse. Nothing built. The public event list has lobby commands for both: CustomMatch SetTeamName and
   SetSpawnPoint (also SetTeam, SetLegendBan, GetLobbyPlayers). Neither tried by us. ALGS mode has preset spawns, no dropship. An organiser on EA's forum reported assigned spots being ignored (thread 12124994), so test it by hand in a lobby first.
+  Details found: both commands say "Requires special access" in the event list (probably the lobby's admin code, NOT confirmed); SetTeamName is text filtered; SetSpawnPoint = teamId + spawnPoint number, -1 to unset. By hand, organisers put the spot in the team name
+  ("Dream @2"), so our name matching must ignore a trailing " @2" if they do that (not built, not seen in a recording). The forum thread has no fix from EA. ASKED W: does Michelle have an EA admin code, and did "@number" land the team in the right place.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
