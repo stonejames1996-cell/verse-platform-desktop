@@ -1296,6 +1296,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 21:36 REAL APEX MESSAGE SHAPE CONFIRMED from W's recording: {"timestamp":"1798453854","category":"init","gameVersion":...,"apiVersion":{majorNum 2, minorNum 4},"platform":"PC_STEAM","name":""}. Flat JSON, "category" in camelCase, timestamp as text: the same shape
   tools/apex_check.py pretends. Our reader names it Init correctly and apex_check passes. Match events (teamName, awardedTo, winners) still unseen until the lobby.
   28 Dec 21:40 W DELETED the Clash Royale + Clash of Clans test tournaments himself (his word, not checked by us). As far as we know still there: the two hidden test clan tryouts (6b3217281dc545a4f10951b7, 6b321730103ec8a9fb33a592) and the hidden test base post at TH15.
+  28 Dec 21:40 THE THREE LEFTOVERS DELETED on W's say so (builder read them again, gone; no notices, no code change, nothing to publish): both test clan tryouts + the TH15 test base post (6b321e1faf635c05fccb2092).
+  LEFT, waiting on W's OK: six made-up test applications (all marked as tests, status applied) that pointed at those tryouts: Royale 6b3217291644e03c11ec3bac, 6b3217298557dcfba48ac0b7, 6b321729b7ef0dae37eef57c; Wardens 6b32173173d59129c7369155,
+  6b32173109fd30864a9490a8, 6b3217316a66294657643916 (ids read off a screenshot, have the builder look them up rather than trust these).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
