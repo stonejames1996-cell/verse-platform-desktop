@@ -1287,6 +1287,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Squad troop pictures added (fan kit icons), P.E.K.K.A Titan Squad had no housing space in the game data so it counted as zero (fixed, 46 at level 1). Healers can only be the second name of an army. More armies need 30% three stars.
   W'S TESTS: Copy deck / Copy army on his phone, Get verified on Clash of Clans (code from the game's settings), a real 5v5 friendly war (a leader or co-leader starts it), a friendly Clash Royale 1v1, a leader posting a clan tryout. AFTER HIS OK remove the hidden test data:
   CoC test, CoC matrix (temp), CoC sign-up test, CR test, two test clan tryouts, one hidden test base post at TH15.
+  28 Dec 21:00 W: BASES TAB TAKEN OUT of the Clash of Clans guide (the API has no layouts, the tab would start empty). Hidden behind one server setting that is off, code and the hidden test base post kept. Guide = Armies + Troops. Offered W Town Halls 3 to 8 (row starts at 9 by Claude's choice), no answer yet.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
