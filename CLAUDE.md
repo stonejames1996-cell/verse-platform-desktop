@@ -1324,6 +1324,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 07:27 ELITE QUEUE TIE BREAKER = DAMAGE (W; kills still give no points). Apex's playerDamaged events add up exactly (150 health taken = 150 damage in this morning's match; not yet compared with the game's own end screen). App part in main, HELD:
   teams[] now carry "damage" + "player_damage" (own team, ring, and hits after the winner is named don't count). TO DO on the website, AFTER the test lobby is over because server changes go live straight away: apexResults keeps damage, a Damage box when a host
   types results by hand, Elite Queue ties (event + season table) go to total damage, Rules tab says so. Only that league preset, every other event keeps its ties. ASKED W: does a tie over the season use damage from all weeks?
+  29 Dec ~06:57 W had the builder add "Team names for solos" (battle royale setting, only with squads of 1, optional 24 character name at sign-up) and named the three Apex Test entries. That's why the names matched in game 1. Publish state not known.
+  29 Dec 07:32 WHAT A DQ DOES (builder read the code in Discuss mode, a question only mode in the prompt box's Build menu that can't change the site): saved games stay, the team drops to the bottom marked DQ with no rank, other teams keep their places and points from
+  every game (nobody moves up within a game, only in the overall table). Later games leave the DQ'd team out, an observer report with them in it still confirms without them. NO UNDO. Remove team only works before the start, no withdrawing after it.
+  Elite Queue: a DQ'd team's week doesn't count for them, others' points and streaks stay. There is NO way to remove a team from the season. OFFERED W: undo for a DQ, remove from season, and asked if points should move up instead (default: keep as played).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
