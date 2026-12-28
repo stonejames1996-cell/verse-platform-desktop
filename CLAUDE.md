@@ -1307,6 +1307,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
 - MOBILE GAMES X POST (28 Dec 21:57, W): Clash Royale + Clash of Clans are on Verse (stats, guides, tournaments). Design canvas https://claude.ai/artifact/1Sv6McccmdoXfSLqZtMEfB (wide + square, source /home/claude/mobile, render.py). Real live phone pages (site opened in 390x844
   frames in Chrome, zoom captures) for the Royale guide and W's Clans stats; the clan war screen is an example (match.html). Carries Supercell's unofficial notice: keep it on anything with their art.
   CLASH GUIDES FOR SIGNED OUT VISITORS (W 21:54: open to everyone, with no tag just show all cards): the live site answered 401 to signed out visitors, builder asked 21:55 (preview, check result + W publishes).
+  28 Dec 22:01 CORRECTION: the guides ALREADY worked signed out on the live site (action summary answers 200 with totals only, no tags or emails, checked by Claude; the 401 was only the personal check, action mine or an empty body). Signed in with no tag also shows everything (seen live).
+  Only change = visitors no longer make that personal check (preview, tidy-up, goes out with W's next Publish, not urgent).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
