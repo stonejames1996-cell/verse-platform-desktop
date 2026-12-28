@@ -1352,6 +1352,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   legends and the logo): NOT used. EA's Apex community tournament guidelines (ea.com games, apex-legends, community-tournament-guidelines; the copy read was undated): no EA artwork, logos or trademarks to promote a tournament; naming the game in words is
   fine; every tournament page and material must show "This tournament is not affiliated with or sponsored by Electronic Arts Inc." (now on this post, NOT on the league page or older BB graphics); prizes up to $10,000 USD a year in all, entry fee
   up to $20, no gambling, alcohol etc sponsors. Questions: apexlegendslicenserequests@ea.com. TO DO (offered to W): put that line on the league + Apex event pages.
+  29 Dec 10:20 VERSE STYLE VERSION (W: new graphic for the hyped "first league on Verse" caption, no characters, just the background, like the Ghostify one): Design canvas https://claude.ai/artifact/5YV3xG7ecejLGQas5TsKkr (wide + square,
+  source /home/claude/eqverse/build.py; empty canyon = eqpost/scene/canyon.html + shot_canyon.py, turned Verse blue). Ghostify layout: corner brackets, hexagons, Orbitron + Space Grotesk, "First ever league on Verse" tag, BB crest, three steps,
+  EA line. The Apex themed one (SbBwB36svibsoQfcYf49if) is kept too.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
