@@ -1251,6 +1251,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   free fan pages with the unofficial notice, no editing beyond resizing); 101 files saved to our storage: heroes, 28 troops, 17 spells, 28 equipment, gold and elixirs, Town Halls 1 to 19 (source host media.ffycdn.net, eu, supercell, file; Clash Royale has a kit too).
   W'S ORDER (16:55): Clash Royale card guide, then tournaments for both games on Verse Brackets, then a Clash of Clans guide (troops, builds, layouts). DATA: armies yes (battle log armyShareCode + stars, track top players), base layouts NO (idea: players post
   their own base picture + copy link by Town Hall), clan v clan scores from clans/{tag}/currentwar (TEST: do friendly wars show, war log must be public?), 1v1 friendly challenges not seen in the battle log yet (only homeVillage and legend). W keeps his PC on; keep his tabs open.
+  28 Dec 17:12 CLASH OF CLANS PAGE CHECKED by Claude on desktop and phone size (looks great, 136 pictures, only Action Figure has none), NEEDS PUBLISH by W. Claude added W's tag to Clarkie96 through the page (works, shows Player tag added);
+  W to press Get verified with the code from his game. Not seen: real attack rows on screen. CLASH ROYALE GUIDE SENT TO THE BUILDER (drafts approved): daily count of about 300 top players' ranked battles, totals only, decks need 30 games by 5 players, admins only until W checks.
+  Copy deck now uses the game's own link: https://link.clashroyale.com/deck/en?deck=<8 card ids joined by ;> (QR code on computers); W to test on his phone. NEXT: check the guide, then tournaments for both games.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
