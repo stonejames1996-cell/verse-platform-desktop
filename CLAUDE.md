@@ -1313,6 +1313,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   down the same connection our app already has. Not tested: whether they work in JSON mode, and whether the sender must be the lobby's admin. Look at it after the test, starting from that recording.
   29 Dec 06:53 SOLOS (W, in the test lobby): their Apex lobby is solos and Apex won't take team names there. Our app then calls everyone "Team 5" etc, but already sends each player's name + own kills with the places. W's idea: a host option for solos.
   PLAN offered, not built: Solos format on the event, each player gives their Apex name at sign-up, apexResults matches on that player name instead of the team name (app: show the player's name when there's no team name). Check it against this recording first.
+  29 Dec 07:12 FIRST REAL APEX MATCH (Apex Test game 1, 3 squads of one, playlist Trios, W observing on 1.6.10): names DID come through (the 06:53 solos worry was wrong for this lobby) and Verse matched them on the host screen by itself, but the result was
+  short: Elevation 1 kill instead of 2, Dudes In Paris missing, 2Girls1Gibby 2nd instead of 3rd. CAUSE: Apex sends matchStateEnd a moment BEFORE the last playerKilled + squadEliminated, and we closed the game there. FIXED in main, HELD as 1.6.11 (waiting on W):
+  the game stays open until gameStateChanged Resolution (12s) or SETTLE_SECONDS; the winner being "killed" as the lobby closes is ignored; playerConnected comes before matchSetup so it's kept until then (the missing squad check never worked before);
+  team 1 = Spectator; squadEliminated has Apex's own placement, used as is; a gap in the places holds the game; kills checked against playerStatChanged; map names and time zone sent (the site showed 18:00 for 7:00). W's recording replays right:
+  Elevation 1st 2 kills, Dudes In Paris 2nd 0, 2Girls1Gibby 3rd 0. Told W to have Michelle reject the wrong report. Never put his recording in the repo (real players' names and ids).
+  Host screen works: Game 1 row opens a pop-up with places, kills, a team picker per row, Reject and Confirm into game 1. OFFERED, not built: fill the scores in straight away when every team name matches.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

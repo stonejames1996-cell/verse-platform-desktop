@@ -18,9 +18,14 @@ What it does:
 Only a game that ran to its end is sent by itself. One that was cut short (the host restarted the match), or that came
 from a program other than Apex, is kept with "held" and a reason, and the observer decides with the Send button.
 
-The game sends JSON when cl_liveapi_use_protobuf is 0. Respawn doesn't document the JSON shape, but public
-projects that read the game's own JSON files use the same names (category "playerKilled", awardedTo, teamId ...). Still
-not seen from a real lobby by us, so the reader is lenient:
+The game sends JSON when cl_liveapi_use_protobuf is 0: flat, category "playerKilled", awardedTo, teamId ... Seen from a
+real lobby on 29 Dec 2026, which also showed the order things really come in:
+* playerConnected for everyone comes BEFORE matchSetup. Observers are team 1, "Spectator". Real teams start at 2.
+* matchStateEnd comes a moment BEFORE the last playerKilled and the runner-up's squadEliminated, so a game stays open
+  until gameStateChanged Resolution (about 12 seconds later), or SETTLE_SECONDS if that never comes.
+* when the lobby closes, the winner is "killed" too, by whoever was around. That's nobody's point.
+* squadEliminated has Apex's own "placement".
+The reader is still lenient:
 it looks for the event's type in "@type" / "category" and reads players by their field names (name, teamId, teamName,
 nucleusHash). Field names are from the LiveAPI event list (package rtech.liveapi); no third party code is used.
 If the game sends protobuf anyway, the raw bytes are still saved so nothing is lost.
@@ -46,6 +51,9 @@ log = logging.getLogger("verse.apex")
 DEFAULT_PORT = 7777
 RESULTS_URL = "https://verseplatform.gg/functions/apexResults"
 RETRY_SECONDS = 60
+SETTLE_SECONDS = 20         # how long to wait for the last kill after the winner is known, if Apex never says it's over
+MAPS = {"mp_rr_desertlands": "World's Edge", "mp_rr_tropic_island": "Storm Point", "mp_rr_district": "E-District",
+        "mp_rr_canyonlands": "Kings Canyon", "mp_rr_olympus": "Olympus", "mp_rr_divided_moon": "Broken Moon"}
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -185,12 +193,30 @@ def _event_type(msg):
     return "".join(w[:1].upper() + w[1:] for w in cat.split("_")), inner      # playerKilled or player_killed
 
 
+def map_name(code):
+    """"World's Edge" from "mp_rr_desertlands_mu5". A map we don't know keeps Apex's own name."""
+    return next((n for k, n in MAPS.items() if (code or "").startswith(k)), code or "")
+
+
+def _when(t):
+    """A time with its time zone, so the website doesn't read this PC's clock as UTC."""
+    return datetime.datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
+
+
+def _number(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _player(p):
     if not isinstance(p, dict):
         return None
+    team = _number(p.get("teamId") or p.get("team_id"))
     return {
         "name": str(p.get("name") or ""),
-        "team": int(p.get("teamId") or p.get("team_id") or 0),
+        "team": team if team > 1 else 0,        # 1 is the observers, 0 is nobody
         "team_name": str(p.get("teamName") or p.get("team_name") or ""),
         "id": str(p.get("nucleusHash") or p.get("nucleus_hash") or ""),
         "platform": str(p.get("hardwareName") or p.get("hardware_name") or ""),
@@ -205,6 +231,8 @@ class GameTally:
         self.started = time.time()
         self.teams = {}            # team id -> {"name", "players": {id/name: name}, "kills"}
         self.out_order = []        # team ids in the order they were eliminated
+        self.placed = {}           # team id -> the place Apex itself gave them
+        self.apex_kills = {}       # player name -> Apex's own kill counter, to check ours against
         self.player_kills = {}     # player name -> kills (for leagues that score players, not just teams)
         self.winner = None
         self.ended = None
@@ -212,7 +240,7 @@ class GameTally:
         self.joined = {}           # team id -> name, everyone Apex said was in the match
         self.out_at = {}           # team id -> Apex's own time (whole seconds) for when they went out
         self.events = 0
-        self.log_hash = hashlib.sha256()   # of the raw messages from matchSetup to matchStateEnd, for disputes
+        self.log_hash = hashlib.sha256()   # of the raw messages from matchSetup until the game is closed, for disputes
         self.problem = ""          # why this game shouldn't be sent without someone looking at it
 
     def _team(self, pl):
@@ -242,19 +270,27 @@ class GameTally:
             return                      # the ring, a fall: nobody gets the point
         if victim and victim["team"] == who["team"]:
             return                      # no points for downing your own team
+        if self.ended and victim and victim["team"] == self.winner:
+            return                      # the winner is "killed" when the lobby closes, that's nobody's point
         self._team(who)["kills"] += 1
         if who["name"]:
             self.player_kills[who["name"]] = self.player_kills.get(who["name"], 0) + 1
 
-    def squad_out(self, players, at=""):
-        team = None
+    def squad_out(self, players, at="", place=0):
+        team = next((p["team"] for p in players if p and p["team"]), None)
+        if self.ended and team == self.winner:
+            return                      # the lobby closing, see kill()
         for p in players:
             self.see(p)
-            if team is None and p:
-                team = p["team"]
         if team and team not in self.out_order:
             self.out_order.append(team)
             self.out_at[team] = str(at or "")
+            if place:
+                self.placed[team] = place
+
+    def counter(self, pl, name, value):
+        if pl and pl["team"] and pl["name"] and name == "kills":
+            self.apex_kills[pl["name"]] = _number(value)
 
     def end(self, winners):
         for p in winners:
@@ -270,11 +306,28 @@ class GameTally:
         """Squads that joined, but Apex never mentioned again (left before anything happened to them)."""
         return [self.name(t) for t in self.joined if t not in self.teams]
 
+    def apex_places(self):
+        """True when Apex gave every squad that went out a place of its own. Then those are used as they are."""
+        return bool(self.out_order) and len(set(self.placed.values())) == len(self.placed) == len(self.out_order)
+
+    def gaps(self):
+        """Places nobody has, e.g. a 1st and a 3rd but no 2nd: a squad is missing from what we were told."""
+        if not self.apex_places():
+            return []
+        have = set(self.placed.values()) | {1}
+        return [n for n in range(1, max(have) + 1) if n not in have]
+
     def note(self):
-        """Squads that went out in the same second: Apex's order is used, but it's worth a look."""
-        pairs = [f"{self.name(a)} and {self.name(b)}" for a, b in zip(self.out_order, self.out_order[1:])
-                 if self.out_at.get(a) and self.out_at[a] == self.out_at.get(b)]
-        return f"{', '.join(pairs)} went out in the same second, check their order" if pairs else ""
+        """Things worth a look: squads out in the same second (when Apex gave no places), kill counts that differ."""
+        out = []
+        pairs = [] if self.apex_places() else [
+            f"{self.name(a)} and {self.name(b)}" for a, b in zip(self.out_order, self.out_order[1:])
+            if self.out_at.get(a) and self.out_at[a] == self.out_at.get(b)]
+        if pairs:
+            out.append(f"{', '.join(pairs)} went out in the same second, check their order")
+        out += [f"Apex counted {n} kills for {p}, we counted {self.player_kills.get(p, 0)}"
+                for p, n in self.apex_kills.items() if n != self.player_kills.get(p, 0)]
+        return ". ".join(out)
 
     def alive(self):
         return [t for t in self.teams if t not in self.out_order and t != self.winner]
@@ -283,20 +336,23 @@ class GameTally:
         """[(place, team id, name, kills, players)] best first. Teams still alive at the end get the places
         just below the winner in id order (only happens if the match was ended early, and then it's held)."""
         order = list(reversed(self.out_order))
+        official = self.apex_places()
+        if official:
+            order.sort(key=self.placed.get)
         alive = self.alive()
         ranked = ([self.winner] if self.winner is not None and self.winner not in order else []) + sorted(alive) + order
         out = []
         for i, tid in enumerate(ranked, 1):
             t = self.teams.get(tid, {"name": "", "players": {}, "kills": 0})
             players = sorted(t["players"].values())
-            out.append({"place": i, "team": tid, "name": t["name"] or f"Team {tid}", "kills": t["kills"],
+            out.append({"place": self.placed.get(tid, i) if official else i, "team": tid, "name": t["name"] or f"Team {tid}", "kills": t["kills"],
                         "players": players, "player_kills": {p: self.player_kills.get(p, 0) for p in players}})
         return out
 
     def summary(self):
-        return {"game": self.number, "map": self.map, "server": self.server_id,
-                "started": datetime.datetime.fromtimestamp(self.started).isoformat(timespec="seconds"),
-                "ended": datetime.datetime.fromtimestamp(self.ended).isoformat(timespec="seconds") if self.ended else "",
+        return {"game": self.number, "map": map_name(self.map), "server": self.server_id,
+                "started": _when(self.started),
+                "ended": _when(self.ended) if self.ended else "",
                 "finished": bool(self.ended) and not self.problem, "problem": self.problem, "note": self.note(),
                 "id": self.id, "events": self.events, "log_sha256": self.log_hash.hexdigest(), "teams": self.placements()}
 
@@ -341,6 +397,7 @@ class ApexTournament:
         self._retrying = False
         self.games = []
         self.current = None
+        self._lobby = {}           # player -> their connect event, everyone who joined since the last match
         self.connected = False
         self.last_event = 0.0
         self.events_seen = 0
@@ -453,7 +510,8 @@ class ApexTournament:
             if c in self._conns:
                 self._conns.remove(c)
                 with self._lock:
-                    if c.trusted and self.current:
+                    g = self.current
+                    if c.trusted and g and not (g.ended and not g.alive() and not g.missing()):
                         # whatever happened until Apex is back is gone for good
                         self.current.problem = self.current.problem or "Apex lost its connection to Verse during the match, so something may be missing"
             self.connected = bool(self._conns)
@@ -468,15 +526,23 @@ class ApexTournament:
         kind, ev = _event_type(msg)
         with self._lock:
             if kind == "Init":
+                self._lobby = {}
                 log.info("Apex LiveAPI: game %s", ev.get("gameVersion") or ev.get("game_version") or "?")
             elif kind == "MatchSetup":
                 self._close_current()
                 self.current = GameTally(self._next_number(), str(ev.get("map") or ""),
                                          str(ev.get("serverId") or ev.get("server_id") or ""))
+                for pl in self._lobby.values():
+                    self.current.join(pl)
+                self._lobby = {}
                 log.info("Apex tournament: game %s starting on %s", self.current.number, self.current.map or "?")
-            elif self.current is None:
-                return
-            elif conn is not None and not conn.trusted:
+            elif kind in ("PlayerConnected", "PlayerDisconnected"):
+                pl = _player(ev.get("player"))
+                if pl and kind == "PlayerConnected":
+                    self._lobby[pl["id"] or pl["name"]] = pl
+                elif pl:
+                    self._lobby.pop(pl["id"] or pl["name"], None)
+            if self.current is not None and conn is not None and not conn.trusted:
                 self.current.problem = f"it came from {conn.program}, not Apex"
             if self.current is None:
                 return
@@ -487,12 +553,31 @@ class ApexTournament:
                 self.current.kill(_player(ev.get("attacker")), _player(ev.get("victim")),
                                   _player(ev.get("awardedTo") or ev.get("awarded_to")))
             elif kind == "PlayerConnected":
-                self.current.join(_player(ev.get("player")))
+                if not self.current.ended:
+                    self.current.join(_player(ev.get("player")))
+            elif kind == "PlayerStatChanged":
+                self.current.counter(_player(ev.get("player")), ev.get("statName") or ev.get("stat_name"),
+                                     ev.get("newValue") or ev.get("new_value"))
             elif kind == "SquadEliminated":
-                self.current.squad_out([_player(p) for p in ev.get("players") or []], ev.get("timestamp"))
-            elif kind == "MatchStateEnd":
+                self.current.squad_out([_player(p) for p in ev.get("players") or []], ev.get("timestamp"),
+                                       _number(ev.get("placement")))
+            elif kind == "MatchStateEnd" and not self.current.ended:
                 self.current.end([_player(p) for p in ev.get("winners") or []])
-                self._close_current()
+                # the last kill comes just after this, so don't close the game yet
+                t = threading.Timer(SETTLE_SECONDS, self._settled, args=(self.current,))
+                t.daemon = True
+                t.start()
+            elif kind == "GameStateChanged" and self.current.ended and ev.get("state") in ("Resolution", "Postmatch"):
+                self._finish()
+
+    def _settled(self, game):
+        with self._lock:
+            if self.current is game:
+                self._finish()
+
+    def _finish(self):
+        self._close_current()
+        self._lobby = {}            # whoever plays the next match connects again
 
     def _next_number(self):
         """A restarted match gets the number of the one that was cut short, so game 2 stays game 2."""
@@ -512,6 +597,8 @@ class ApexTournament:
             g.problem = g.problem or "it ended with more than one squad left, or Apex didn't say who won"
         elif g.missing():
             g.problem = g.problem or f"{', '.join(g.missing())} joined but Apex never said how they finished"
+        elif g.gaps():
+            g.problem = g.problem or f"nobody has place {', '.join(map(str, g.gaps()))}, so a squad may be missing"
         s = g.summary()
         if self.key:
             s["sent"] = "held" if g.problem else "waiting"

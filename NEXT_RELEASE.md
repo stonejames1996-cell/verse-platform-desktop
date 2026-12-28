@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Apex tournament mode, found with the first real match (29 Dec): the last kill and the 2nd placed team now count, Apex's own places are used, results say World's Edge instead of mp_rr_desertlands_mu5, the start time has its time zone, a missing team or place holds the game, and a kill count that differs from Apex's own is pointed out. WAITING ON W's OK as 1.6.11.
 
 Not in `main` yet (each needs a real game on a real PC first):
 

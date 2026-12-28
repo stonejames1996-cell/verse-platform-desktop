@@ -1,6 +1,9 @@
 """Apex tournament mode against a pretend Apex and a pretend Verse. Needs neither the game nor the internet.
 
-Checks: a full game is sent by itself, a restarted match is held and its replay takes the same number, a game that
+The pretend match follows the order a real lobby had (29 Dec 2026): players connect before matchSetup, the observer is
+team 1, the winner is announced just before the last kill, and the winner is "killed" when the lobby closes.
+
+Checks: a full game is sent by itself with the last kill and the runner-up in it, a restarted match is held and its replay takes the same number, a game that
 stops with squads still alive is held, a squad that vanishes or a dropped connection holds the game, ring deaths give
 nobody a point, the raw log matches the hash that was sent, a web page is turned away, another program can't get a game sent, and the
 Send button still works on a held game."""
@@ -57,18 +60,36 @@ class Game:
         self.s.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
 
     def match(self, teams=4, out=None, end=True, winner=True):
-        """Squad 2 wins. The others go out from the highest number down, each to a kill by squad 2."""
+        """Squad 2 wins. The others go out from the highest number down, each to a kill by squad 2. In a full game the
+        last of them goes out just after Apex has named the winner, like in a real match."""
         def pl(t, i=1):
             return {"name": f"P{t}{i}", "teamId": t, "teamName": f"Team {t}", "nucleusHash": f"h{t}{i}"}
-        self.send("matchSetup", map="mp_rr_desertlands_hu", serverId="srv")
         losers = [t for t in range(teams + 1, 2, -1)]
-        for t in losers if out is None else losers[:out]:
+        kills = [0]
+
+        def wipe(t):
+            kills[0] += 1
             self.send("playerKilled", attacker=pl(2), victim=pl(t), awardedTo=pl(2), weapon="R-301")
-            self.send("squadEliminated", players=[pl(t), pl(t, 2)])
+            self.send("playerStatChanged", player=pl(2), statName="kills", newValue=kills[0])
+            self.send("squadEliminated", players=[pl(t), pl(t, 2)], placement=t - 1)
+        self.send("init", gameVersion="test")
+        self.send("playerConnected", player={"name": "Watcher", "teamId": 1, "teamName": "Spectator", "nucleusHash": "w"})
+        for t in [2] + losers:
+            self.send("playerConnected", player=pl(t))
+        self.send("matchSetup", map="mp_rr_desertlands_hu", serverId="srv")
+        full = out is None and end
+        for t in losers[:-1] if full else losers if out is None else losers[:out]:
+            wipe(t)
         for t in losers:
             self.send("playerKilled", attacker=pl(t), victim=pl(t), awardedTo=pl(t))     # own team: no points
         if end:
             self.send("matchStateEnd", state="WinnerDetermined", winners=[pl(2)] if winner else [])
+            if full:
+                wipe(losers[-1])
+            self.send("gameStateChanged", state="Resolution")
+            self.send("playerKilled", attacker=pl(3), victim=pl(2), awardedTo=pl(3))     # the lobby closing
+            self.send("squadEliminated", players=[pl(2)], placement=1)
+            self.send("gameStateChanged", state="Postmatch")
 
 
 def check(name, ok, detail=""):
@@ -92,6 +113,7 @@ def main():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
+    apex_live.SETTLE_SECONDS = 0.5
     t = apex_live.ApexTournament(tempfile.mkdtemp(), port=port, version="test",
                                  url=f"http://127.0.0.1:{web.server_address[1]}/")
     seen = []
@@ -113,6 +135,9 @@ def main():
     if got:
         places = [(x["place"], x["name"], x["kills"]) for x in got[0]["teams"]]
         check("places and kills are right", places == [(1, "Team 2", 3), (2, "Team 3", 0), (3, "Team 4", 0), (4, "Team 5", 0)], str(places))
+        check("the map has its real name", got[0]["map"] == "World's Edge", got[0]["map"])
+        check("the time says which time zone it's in", got[0]["started"][-6] in "+-", got[0]["started"])
+        check("nothing to look at in a clean game", not got[0]["note"] and not got[0]["problem"], str(got[0]))
 
     a.match(out=1, end=False)               # the host stops it...
     a.match()                               # ...and plays it again
@@ -152,6 +177,7 @@ def main():
     for i in (2, 3, 4, 5):
         z.send("playerConnected", player=p(i))
     z.send("playerConnected", player={"name": "Observer", "teamId": 0})
+    z.send("playerConnected", player={"name": "Watcher", "teamId": 1, "teamName": "Spectator"})
     z.send("playerKilled", attacker={"name": "Ring"}, victim=p(3), awardedTo={})
     z.send("squadEliminated", players=[p(3)])
     z.send("playerKilled", attacker=p(2), victim=p(4), awardedTo=p(2))
@@ -166,6 +192,22 @@ def main():
     lines = [json.loads(x)["json"] for f in os.listdir(t.dir) if f.endswith(".jsonl") for x in open(os.path.join(t.dir, f), encoding="utf-8")]
     raw = "".join(x + "\n" for x in lines[-g["events"]:]).encode()
     check("the raw log matches the hash", hashlib.sha256(raw).hexdigest() == g["log_sha256"])
+    # Apex never says the match is over: the game closes by itself, and what came after the winner still counts
+    n = len(t.games) - 2
+    z.send("matchSetup", map="m")
+    z.send("squadEliminated", players=[p(4)], placement=4)
+    z.send("matchStateEnd", winners=[p(2)])
+    z.send("playerKilled", attacker=p(3), victim=p(2), awardedTo=p(3))
+    z.send("playerKilled", attacker=p(2), victim=p(3), awardedTo=p(2))
+    z.send("playerStatChanged", player=p(2), statName="kills", newValue=2)
+    z.send("squadEliminated", players=[p(3)], placement=2)
+    wait(lambda: len(t.games) == n + 3)
+    g = t.games[-1]
+    check("a game with no closing message still ends", [(x["place"], x["name"], x["kills"]) for x in g["teams"]]
+          == [(1, "Team 2", 1), (2, "Team 3", 0), (4, "Team 4", 0)], str(g["teams"]))
+    check("a missing place holds the game", g["sent"] == "held" and "place 3" in g["problem"], str(g))
+    check("a different kill count is pointed out", "Apex counted 2 kills for P21, we counted 1" in g["note"], g["note"])
+    n = len(t.games) - 1
     z.send("matchSetup", map="m")
     z.send("squadEliminated", players=[p(3)])
     z.s.close()
