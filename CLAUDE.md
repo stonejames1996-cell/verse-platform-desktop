@@ -1340,6 +1340,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 08:05 THIRD RECORDING (W: "last match"), game 2 at 7:43, Storm Point (ALGS), played to the end: our code gets it right with nothing to flag: Dudes In Paris 1st 1 kill, 2Girls1Gibby 2nd 1 kill, Elevation 3rd 0, same as W's leaderboard screenshot. Same message order as
   game 1. Damage game 1 + 2: 2Girls1Gibby 221 + 360, Elevation 196 + 123, Dudes In Paris 71 + 200 (not compared with Apex's end screen). Game 1 was typed in with 1 kill for Elevation, Apex says 2. NOT known: whether game 2 was sent by the app or typed in.
   Map codes seen: mp_rr_desertlands_mu5 = World's Edge, mp_rr_tropic_island_mu2_landscape = Storm Point. OFFERED W: a hidden event on the Elite Queue rules with these two games in it. ASKED: is testing over (then send elitequeue/prompt.txt), whole team or just the player removed for cheating.
+  29 Dec 08:06 CONFIRMED BY W: game 2 came through to the tournament page by itself, perfectly. First full real match sent by the app. Game 1 still has Elevation on 1 kill and the raw map code (from the old 1.6.10 report); told W how to fix both by hand.
+  Added to elitequeue/prompt.txt: Save game button + Proof links are still old cyan. Prompt still NOT sent, waiting for W to say testing is over.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
