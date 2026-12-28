@@ -1283,6 +1283,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 20:10 GUIDE COUNT FIXED (preview): 3,849 real attacks counted from 1,035 battle logs, 224 to 768 per Town Hall, 1 to 5 armies shown each, TH19 added (row 19 to 9). Why it was thin: war clan players have empty logs, about 80% of a log is defences, and ranked play matches a Town Hall
   with the one below. So attacks now count when the defender is the same Town Hall or ONE BELOW, and players are found by clan search country by country, best league first. Daily run = 4 server calls, about 1,050 game reads through the proxy, about 4 minutes, no AI or integration credits.
   Builder checked: 16 cards on the Clash Royale match pages 5 times each, build passes, signed out visitors refused (Claude saw both Clash guides hidden in the visitor view). SENT: 17 super troop pictures Claude found in the fan kit (/home/claude/coc/guide/super_icons.txt).
+  28 Dec 20:30 ALL FOUR CLASH PIECES DONE IN PREVIEW (NEEDS PUBLISH by W, then he tests): Clash of Clans tournaments, Clash Royale 1v1 tournaments, clans in Tryouts, Clash of Clans guide (admins only until he turns on Show this guide to everyone, same for Clash Royale's).
+  Squad troop pictures added (fan kit icons), P.E.K.K.A Titan Squad had no housing space in the game data so it counted as zero (fixed, 46 at level 1). Healers can only be the second name of an army. More armies need 30% three stars.
+  W'S TESTS: Copy deck / Copy army on his phone, Get verified on Clash of Clans (code from the game's settings), a real 5v5 friendly war (a leader or co-leader starts it), a friendly Clash Royale 1v1, a leader posting a clan tryout. AFTER HIS OK remove the hidden test data:
+  CoC test, CoC matrix (temp), CoC sign-up test, CR test, two test clan tryouts, one hidden test base post at TH15.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
