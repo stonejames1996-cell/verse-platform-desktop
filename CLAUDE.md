@@ -1231,6 +1231,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Logo is in the icon map already (170a7ba62_Clash_Royale.png); Clash Royale is in the Upload list, tournament + Tryouts lists still to add. Card pictures come from the API's iconUrls (api-assets.clashroyale.com).
   DRAFTS (design canvas, private to W): https://claude.ai/artifact/FuofBve71whheJWQwnGDcG, 7 screens on 3 pages: Game Stats desktop + phone, Link (tag, then put two named cards in your deck), Card guide desktop + phone, Match page with
   scores found by Verse, Clan tryout. Source /home/claude/clash (gen.py, look.py). Every page carries Supercell's unofficial notice. NOTHING BUILT. Waiting on W: OK on the drafts, the fixed address server, one friendly 1v1 as a test. Not checked: a Copy deck link into the game.
+  28 Dec 15:55 W: keep the Clash Royale logo on the stats card (the API has no avatar or banner; card picture idea passed on). RoyaleAPI looked at: free for players, paid for by ads, donations and a Supercell creator code; their own public API closed in
+  2020 (15 million requests a day, too costly); they still offer a proxy for developers without a fixed address, W already said no to it. Our server only passes requests on, results are kept in Base44.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
