@@ -1319,6 +1319,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   team 1 = Spectator; squadEliminated has Apex's own placement, used as is; a gap in the places holds the game; kills checked against playerStatChanged; map names and time zone sent (the site showed 18:00 for 7:00). W's recording replays right:
   Elevation 1st 2 kills, Dudes In Paris 2nd 0, 2Girls1Gibby 3rd 0. Told W to have Michelle reject the wrong report. Never put his recording in the repo (real players' names and ids).
   Host screen works: Game 1 row opens a pop-up with places, kills, a team picker per row, Reject and Confirm into game 1. OFFERED, not built: fill the scores in straight away when every team name matches.
+  RELEASED 1.6.11 29 Dec ~07:13 (W: "yes release 1.6.11 now"): the fixes above. Next real match on it still to be seen.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

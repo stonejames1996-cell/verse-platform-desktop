@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Apex tournament mode, found with the first real match (29 Dec): the last kill and the 2nd placed team now count, Apex's own places are used, results say World's Edge instead of mp_rr_desertlands_mu5, the start time has its time zone, a missing team or place holds the game, and a kill count that differs from Apex's own is pointed out. WAITING ON W's OK as 1.6.11.
+* Nothing right now.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
@@ -14,6 +14,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* 1.6.11 Apex tournament mode: the next real lobby sends the last kill and the runner-up, the host screen says World's Edge (or the right map) and the right time. Ask for the recording and an end of match screenshot.
 * 1.6.10 Apex tournament mode in a real lobby (Michelle, Tuesday 29 Dec morning Sydney): Settings says Apex is connected, a finished game sends by itself, the host screen shows it, a restarted match is held. Ask for the recording (Open recordings) either way: it's our first real Apex data.
 * 1.6.8 TFT on its own app, full screen: a real match shows the board in the clip. Log: "Capture started for Teamfight Tactics", then maybe "Capture froze", "Switching from gfxcapture to ddagrab"; no switching in a normal League game or while tabbed out. If it's still black in full screen, Windowed in TFT's settings is the way round.
 * 1.6.7 zoom: a slow-mo edit with Zoom in on a real clip where a card shows: the card stays whole, the zoom still feels centred.
