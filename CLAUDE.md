@@ -1271,6 +1271,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   W 17:47: he tests everything at once when all of it is done. Clash Royale 1v1 request ready in /home/claude/clash/match_prompt.txt (attach clash-royale-match-desktop.png).
   28 Dec 18:35 CLASH OF CLANS MATCH PAGES POLISHED + CHECKED by Claude (desktop + phone size match the drafts; bracket, host settings, Enter your clan pop-up fine). Third hidden test event: "CoC sign-up test (delete me)" 6b320e7a8c5529e766cb76fe.
   Not tested: a real friendly war, the match ready notice, a normal visitor. 18:34 CLASH ROYALE 1v1 TOURNAMENTS SENT TO THE BUILDER (preview only). After it: clans in Tryouts, then the Clash of Clans guide.
+  28 Dec 18:55 CLASH ROYALE 1v1 TOURNAMENTS BUILT + CHECKED by Claude on desktop (match page, waiting page, bracket) and the finished match on phone size (preview, NEEDS PUBLISH). All ten made-up battle cases passed (draws, other opponents, old battles, ranked, both logs,
+  wrong order, proxy down, host override). Best of 1, 3 or 5. NOT tested: a real friendly 1v1 through the proxy, Looks right / Something's wrong as players, a normal sign-up. Hidden test event "CR test (delete me)" 6b3213695c671024a708c64c (matches CrMatch?id=
+  6b32136a21b3ed9953c459bb finished, bc part way, bd waiting, be host override). SENT TO THE BUILDER: four small fixes (bigger deck cards, no double steps, 6:15 PM style times, Verse names in the bracket) + CLANS IN TRYOUTS for both games (My clan, leaders and co-leaders only,
+  Apply with my stats, clan only list). CLASH OF CLANS GUIDE DRAFTED (Armies, Troops, Bases by Town Hall; /home/claude/coc/guide, gen.py + prompt.txt), pictures shown to W, sent to the builder after Tryouts. W got signed out of developer.clashofclans.com (not needed).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
