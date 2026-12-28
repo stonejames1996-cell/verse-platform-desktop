@@ -1295,6 +1295,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   test (Tue 29 Dec 6:30 AM Sydney). Not seen yet: any match events. Asked W for today's recording file to check the message shape.
   28 Dec 21:36 REAL APEX MESSAGE SHAPE CONFIRMED from W's recording: {"timestamp":"1798453854","category":"init","gameVersion":...,"apiVersion":{majorNum 2, minorNum 4},"platform":"PC_STEAM","name":""}. Flat JSON, "category" in camelCase, timestamp as text: the same shape
   tools/apex_check.py pretends. Our reader names it Init correctly and apex_check passes. Match events (teamName, awardedTo, winners) still unseen until the lobby.
+  28 Dec 21:40 W DELETED the Clash Royale + Clash of Clans test tournaments himself (his word, not checked by us). As far as we know still there: the two hidden test clan tryouts (6b3217281dc545a4f10951b7, 6b321730103ec8a9fb33a592) and the hidden test base post at TH15.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
