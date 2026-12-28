@@ -1299,6 +1299,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 21:40 THE THREE LEFTOVERS DELETED on W's say so (builder read them again, gone; no notices, no code change, nothing to publish): both test clan tryouts + the TH15 test base post (6b321e1faf635c05fccb2092).
   LEFT, waiting on W's OK: six made-up test applications (all marked as tests, status applied) that pointed at those tryouts: Royale 6b3217291644e03c11ec3bac, 6b3217298557dcfba48ac0b7, 6b321729b7ef0dae37eef57c; Wardens 6b32173173d59129c7369155,
   6b32173109fd30864a9490a8, 6b3217316a66294657643916 (ids read off a screenshot, have the builder look them up rather than trust these).
+  28 Dec 21:50 W: leave the six made-up tryout applications (they don't count in players taken part).
+- DUO WANTED X POST (28 Dec, W): finds Envy_Amp (Looking for team board, Halo Infinite, NA) a duo + pushes sign-ups for United Spartans 2v2 #2 (7 of 32 teams on 28 Dec). Design canvas https://claude.ai/artifact/EKa1vgFwfcuEFAr7PUW4Qg (wide + square,
+  source /home/claude/duo, render.py makes the 4K jpgs). W asked for Master Chief: not used (Microsoft's character), empty "Player 2, You?" slot instead. Suggested W checks Envy_Amp is happy with his photo first. W posts it himself.
+  Note: the workspace was reset, older /home/claude graphic folders are gone; their artwork can be copied from the old canvases (copy_asset, read_asset).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
