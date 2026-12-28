@@ -1333,6 +1333,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 07:41 MATCH ENDED EARLY ON PURPOSE (W's second recording, 7:38, World's Edge (ALGS), about a minute, nobody hit by another player): Apex sends matchStateEnd "WinnerDetermined" with NO winners, then Resolution (13s), Postmatch, and only then
   squadEliminated for everyone with made-up places (3, 2, 1). We close at Resolution, so those are never used. Nothing was sent, but the app also dropped the match without a word. FIXED in main, HELD: shown as "Doesn't count" (void, no Send button),
   next match takes its number; ended with squads still in = held, says which places are a guess. Same recording again has game 1 right with the 1.6.11 code. Not known which version W's app was on for this match.
+  29 Dec 07:44 IDEAS (W, about to play an ALGS mode match): (1) POI DRAFT: teams or the host pick landing spots on Verse, (2) fill the Apex lobby's team names from Verse. Nothing built. The public event list has lobby commands for both: CustomMatch SetTeamName and
+  SetSpawnPoint (also SetTeam, SetLegendBan, GetLobbyPlayers). Neither tried by us. ALGS mode has preset spawns, no dropship. An organiser on EA's forum reported assigned spots being ignored (thread 12124994), so test it by hand in a lobby first.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
