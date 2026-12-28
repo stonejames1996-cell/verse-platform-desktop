@@ -1213,6 +1213,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Verse has Boosts + a Store coming; tournament guidelines: free entry, prizes up to EUR 50,000, 13+ (parent consent for minors with cash prizes), no promoting other game companies, game logo needs written permission; ask
   tournaments@supercell.com (email offered, not written). (2) Keys are locked to an IP address, Base44's may change: RoyaleAPI proxy (key made for 45.79.218.79, https://proxy.royaleapi.dev/v1) or a fixed address of our own.
   (3) Ownership: typed player tags prove nothing, verify endpoint reportedly restricted; idea = use a set deck for a minute and check it. API key goes in Base44 secrets only, never in chat or this repo.
+  28 Dec 14:50 DOCS READ (W signed in): GET players/{tag} (trophies, bestTrophies, wins, losses, battleCount, threeCrownWins, clan, arena, currentDeck, currentFavouriteCard, current/best Path of Legend season, badges, cards), players/{tag}/battlelog
+  (type incl. FRIENDLY, CLANMATE, TOURNAMENT, isHostedMatch, battleTime, team + opponent with tag, crowns, king tower HP, cards), tournaments/{tag} (members with rank + score), cards (icons, elixir), rankings. NO token check path (only leftover models),
+  so ownership = set-a-deck check via currentDeck. Keys: allowed IP addresses + rate limits (no numbers given); API terms = the Fan Content Policy (non-commercial; any fee incl. in-app needs Supercell's approval; ads, donations, coaching OK).
+  W 14:48 also wants a card META GUIDE: no win rate endpoint, work it out ourselves from top players' battle logs. Plan: build admin-only, ask Supercell before it goes public. Not tested with a real tag yet.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
