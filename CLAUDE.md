@@ -1342,6 +1342,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Map codes seen: mp_rr_desertlands_mu5 = World's Edge, mp_rr_tropic_island_mu2_landscape = Storm Point. OFFERED W: a hidden event on the Elite Queue rules with these two games in it. ASKED: is testing over (then send elitequeue/prompt.txt), whole team or just the player removed for cheating.
   29 Dec 08:06 CONFIRMED BY W: game 2 came through to the tournament page by itself, perfectly. First full real match sent by the app. Game 1 still has Elevation on 1 kill and the raw map code (from the old 1.6.10 report); told W how to fix both by hand.
   Added to elitequeue/prompt.txt: Save game button + Proof links are still old cyan. Prompt still NOT sent, waiting for W to say testing is over.
+- ELITE QUEUE REGISTRATION X POST (29 Dec, W): "Elite Queue: The Return, registration is open". Design canvas https://claude.ai/artifact/SbBwB36svibsoQfcYf49if (wide + square, source /home/claude/eqpost: scene/ = three.js 3D staircase of the
+  Elite Streak bonus +2 to +20 with the BB crest on top, shot.py renders it, build.py lays out + exports 4K). Facts read off the live league page 29 Dec: registration opened 28 Dec, 0 of 40 teams, 4 Saturdays from 6 Feb 2027, top 20 to the Match Point
+  Championship 6 Mar, no rank cap, first 20 teams = Lobby A. FOUND: the league banner still says "Sign-ups open 2 Jan" (wrong now, told W, offered a fixed one).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
