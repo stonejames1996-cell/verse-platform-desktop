@@ -1263,6 +1263,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   done: tabs start at the top, pinned header clear of the top bar, only decks winning 50%+ (29 of 44), no two decks share a name, elixir costs match the game data. Admin switch "Show this guide to everyone" at the top of the guide, OFF (works without a
   publish; signed out visitor refused, normal user not tested). Not tested: the deck link opening the game on a real phone, the automatic 3:40 AM run. Small one left for the next batch: opening the guide from a scrolled Guides page starts part way down.
   CLASH OF CLANS TOURNAMENTS prompt is ready in /home/claude/coc/match/prompt.txt (attach the three pictures); W is happy to go ahead, send it right after he has published, so nothing half built goes live.
+  28 Dec 17:38 PUBLISHED by W: Clash Royale stats + guide (guide still admins only until he turns the switch on) and Clash of Clans stats. 17:42 CLASH OF CLANS TOURNAMENTS SENT TO THE BUILDER (preview only, check then W publishes).
+  NEXT after it: Clash Royale 1v1 tournaments (draft MatchDesk approved), clans in Tryouts, then the Clash of Clans guide.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
