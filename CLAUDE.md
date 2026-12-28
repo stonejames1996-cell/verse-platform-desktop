@@ -1275,6 +1275,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   wrong order, proxy down, host override). Best of 1, 3 or 5. NOT tested: a real friendly 1v1 through the proxy, Looks right / Something's wrong as players, a normal sign-up. Hidden test event "CR test (delete me)" 6b3213695c671024a708c64c (matches CrMatch?id=
   6b32136a21b3ed9953c459bb finished, bc part way, bd waiting, be host override). SENT TO THE BUILDER: four small fixes (bigger deck cards, no double steps, 6:15 PM style times, Verse names in the bracket) + CLANS IN TRYOUTS for both games (My clan, leaders and co-leaders only,
   Apply with my stats, clan only list). CLASH OF CLANS GUIDE DRAFTED (Armies, Troops, Bases by Town Hall; /home/claude/coc/guide, gen.py + prompt.txt), pictures shown to W, sent to the builder after Tryouts. W got signed out of developer.clashofclans.com (not needed).
+  28 Dec 19:15 CLANS IN TRYOUTS BUILT + CHECKED by Claude on desktop + phone size (preview, NEEDS PUBLISH): My clan choice in Create a tryout (after picking the game), leaders and co-leaders only (read Da BOIs right for W and refused kindly), clan page /ClanTryout?id=,
+  Apply with my stats, private application list, Accept notice tells the player to search the tag in the game. Clash Royale gives no clan badge or confirmed clan link, so initials shield + tag only. No scheduled jobs. NOT tested: a real leader posting, a real application, the notice.
+  Hidden test clan tryouts (admins only): 6b3217281dc545a4f10951b7 (Clash Royale), 6b321730103ec8a9fb33a592 (Clash of Clans). SENT 19:15: card picture bug on the Clash Royale match page (random cards stay dark), Game before Team + blue button in the form, and the CLASH OF CLANS GUIDE.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
