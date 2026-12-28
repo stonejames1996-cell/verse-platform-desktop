@@ -1243,6 +1243,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 16:40 LINKING MADE SIMPLE (W: a battle just to show stats is annoying; preview, NEEDS PUBLISH): type tag, That's me, done ("Player tag added" in grey). Verified tick is OPTIONAL: play one battle with two cards we pick (60 minutes). A proven
   owner takes the tag over from an account that only typed it. 5 tag changes an hour. TOURNAMENTS NEVER NEED VERIFYING (W), just a tag. WHY A BATTLE: currentDeck is the last deck PLAYED, swapping cards alone never shows (our old notes had this wrong).
   W's own link on Clarkie96 is real and Verified. His Trophy Road battle was visible within 1 min 43 s, so scores can be read about 2 minutes after a match (friendly battle delay not measured). Desktop checked by Claude. Not tested: a real tag change, a tag moving between accounts.
+- CLASH OF CLANS (28 Dec 16:45, W: do its stats before the rest of Clash Royale; SENT TO THE BUILDER, preview only): Game Stats section built like Clash Royale, secret CLASH_OF_CLANS_API_KEY (W types it in), proxy host cocproxy.royaleapi.dev.
+  VERIFYING NEEDS NO BATTLE: POST players/{tag}/verifytoken with the one time code from the game's settings (never saved). Battle log has every attack with stars, destruction, loot, time and army code (46 entries for a top player); there is also a league history.
+  No hero or troop pictures in the API (only clan badge, league icons). W's tag #L9QLR9Y9R = Will, Town Hall 11, level 99, 155 war stars, best 2,751, clan Da BOIs; tiles use warStars + the Conqueror, Unbreakable and Friend in Need achievements.
+  Draft source /home/claude/coc/build.py. ORDER AFTER THIS (W asked, Claude suggested): Clash Royale tournaments, card guide, clans in Tryouts for both games.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
