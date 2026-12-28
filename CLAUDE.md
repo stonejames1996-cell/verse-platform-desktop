@@ -1290,6 +1290,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 21:00 W: BASES TAB TAKEN OUT of the Clash of Clans guide (the API has no layouts, the tab would start empty). Hidden behind one server setting that is off, code and the hidden test base post kept. Guide = Armies + Troops. Offered W Town Halls 3 to 8 (row starts at 9 by Claude's choice), no answer yet.
   28 Dec 21:08 Bases tab gone + SHARPER CLASH LOGOS (512px copies of the App Store icons, rounded corners) built and seen by Claude on the Guides page (preview, NEEDS PUBLISH). W will publish, then turn both guides on for everyone (setting for bases: coc_bases_on, off).
   Offered: sharper Old School RuneScape (200x87 file) and Pokemon Champions ball (90x90 file) logos. Not checked: phone Town Hall row sliding to the player's own Town Hall.
+  28 Dec 21:20 W PUBLISHED everything above (Clash tournaments, tryouts, guide, logos). Still open: his Clash tests, then remove the hidden test data.
+  28 Dec 21:32 FIRST REAL APEX CONNECTION (W's PC, 1.6.10): Settings says "Apex is connected. 1 events so far" and "Linked to Apex Test as Clarkie96 (0 of 2 games in)", so our launch options work without cl_liveapi_use_websocket. W is the observer for Michelle's
+  test (Tue 29 Dec 6:30 AM Sydney). Not seen yet: any match events. Asked W for today's recording file to check the message shape.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
