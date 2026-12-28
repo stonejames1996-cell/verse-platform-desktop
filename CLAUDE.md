@@ -1309,6 +1309,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   CLASH GUIDES FOR SIGNED OUT VISITORS (W 21:54: open to everyone, with no tag just show all cards): the live site answered 401 to signed out visitors, builder asked 21:55 (preview, check result + W publishes).
   28 Dec 22:01 CORRECTION: the guides ALREADY worked signed out on the live site (action summary answers 200 with totals only, no tags or emails, checked by Claude; the 401 was only the personal check, action mine or an empty body). Signed in with no tag also shows everything (seen live).
   Only change = visitors no longer make that personal check (preview, tidy-up, goes out with W's next Publish, not urgent).
+  29 Dec 06:47 (W, during the first real test lobby): IDEA, not built: fill the Apex lobby's team names from Verse by itself, like Overstat does. LiveAPI has lobby commands (CustomMatchSetTeamName, CustomMatchGetLobbyPlayers) that go back
+  down the same connection our app already has. Not tested: whether they work in JSON mode, and whether the sender must be the lobby's admin. Look at it after the test, starting from that recording.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
