@@ -1240,6 +1240,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 16:25 PART 1 BUILT by the builder (preview, NEEDS W's TEST + PUBLISH): link steps (tag, two cards in your deck, done), unlink, Clash Royale section on Game Stats, saved stats (30 min), secret CLASH_ROYALE_API_KEY typed in by W
   (Supercell calls it a token), API address = one app setting. The proxy works with a real token: all of W's numbers and his deck matched. NOT seen yet: a finished link, the section itself on desktop or phone, real battle rows, refresh, proxy down.
   Builder's traps: expLevel says 21 but the king level is kingTowerLevel (9). W links his own tag himself. NEXT: check the section, then card guide, tournaments (one friendly 1v1 to time the log), clan tryouts + game lists.
+  28 Dec 16:40 LINKING MADE SIMPLE (W: a battle just to show stats is annoying; preview, NEEDS PUBLISH): type tag, That's me, done ("Player tag added" in grey). Verified tick is OPTIONAL: play one battle with two cards we pick (60 minutes). A proven
+  owner takes the tag over from an account that only typed it. 5 tag changes an hour. TOURNAMENTS NEVER NEED VERIFYING (W), just a tag. WHY A BATTLE: currentDeck is the last deck PLAYED, swapping cards alone never shows (our old notes had this wrong).
+  W's own link on Clarkie96 is real and Verified. His Trophy Road battle was visible within 1 min 43 s, so scores can be read about 2 minutes after a match (friendly battle delay not measured). Desktop checked by Claude. Not tested: a real tag change, a tag moving between accounts.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
