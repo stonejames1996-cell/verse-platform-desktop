@@ -1288,6 +1288,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   W'S TESTS: Copy deck / Copy army on his phone, Get verified on Clash of Clans (code from the game's settings), a real 5v5 friendly war (a leader or co-leader starts it), a friendly Clash Royale 1v1, a leader posting a clan tryout. AFTER HIS OK remove the hidden test data:
   CoC test, CoC matrix (temp), CoC sign-up test, CR test, two test clan tryouts, one hidden test base post at TH15.
   28 Dec 21:00 W: BASES TAB TAKEN OUT of the Clash of Clans guide (the API has no layouts, the tab would start empty). Hidden behind one server setting that is off, code and the hidden test base post kept. Guide = Armies + Troops. Offered W Town Halls 3 to 8 (row starts at 9 by Claude's choice), no answer yet.
+  28 Dec 21:08 Bases tab gone + SHARPER CLASH LOGOS (512px copies of the App Store icons, rounded corners) built and seen by Claude on the Guides page (preview, NEEDS PUBLISH). W will publish, then turn both guides on for everyone (setting for bases: coc_bases_on, off).
+  Offered: sharper Old School RuneScape (200x87 file) and Pokemon Champions ball (90x90 file) logos. Not checked: phone Town Hall row sliding to the player's own Town Hall.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
