@@ -69,6 +69,11 @@ class Game:
 
         def wipe(t):
             kills[0] += 1
+            self.send("playerDamaged", attacker=pl(2), victim=pl(t), weapon="R-301", damageInflicted=100)
+            self.send("playerDamaged", attacker=pl(2, 2), victim=pl(t), weapon="R-301", damageInflicted=50)
+            self.send("playerDamaged", attacker=pl(t), victim=pl(2), weapon="R-301", damageInflicted=t)
+            self.send("playerDamaged", attacker=pl(t), victim=pl(t, 2), weapon="Frag", damageInflicted=40)   # own team
+            self.send("playerDamaged", attacker={"name": "Ring"}, victim=pl(t), weapon="Ring", damageInflicted=5)
             self.send("playerKilled", attacker=pl(2), victim=pl(t), awardedTo=pl(2), weapon="R-301")
             self.send("playerStatChanged", player=pl(2), statName="kills", newValue=kills[0])
             self.send("squadEliminated", players=[pl(t), pl(t, 2)], placement=t - 1)
@@ -88,6 +93,7 @@ class Game:
                 wipe(losers[-1])
             self.send("gameStateChanged", state="Resolution")
             self.send("playerKilled", attacker=pl(3), victim=pl(2), awardedTo=pl(3))     # the lobby closing
+            self.send("playerDamaged", attacker=pl(3), victim=pl(2), weapon="R-301", damageInflicted=100)
             self.send("squadEliminated", players=[pl(2)], placement=1)
             self.send("gameStateChanged", state="Postmatch")
 
@@ -135,6 +141,9 @@ def main():
     if got:
         places = [(x["place"], x["name"], x["kills"]) for x in got[0]["teams"]]
         check("places and kills are right", places == [(1, "Team 2", 3), (2, "Team 3", 0), (3, "Team 4", 0), (4, "Team 5", 0)], str(places))
+        check("damage is added up", [x["damage"] for x in got[0]["teams"]] == [450, 0, 4, 5]     # hits on a winner already named don't count
+             
+              and got[0]["teams"][0]["player_damage"] == {"P21": 300, "P22": 150}, str(got[0]["teams"]))
         check("the map has its real name", got[0]["map"] == "World's Edge", got[0]["map"])
         check("the time says which time zone it's in", got[0]["started"][-6] in "+-", got[0]["started"])
         check("nothing to look at in a clean game", not got[0]["note"] and not got[0]["problem"], str(got[0]))

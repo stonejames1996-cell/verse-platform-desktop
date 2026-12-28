@@ -234,6 +234,7 @@ class GameTally:
         self.placed = {}           # team id -> the place Apex itself gave them
         self.apex_kills = {}       # player name -> Apex's own kill counter, to check ours against
         self.player_kills = {}     # player name -> kills (for leagues that score players, not just teams)
+        self.damage = {}           # player name -> damage dealt to other teams (a tie breaker in some leagues)
         self.winner = None
         self.ended = None
         self.id = uuid.uuid4().hex  # stays the same however often this game is sent, so Verse can spot a repeat
@@ -275,6 +276,14 @@ class GameTally:
         self._team(who)["kills"] += 1
         if who["name"]:
             self.player_kills[who["name"]] = self.player_kills.get(who["name"], 0) + 1
+
+    def hit(self, attacker, victim, amount):
+        if not (attacker and victim and attacker["team"] and victim["team"] and attacker["name"] and amount > 0):
+            return                      # the ring, a fall, a door: nobody dealt it, or nobody took it
+        if victim["team"] == attacker["team"] or (self.ended and victim["team"] == self.winner):
+            return                      # your own team, or the lobby closing
+        self._team(attacker)
+        self.damage[attacker["name"]] = self.damage.get(attacker["name"], 0) + amount
 
     def squad_out(self, players, at="", place=0):
         team = next((p["team"] for p in players if p and p["team"]), None)
@@ -346,7 +355,9 @@ class GameTally:
             t = self.teams.get(tid, {"name": "", "players": {}, "kills": 0})
             players = sorted(t["players"].values())
             out.append({"place": self.placed.get(tid, i) if official else i, "team": tid, "name": t["name"] or f"Team {tid}", "kills": t["kills"],
-                        "players": players, "player_kills": {p: self.player_kills.get(p, 0) for p in players}})
+                        "players": players, "player_kills": {p: self.player_kills.get(p, 0) for p in players},
+                        "damage": sum(self.damage.get(p, 0) for p in players),
+                        "player_damage": {p: self.damage.get(p, 0) for p in players}})
         return out
 
     def summary(self):
@@ -552,6 +563,9 @@ class ApexTournament:
             if kind == "PlayerKilled":
                 self.current.kill(_player(ev.get("attacker")), _player(ev.get("victim")),
                                   _player(ev.get("awardedTo") or ev.get("awarded_to")))
+            elif kind == "PlayerDamaged":
+                self.current.hit(_player(ev.get("attacker")), _player(ev.get("victim")),
+                                 _number(ev.get("damageInflicted") or ev.get("damage_inflicted")))
             elif kind == "PlayerConnected":
                 if not self.current.ended:
                     self.current.join(_player(ev.get("player")))

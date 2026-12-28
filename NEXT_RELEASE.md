@@ -5,7 +5,7 @@ turn these into `release-notes/<version>.md`, then clear this list.
 
 In `main`, held:
 
-* Nothing right now.
+* Apex tournament mode: each player's and team's damage is added up and sent with the results (for the Elite Queue tie breaker). Not shown in Settings yet. Waiting on W's OK, and the website has to use it.
 
 Not in `main` yet (each needs a real game on a real PC first):
 
