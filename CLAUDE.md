@@ -1254,6 +1254,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 17:12 CLASH OF CLANS PAGE CHECKED by Claude on desktop and phone size (looks great, 136 pictures, only Action Figure has none), NEEDS PUBLISH by W. Claude added W's tag to Clarkie96 through the page (works, shows Player tag added);
   W to press Get verified with the code from his game. Not seen: real attack rows on screen. CLASH ROYALE GUIDE SENT TO THE BUILDER (drafts approved): daily count of about 300 top players' ranked battles, totals only, decks need 30 games by 5 players, admins only until W checks.
   Copy deck now uses the game's own link: https://link.clashroyale.com/deck/en?deck=<8 card ids joined by ;> (QR code on computers); W to test on his phone. NEXT: check the guide, then tournaments for both games.
+  28 Dec 17:35 CLASH OF CLANS TOURNAMENTS (W 17:19: start now), DRAFTS DONE, not sent to the builder yet (waiting for the Clash Royale guide so W can publish that first): match page desktop + phone and Enter your clan, source /home/claude/coc/match
+  (render.py). FORMAT: clan v clan in the normal bracket, one friendly war per match (default 5v5, 1 attack each, 15 min prep, 1 hour war). One sign up per clan by a leader or co-leader's linked tag, clanmates need no Verse account, host can add a clan by tag.
+  Winner = most stars, then most damage, then the host decides. DATA CHECKED on real wars: clans/{tag}/currentwar gives state, teamSize, attacksPerMember, times, stars, destructionPercentage and every attack (stars, damage, seconds) with Town Hall levels.
+  Friendly wars show there too according to the coc.py library's docs (NOT seen live by us yet). War log must be public (clan details: isWarLogPublic). Only the current or last war is kept, so read it at endTime. Da BOIs (#2LY2PUJLJ): 5 members, war log public, W is a
+  plain member there (leader Trentunderscore, co-leaders Damonjay and joshydee), so for a test they start the friendly war.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
