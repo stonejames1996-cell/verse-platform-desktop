@@ -1347,6 +1347,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   Championship 6 Mar, no rank cap, first 20 teams = Lobby A. FOUND: the league banner still says "Sign-ups open 2 Jan" (wrong now, told W, offered a fixed one).
   29 Dec 08:40 round 2 (W: show people how to do it): three numbered steps on both boards, 1 Make a free account (teammates need one too), 2 Create your team, 3 Register for Elite Queue (Events, then Verse Brackets), checked against the live
   Register pop-up (you pick an Apex Legends team and must be its captain; it can also create the team). Small "Elite Streak bonus, Top 5 finishes in a row" label on the staircase.
+  29 Dec 08:55 round 3, REPLACES both earlier looks (W: gold rays looked like Christmas, wants it Apex themed, no +2 to +20 staircase): bright canyon scene, all our own 3D (scene/drop.html, shot_drop.py, build_drop.py): glowing ring wall, our own dropship, a trio
+  diving in, three made-up squad fighters from behind, slanted Barlow Condensed type, teal and red. Steps: 1 Make a free account, 2 Create your team, 3 Register your team. W asked for real legends (sent EA's characters page + a ChatGPT poster with
+  legends and the logo): NOT used. EA's Apex community tournament guidelines (ea.com games, apex-legends, community-tournament-guidelines; the copy read was undated): no EA artwork, logos or trademarks to promote a tournament; naming the game in words is
+  fine; every tournament page and material must show "This tournament is not affiliated with or sponsored by Electronic Arts Inc." (now on this post, NOT on the league page or older BB graphics); prizes up to $10,000 USD a year in all, entry fee
+  up to $20, no gambling, alcohol etc sponsors. Questions: apexlegendslicenserequests@ea.com. TO DO (offered to W): put that line on the league + Apex event pages.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
