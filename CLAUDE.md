@@ -1328,6 +1328,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 07:32 WHAT A DQ DOES (builder read the code in Discuss mode, a question only mode in the prompt box's Build menu that can't change the site): saved games stay, the team drops to the bottom marked DQ with no rank, other teams keep their places and points from
   every game (nobody moves up within a game, only in the overall table). Later games leave the DQ'd team out, an observer report with them in it still confirms without them. NO UNDO. Remove team only works before the start, no withdrawing after it.
   Elite Queue: a DQ'd team's week doesn't count for them, others' points and streaks stay. There is NO way to remove a team from the season. OFFERED W: undo for a DQ, remove from season, and asked if points should move up instead (default: keep as played).
+  29 Dec 07:36 W SAID YES to an undo for a DQ and Remove from season (someone may be banned for cheating). Builder prompt WRITTEN, NOT SENT: /home/claude/elitequeue/prompt.txt (damage tie break + both of these). Send it only once W says the live test
+  with Michelle is over (server changes go live straight away). Claude's choices in it: removed players can't rejoin that season on another team, weeks already played stay as they were, reason is private, can be undone, season ties add up damage from all weeks.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
