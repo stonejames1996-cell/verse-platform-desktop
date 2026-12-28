@@ -1293,6 +1293,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 21:20 W PUBLISHED everything above (Clash tournaments, tryouts, guide, logos). Still open: his Clash tests, then remove the hidden test data.
   28 Dec 21:32 FIRST REAL APEX CONNECTION (W's PC, 1.6.10): Settings says "Apex is connected. 1 events so far" and "Linked to Apex Test as Clarkie96 (0 of 2 games in)", so our launch options work without cl_liveapi_use_websocket. W is the observer for Michelle's
   test (Tue 29 Dec 6:30 AM Sydney). Not seen yet: any match events. Asked W for today's recording file to check the message shape.
+  28 Dec 21:36 REAL APEX MESSAGE SHAPE CONFIRMED from W's recording: {"timestamp":"1798453854","category":"init","gameVersion":...,"apiVersion":{majorNum 2, minorNum 4},"platform":"PC_STEAM","name":""}. Flat JSON, "category" in camelCase, timestamp as text: the same shape
+  tools/apex_check.py pretends. Our reader names it Init correctly and apex_check passes. Match events (teamName, awardedTo, winners) still unseen until the lobby.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
