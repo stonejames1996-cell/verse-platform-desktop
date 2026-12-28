@@ -1337,6 +1337,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   SetSpawnPoint (also SetTeam, SetLegendBan, GetLobbyPlayers). Neither tried by us. ALGS mode has preset spawns, no dropship. An organiser on EA's forum reported assigned spots being ignored (thread 12124994), so test it by hand in a lobby first.
   Details found: both commands say "Requires special access" in the event list (probably the lobby's admin code, NOT confirmed); SetTeamName is text filtered; SetSpawnPoint = teamId + spawnPoint number, -1 to unset. By hand, organisers put the spot in the team name
   ("Dream @2"), so our name matching must ignore a trailing " @2" if they do that (not built, not seen in a recording). The forum thread has no fix from EA. ASKED W: does Michelle have an EA admin code, and did "@number" land the team in the right place.
+  29 Dec 08:05 THIRD RECORDING (W: "last match"), game 2 at 7:43, Storm Point (ALGS), played to the end: our code gets it right with nothing to flag: Dudes In Paris 1st 1 kill, 2Girls1Gibby 2nd 1 kill, Elevation 3rd 0, same as W's leaderboard screenshot. Same message order as
+  game 1. Damage game 1 + 2: 2Girls1Gibby 221 + 360, Elevation 196 + 123, Dudes In Paris 71 + 200 (not compared with Apex's end screen). Game 1 was typed in with 1 kill for Elevation, Apex says 2. NOT known: whether game 2 was sent by the app or typed in.
+  Map codes seen: mp_rr_desertlands_mu5 = World's Edge, mp_rr_tropic_island_mu2_landscape = Storm Point. OFFERED W: a hidden event on the Elite Queue rules with these two games in it. ASKED: is testing over (then send elitequeue/prompt.txt), whole team or just the player removed for cheating.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
