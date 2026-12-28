@@ -1278,6 +1278,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   28 Dec 19:15 CLANS IN TRYOUTS BUILT + CHECKED by Claude on desktop + phone size (preview, NEEDS PUBLISH): My clan choice in Create a tryout (after picking the game), leaders and co-leaders only (read Da BOIs right for W and refused kindly), clan page /ClanTryout?id=,
   Apply with my stats, private application list, Accept notice tells the player to search the tag in the game. Clash Royale gives no clan badge or confirmed clan link, so initials shield + tag only. No scheduled jobs. NOT tested: a real leader posting, a real application, the notice.
   Hidden test clan tryouts (admins only): 6b3217281dc545a4f10951b7 (Clash Royale), 6b321730103ec8a9fb33a592 (Clash of Clans). SENT 19:15: card picture bug on the Clash Royale match page (random cards stay dark), Game before Team + blue button in the form, and the CLASH OF CLANS GUIDE.
+  28 Dec 19:45 CLASH OF CLANS GUIDE BUILT (preview, NEEDS PUBLISH, admins only switch OFF), looked at by Claude on desktop: Armies, Troops and Bases look great with the real art, guides open at the top now. Battle logs do hold army codes. Daily count runs 2:10 AM Sydney
+  (Clash Royale's is 3:40 AM). FIRST COUNT WAY TOO THIN (TH18 one army with 41 attacks, TH11 none), so sent back 19:45: find out why, look in more clans, run every Town Hall, add TH19, short unlock line, super troop pictures, credits per day, and the checks it left open.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
