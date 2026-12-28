@@ -1303,6 +1303,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
 - DUO WANTED X POST (28 Dec, W): finds Envy_Amp (Looking for team board, Halo Infinite, NA) a duo + pushes sign-ups for United Spartans 2v2 #2 (7 of 32 teams on 28 Dec). Design canvas https://claude.ai/artifact/EKa1vgFwfcuEFAr7PUW4Qg (wide + square,
   source /home/claude/duo, render.py makes the 4K jpgs). W asked for Master Chief: not used (Microsoft's character), empty "Player 2, You?" slot instead. Suggested W checks Envy_Amp is happy with his photo first. W posts it himself.
   Note: the workspace was reset, older /home/claude graphic folders are gone; their artwork can be copied from the old canvases (copy_asset, read_asset).
+  28 Dec 21:52 DUO WANTED posted by W on X.
+- MOBILE GAMES X POST (28 Dec 21:57, W): Clash Royale + Clash of Clans are on Verse (stats, guides, tournaments). Design canvas https://claude.ai/artifact/1Sv6McccmdoXfSLqZtMEfB (wide + square, source /home/claude/mobile, render.py). Real live phone pages (site opened in 390x844
+  frames in Chrome, zoom captures) for the Royale guide and W's Clans stats; the clan war screen is an example (match.html). Carries Supercell's unofficial notice: keep it on anything with their art.
+  CLASH GUIDES FOR SIGNED OUT VISITORS (W 21:54: open to everyone, with no tag just show all cards): the live site answered 401 to signed out visitors, builder asked 21:55 (preview, check result + W publishes).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
