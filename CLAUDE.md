@@ -1357,6 +1357,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   EA line. The Apex themed one (SbBwB36svibsoQfcYf49if) is kept too.
   29 Dec 10:35 MAP VERSION (W sent an Apex map screenshot and asked for it after hearing EA's rule against using their artwork to promote a tournament; his call, as with the Halo map): 2 more boards on the same canvas (5YV3xG7ecejLGQas5TsKkr), source
   /home/claude/eqverse/map (bg.py, build.py). Verse blue over it, in-game lettering blurred, BB crest moved into the host bar. The canyon version is the one with no EA artwork in it. Not known yet which one he posts.
+  29 Dec 11:20 SHARP MAP VERSION, the one W likes (his new 2560px map picture, BB logo big on the right + small next to Hosted by): boards MapMain/MapSquare on canvas 5YV3xG7ecejLGQas5TsKkr replaced, source /home/claude/eqverse/map2 (sharp.py, bg.py, build.py).
+  SHARPENING TOOL: /home/claude/models (rsr.py up(img, "gen" for logos, "gen_soft" for photos) = Real-ESRGAN general x4v3 run with onnxruntime, mk.py builds it from the published weights, no torch needed). Shrink a soft picture to half first, then x4. Seconds, not minutes like EDSR.
+  29 Dec 11:14 LIVE TEST WITH MICHELLE IS OVER. APEX TEST (6b306ad378dc490329682df8) is now a hidden is_test event (live, nothing deleted, no notices): Claude saw Past results and SpesOnRoller's profile without it. Old "You won" / "Tournament finished" notices stay in those players' inboxes
+  and lead to "not found". Nobody got a saved badge or points from it. 11:17 elitequeue/prompt.txt SENT to the builder (preview; damage tie break, undo a DQ, remove from season, blue buttons).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
