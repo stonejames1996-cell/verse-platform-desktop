@@ -1361,6 +1361,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   SHARPENING TOOL: /home/claude/models (rsr.py up(img, "gen" for logos, "gen_soft" for photos) = Real-ESRGAN general x4v3 run with onnxruntime, mk.py builds it from the published weights, no torch needed). Shrink a soft picture to half first, then x4. Seconds, not minutes like EDSR.
   29 Dec 11:14 LIVE TEST WITH MICHELLE IS OVER. APEX TEST (6b306ad378dc490329682df8) is now a hidden is_test event (live, nothing deleted, no notices): Claude saw Past results and SpesOnRoller's profile without it. Old "You won" / "Tournament finished" notices stay in those players' inboxes
   and lead to "not found". Nobody got a saved badge or points from it. 11:17 elitequeue/prompt.txt SENT to the builder (preview; damage tie break, undo a DQ, remove from season, blue buttons).
+  29 Dec 11:45 ELITE QUEUE CHANGES BUILT + TRIED BY CLAUDE on the hidden test league in preview (NEEDS PUBLISH by W; server parts are probably live already): damage breaks ties (event + season), Damage column + box when typing a game in, Undo disqualification, Remove from season + Undo removal,
+  rules text, blue buttons and icons, league + tournament pages now use Space Grotesk/Orbitron (they fell back to the browser's font). Tie order without damage: kills, wins, top 5s, streak, latest game, host. NOT tested: as a normal player or signed out, a removed team's player joining another team, real damage
+  from the desktop app. DAMAGE ONLY ARRIVES BY ITSELF ONCE 1.6.12 IS RELEASED (held, waiting on W). Left in the data, hidden: league "TEST Elite Queue (hidden)" + event "TEST EQ Week 1 (hidden)" + 4 made-up teams + 1 test match, host Clarkie96. Remove after W's own test, with his OK.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
