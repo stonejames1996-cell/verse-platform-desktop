@@ -1364,6 +1364,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   29 Dec 11:45 ELITE QUEUE CHANGES BUILT + TRIED BY CLAUDE on the hidden test league in preview (NEEDS PUBLISH by W; server parts are probably live already): damage breaks ties (event + season), Damage column + box when typing a game in, Undo disqualification, Remove from season + Undo removal,
   rules text, blue buttons and icons, league + tournament pages now use Space Grotesk/Orbitron (they fell back to the browser's font). Tie order without damage: kills, wins, top 5s, streak, latest game, host. NOT tested: as a normal player or signed out, a removed team's player joining another team, real damage
   from the desktop app. DAMAGE ONLY ARRIVES BY ITSELF ONCE 1.6.12 IS RELEASED (held, waiting on W). Left in the data, hidden: league "TEST Elite Queue (hidden)" + event "TEST EQ Week 1 (hidden)" + 4 made-up teams + 1 test match, host Clarkie96. Remove after W's own test, with his OK.
+  29 Dec 11:47 W PUBLISHED the Elite Queue changes (damage ties, undo DQ, remove from season, fonts). 1.6.12 STAYS HELD (W): he wants to plan landing spots (POI draft) + team names filled into the Apex lobby first, and may add more ideas.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
