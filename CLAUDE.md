@@ -1371,6 +1371,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   NOT FOUND: which number is which place on each map. EA's own draft: snake or weighted order, 90 or 30 seconds a pick, one spot per map, a taken spot is gone. Our result matching must ignore a trailing "@12". ASKED W: does Michelle have an EA admin code; who picks; once a season or every week.
   29 Dec 12:10 ADMIN CODE: W THINKS Michelle has one (not confirmed: a normal Create Match lobby also shows a "join code", which isn't it). W asked if Verse should get its own: advised yes for testing, but don't wait for it, Michelle's
   league runs on hers and she types it herself, never shared with us. Request email drafted for W to apexlegendslicenserequests@ea.com (EA's address for licence questions; no code application form found, an old EA forum reply says codes are limited and not guaranteed). Not known if sent.
+  29 Dec 16:05 TEST DATA DELETED (W's OK, live data, no notices): "CoC matrix (temp)", "TEST Elite Queue (hidden)" + its Week 1, sign-ups and matches, and Apex Test (3 sign-ups, 2 observer reports, 1 key; real teams and players untouched).
+  Builder rechecked: real Elite Queue league + 5 drafts still there (0 sign-ups), stats box unchanged (4 held, 210 players, $3,518). LEFT: 9 old notifications from those tournaments in people's lists, asked W if they should go too.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
