@@ -1369,6 +1369,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   sent this way with protobuf off; requests are on by default, cl_liveapi_allow_requests 1). customMatchGetLobbyPlayers lists players, teams, names and spawnPoint (-1 = none). The open tool ndekopon/overlaytools (MIT) does names + spots already; its wiki says BOTH NEED AN ADMIN CODE
   APPLIED FOR FROM EA, names sometimes need sending twice, spots only work in ALGS mode, the game never shows the spot (check it by reading the lobby back), and "@12" at the end of a team name also sets the spot. SetTeam (move a player to a team) and legend bans are NOT marked special access.
   NOT FOUND: which number is which place on each map. EA's own draft: snake or weighted order, 90 or 30 seconds a pick, one spot per map, a taken spot is gone. Our result matching must ignore a trailing "@12". ASKED W: does Michelle have an EA admin code; who picks; once a season or every week.
+  29 Dec 12:10 ADMIN CODE: W THINKS Michelle has one (not confirmed: a normal Create Match lobby also shows a "join code", which isn't it). W asked if Verse should get its own: advised yes for testing, but don't wait for it, Michelle's
+  league runs on hers and she types it herself, never shared with us. Request email drafted for W to apexlegendslicenserequests@ea.com (EA's address for licence questions; no code application form found, an old EA forum reply says codes are limited and not guaranteed). Not known if sent.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
