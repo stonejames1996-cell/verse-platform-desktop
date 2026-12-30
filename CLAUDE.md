@@ -1392,6 +1392,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   (source /home/claude/spots, gen_captains.py = the dropped captain version). SENT TO THE BUILDER 12:54 (preview only, /home/claude/spots/prompt.txt): host setting 'Pick landing spots' (off by default), Landing spots tab, apexResults action "lobby"
   (server part goes live straight away, it only adds an answer), hidden test event 'Landing spots test (delete me)'. Each lobby can carry its own game + map. The app's lobby tests pass on the Windows build machine; that run also showed two things not from
   this change: OP.GG gave no answers there, and the quick edit progress check saw a jump (0.35 to 0.68).
+  30 Dec 13:20 LANDING SPOTS BUILT + CHECKED by Claude in preview (host view on desktop with 2 and 3 maps, both lobbies, random fill, phone size where the table slides sideways). NEEDS PUBLISH by W. Picks live in the admin only LandingSpot table; the server only sends them to the
+  host until Show to teams; only the host or an admin can change them (read in the code). CORRECTION: the brackets + apexResults SERVER changes only go live with Publish (live site answered "Unknown action" and 'action must be "check" or "game"' on 30 Dec), so don't count on server parts
+  being live before it. Copy last week's event keeps the maps and the setting, starts with no picks and nothing shown. W'S OK (13:03): once the website is done release 1.6.12 (he wrote 1.6.2), then test next week. ORDER: W publishes, Claude checks live as a normal user (actions
+  landingView, landingLoad, landingPick, landingRandom, landingClear, landingShow, landingSetMaps on brackets; "lobby" on apexResults; no landing_notices in the league or event answers), then bump the version. release-notes/1.6.12.md is written.
+  W is the observer and presses Set up lobby himself until the app is certified and Michelle can install it. NOT KNOWN: does the lobby take names from W's app when it was Michelle who typed the admin code? First thing to test. After the test ask W before deleting the hidden event
+  "Landing spots test (delete me)" 6b34661e89e8e2cec467de5a.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
