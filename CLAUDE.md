@@ -1414,6 +1414,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   picture check every character faces the other side and doesn't hit its own king. W has not answered yet: 2nd prize $30, EST = US Eastern, same day as Halo 4v4, 3rd place match.
   30 Dec 15:26 W: "This looks incredible". Wording now "No trophy cap" (not rank cap). Graphic is final unless the 2nd prize, time zone or date change.
   30 Dec 15:30 W is setting up the Crown Clash event on Verse Brackets himself, will ask if he needs a hand. HALO 4V4 (LouisVTitan, 9 Jan) IS ON HOLD: he never came back to W, so 9 Jan is clear. Ghostify's Halo 2v2 is still 16 Jan.
+  30 Dec 16:30 3RD PLACE MATCH BUILT for Verse Brackets (preview, NEEDS PUBLISH by W; prompt /home/claude/crown/builder_3rd_place.txt): "3rd place match" switch in create + edit forms, single elimination only, off by default, locked once the event starts. Semi final losers play once both semis
+  are done, card under the Final, winner 3rd, loser 4th, event finishes only when both are done, host can Skip 3rd place match (joint 3rd). A semi final no show = 4th, the other loser takes 3rd without playing. Tested by the builder on hidden events incl. Clash Royale best of 1 (draw + replay), Clash of Clans, a full
+  128 player bracket; Claude looked at the bracket on desktop + phone, Results tab, edit form and the Clash Royale match page. NOT seen: tablet, next match strip, profile history, a real match ready notice. Once a host sets a Clash result by hand, automatic reads stay off for that match.
+  VERSE CROWN CLASH is live on Brackets (W made it: best of 1, 128 players, hosted by Verse Platform, sign-ups close Fri 8 Jan 2 PM EST). TO DO after the publish: W turns the 3rd place switch on for it. Rules text given to W in chat. Banner for the event page with the logo moved off the site's status tag:
+  crown/banner_site.py. Hidden 3P / CR test events still in the data (admins see two as LIVE), delete with W's OK.
+  FOUND: while the 128 player test ran, the open Crown Clash page in the preview briefly said "Couldn't find that tournament" and came back by itself (guess: read limit). Offered W: keep the last good page on a failed refresh + check the load for 128 players before 9 Jan.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
