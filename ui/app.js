@@ -2424,6 +2424,27 @@ function wire() {
     try { await navigator.clipboard.writeText(t); toast("Launch options copied"); } catch { toast(t); }
   });
   $("#apex-folder").addEventListener("click", () => call("apex_open_folder"));
+  $("#lobby-read").addEventListener("click", () => lobbyDo("read", "Asking Apex who's in the lobby"));
+  $("#lobby-apply").addEventListener("click", () => lobbyDo("apply", "Setting up the lobby, this takes a few seconds"));
+  $("#lobby-map").addEventListener("change", () => { lobbySt.plan.map = $("#lobby-map").value; saveLobby(); });
+  $("#lobby-verse").addEventListener("click", () => lobbyFill(lobbyVerse));
+  $("#lobby-paste").addEventListener("click", () => {
+    const b = $("#lobby-paste-box");
+    b.hidden = !b.hidden;
+    if (!b.hidden) { $("#lobby-names").value = lobbySt.plan.teams.map((r) => r.name).join("\n"); $("#lobby-names").focus(); }
+  });
+  $("#lobby-names-ok").addEventListener("click", () => {
+    const names = $("#lobby-names").value.split("\n").map((n) => n.trim()).filter(Boolean);
+    if (names.length) lobbyFill(names);
+    $("#lobby-paste-box").hidden = true;
+  });
+  $("#lobby-add").addEventListener("click", () => {
+    const used = new Set(lobbySt.plan.teams.map((r) => r.team));
+    let n = lobbySt.first_team;
+    while (used.has(n)) n++;
+    lobbySt.plan.teams.push({ team: n, name: "", spots: {} });
+    saveLobby();
+  });
   $("#apex-key-save").addEventListener("click", async () => {
     const key = $("#apex-key").value.trim();
     if (!key) { toast("Paste the results key from the tournament page first"); return; }
@@ -2788,6 +2809,76 @@ function apexMapName(m) {
   const k = Object.keys(names).find((p) => (m || "").startsWith(p));
   return k ? names[k] : (m || "Unknown map");
 }
+// The lobby's team names and landing spots. "lobby" is Apex's last answer, plan is what the host wants
+let lobbySt = null, lobbyBusy = false, lobbyVerse = [];
+function lobbyPlan() {
+  return { map: $("#lobby-map").value, teams: lobbySt.plan.teams };
+}
+function drawLobby(st) {
+  if (st) lobbySt = st;
+  if (!lobbySt) return;
+  const { plan, lobby, spots } = lobbySt;
+  const map = $("#lobby-map");
+  if (!map.options.length) map.append(...Object.keys(spots).map((m) => el("option", { value: m }, m)));
+  map.value = plan.map;
+  const inLobby = new Map(lobby.map((t) => [t.team, t]));
+  // a team that's in the lobby but not on our list yet gets a row too
+  for (const t of lobby) {
+    if ((t.players.length || t.name) && !plan.teams.some((r) => r.team === t.team)) plan.teams.push({ team: t.team, name: t.name, spots: {} });
+  }
+  plan.teams.sort((a, b) => a.team - b.team);
+  $("#lobby-rows").replaceChildren(...plan.teams.map((r) => {
+    const now = inLobby.get(r.team), n = r.spots[plan.map] || 0;
+    const name = el("input", { type: "text", maxlength: "60", placeholder: "Team name", spellcheck: "false", "aria-label": `Name of team ${r.team}` });
+    name.value = r.name;
+    name.addEventListener("change", () => { r.name = name.value.trim(); saveLobby(); });
+    const spot = el("select", { "aria-label": `Landing spot of team ${r.team}` },
+      el("option", { value: "0" }, "No landing spot"),
+      ...spots[plan.map].map((s, i) => {
+        const taken = plan.teams.find((o) => o !== r && o.spots[plan.map] === i + 1);
+        const o = el("option", { value: String(i + 1) }, `${i + 1}. ${s}${taken ? " (taken)" : ""}`);
+        o.disabled = !!taken;
+        return o;
+      }));
+    spot.value = String(n);
+    spot.addEventListener("change", () => { r.spots[plan.map] = Number(spot.value); saveLobby(); });
+    const drop = el("button", { class: "lobby-drop", type: "button", title: "Take this team off the list", "aria-label": `Take team ${r.team} off the list` }, "\u00d7");
+    drop.addEventListener("click", () => { plan.teams = plan.teams.filter((o) => o !== r); if (now) lobbySt.lobby = lobby.filter((t) => t !== now); saveLobby(); });
+    const same = now && (r.name || now.name) === now.name && n === now.spot;
+    return el("div", { class: "lobby-row" },
+      el("span", { class: "lobby-no" }, String(r.team)), name, spot, drop,
+      el("span", { class: "lobby-who" + (same && r.name ? " ok" : "") },
+        !lobbySt.read ? "" : !now ? "Not in the lobby yet"
+          : [same && r.name ? "In the lobby" : `Apex has ${now.name || "no name"}${now.spot ? `, ${spots[plan.map][now.spot - 1] || `spot ${now.spot}`}` : ""}`,
+            now.players.join(", ")].filter(Boolean).join(". ")));
+  }));
+  $("#lobby-verse").hidden = !lobbyVerse.length;
+  $("#lobby-apply").disabled = lobbyBusy || !plan.teams.length;
+  $("#lobby-read").disabled = lobbyBusy;
+  $("#lobby-add").disabled = plan.teams.length >= lobbySt.max_teams;
+}
+async function saveLobby() {
+  drawLobby();
+  await call("apex_lobby", "save", lobbyPlan());
+}
+function lobbyFill(names) {
+  const old = new Map(lobbySt.plan.teams.map((r) => [r.name.toLowerCase(), r.spots]));    // a team keeps its spots if it moves
+  lobbySt.plan.teams = names.slice(0, lobbySt.max_teams).map((n, i) => ({ team: lobbySt.first_team + i, name: n, spots: old.get(n.toLowerCase()) || {} }));
+  lobbySt.lobby = lobbySt.lobby.filter((t) => t.team < lobbySt.first_team + names.length);
+  saveLobby();
+}
+async function lobbyDo(action, words) {
+  if (lobbyBusy) return;
+  lobbyBusy = true;
+  const msg = $("#lobby-msg");
+  msg.hidden = false; msg.className = "lobby-msg"; msg.textContent = words;
+  drawLobby();
+  const r = await call("apex_lobby", action, lobbyPlan());
+  lobbyBusy = false;
+  msg.className = "lobby-msg " + (r && r.ok ? "ok" : "bad");
+  msg.textContent = r ? r.message : "Something went wrong, try again";
+  drawLobby(r);
+}
 let apexTimer = null;
 async function refreshApex() {
   clearTimeout(apexTimer);
@@ -2806,6 +2897,10 @@ async function refreshApex() {
       : res.error ? `That key didn't work: ${res.error}` : "Checking your key with Verse")
     : "Step 3: paste the results key from the tournament page on Verse";
   $("#apex-key-clear").hidden = !res.has_key;
+  // the tournament's team list, once Verse sends it along with the key check
+  lobbyVerse = (Array.isArray(link.teams) ? link.teams : []).map((t) => String((t && t.name) || t || "")).filter(Boolean);
+  if (!lobbySt) drawLobby(await call("apex_lobby", "status"));
+  else $("#lobby-verse").hidden = !lobbyVerse.length;
   const games = [...(st.live ? [{ ...st.live, live: true }] : []), ...[...st.games].reverse()];
   box.replaceChildren(...games.slice(0, 4).map((g) => {
     let sent = null;

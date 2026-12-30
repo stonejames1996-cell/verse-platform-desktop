@@ -8,6 +8,8 @@ In `main`, held:
 * Apex tournament mode: each player's and team's damage is added up and sent with the results (for the Elite Queue tie breaker). Not shown in Settings yet. Waiting on W's OK, and the website has to use it.
 * Apex tournament mode: a match that was ended before anyone went out now shows in Settings as "Doesn't count" (it was left out without a word), can't be sent, and the next match takes its number. One that ended early with squads still in says which places are only a guess.
 
+* Apex tournament mode: Set up lobby (Settings > Apex Legends). Reads the private lobby, fills in team names and landing spots (World's Edge, Storm Point, E-District), reads the lobby again to check, and says so if Apex didn't take something. The lobby's join code is never saved. NOT tried with a real Apex yet, W tests it first (see below).
+
 Not in `main` yet (each needs a real game on a real PC first):
 
 * Recorder input queue 128 instead of 1024 (commit 5a4096a on the `recorder-memory` branch, taken back out of main for 1.5.9). Check for choppy clips or "Sound was held up" with a heavy game or Discord sharing before it goes in.
@@ -15,6 +17,7 @@ Not in `main` yet (each needs a real game on a real PC first):
 
 
 ## Still to confirm on a real PC
+* Apex Set up lobby, in this order: (1) a normal Create Match lobby, Read lobby shows who is in it. (2) Same lobby, set one team name: does it need the admin code? (3) A lobby opened with an EA admin code: names, then spots. (4) Play one short ALGS match with 2 or 3 teams on known spots and send the recording: the players' positions prove the spot numbers, and that lobby team numbers match the match's. (5) Do names and spots stay for the next game?
 * 1.6.11 Apex tournament mode: the next real lobby sends the last kill and the runner-up, the host screen says World's Edge (or the right map) and the right time. Ask for the recording and an end of match screenshot.
 * 1.6.10 Apex tournament mode in a real lobby (Michelle, Tuesday 29 Dec morning Sydney): Settings says Apex is connected, a finished game sends by itself, the host screen shows it, a restarted match is held. Ask for the recording (Open recordings) either way: it's our first real Apex data.
 * 1.6.8 TFT on its own app, full screen: a real match shows the board in the clip. Log: "Capture started for Teamfight Tactics", then maybe "Capture froze", "Switching from gfxcapture to ddagrab"; no switching in a normal League game or while tabbed out. If it's still black in full screen, Windowed in TFT's settings is the way round.

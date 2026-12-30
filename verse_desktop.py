@@ -1774,6 +1774,19 @@ class Api:
             return None
         return self._app.apex.send_game(str(game))
 
+    def apex_lobby(self, action="status", plan=None):
+        """Settings: read the private lobby, or fill in its team names and landing spots."""
+        if not self._from_library():
+            return None
+        lobby = self._app.apex.lobby
+        if action == "read":
+            return lobby.read()
+        if action == "apply":
+            return lobby.apply(plan)
+        if action == "save":
+            lobby.save_plan(plan)
+        return lobby.status()
+
     def apex_open_folder(self):
         if not self._from_library():
             return None

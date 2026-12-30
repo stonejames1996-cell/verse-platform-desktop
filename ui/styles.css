@@ -970,3 +970,25 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 .word-edit #word-text { width: 100%; box-sizing: border-box; }
 .word.on .word-pick span { display: none; }
 .quick #quick-shape { flex: 0 1 auto; }
+
+/* Apex tournament mode: set up lobby */
+.apex-lobby { margin-top: 14px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); }
+.lobby-msg { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; color: rgba(240,240,240,.75); }
+.lobby-msg.ok { color: #0DA2E7; }
+.lobby-msg.bad { color: #fbbf24; }
+.lobby-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 10px; font-size: 13px; }
+.apex-lobby select, .lobby-row input, #lobby-names { box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12);
+  background: #141417; color: #fff; font: inherit; font-size: 13px; min-width: 0; }
+#lobby-names { width: 100%; max-width: 560px; display: block; margin-bottom: 8px; resize: vertical; }
+#lobby-paste-box { margin-bottom: 12px; }
+#lobby-paste-box[hidden], .lobby-msg[hidden] { display: none; }
+.lobby-rows { display: grid; gap: 8px; margin-bottom: 12px; }
+.lobby-row input, .lobby-row select { width: 100%; max-width: none; }
+#lobby-apply + .set-sub { margin-top: 12px; }
+.lobby-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 200px) 28px; gap: 4px 8px; align-items: center; max-width: 640px; }
+.lobby-no { text-align: right; color: rgba(240,240,240,.55); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lobby-who { grid-column: 2 / 4; font-size: 12px; color: rgba(240,240,240,.55); overflow-wrap: anywhere; }
+.lobby-who:empty { display: none; }
+.lobby-who.ok { color: #0DA2E7; }
+.lobby-drop { border: 0; background: none; color: rgba(240,240,240,.5); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px; border-radius: 6px; }
+.lobby-drop:hover, .lobby-drop:focus-visible { color: #fff; background: rgba(255,255,255,.08); }

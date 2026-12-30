@@ -1379,6 +1379,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   after landing come about 75s after matchSetup, clearly at different places. So: set teams to known numbers, land, read the positions = our own number to place list per map, and it settles 0 or 1 based (the open tool sends numbers as typed and
   uses 0 for none, the event list says -1). (4) Team numbers: match events had observers on team 1 and squads on 2, 7, 9, the docs say lobby observers are 0: compare a lobby read with the match before trusting any number.
   (5) Leave out kick, start match and pause. ORDER suggested: read lobby (W can try alone in a normal Create Match lobby, no admin code), team names, spots, then maybe legend bans. Nothing built, waiting on W's go and Michelle's answers.
+  30 Dec 13:00 FULL HANDOFF FILE ATTACHED (W: "overstat knows the spots and it works already"). Its appendix lists Overstat's numbers per map (from 1; -1 or 0 = none), so the numbers are used, with place names tidied (Big Maude, Lightning Rod,
+  Echo HQ). SET UP LOBBY BUILT IN THE APP, in main, HELD for 1.6.12: apex_lobby.py (SPOTS, LobbySetup.read / apply / save_plan, scrub, plain_name), Api.apex_lobby(action, plan), Settings > Apex Legends > Set up lobby, tools/apex_lobby_check.py (in win_checks).
+  Plan kept in apex_tournament/lobby.json: {map, teams [{team, name, spots {map: n}}]}, squads start at team 2. Every write is read back and tried twice. Join code blanked before saving; results names drop a trailing "@12".
+  REAL REPLY SHAPE (W's 29 Dec recording): {"status":"Could not join lobby - #PRIVATEMATCH_NOT_CREATED"}, flat, no category, so replies are told apart by their fields. NOTHING of this tried with a real Apex yet: test order is in NEXT_RELEASE.md.
+  The handoff says legend bans need special access, the event list we have does not mark them. NEXT: W's test; then the builder: apexResults check should also return teams [{name}] in lobby order (the app already shows "Use the teams from Verse" when it does),
+  later the spots teams picked; then the pick screen on Verse (draft first).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

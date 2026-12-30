@@ -429,6 +429,26 @@
                 <button class="btn btn-quiet" id="apex-key-clear" type="button" hidden>Remove</button></div></div>
           </div>
           <div id="apex-games" class="apex-games"></div>
+          <div class="apex-lobby" id="apex-lobby">
+            <div class="row">
+              <div class="row-text"><strong>Set up lobby</strong><span>Fills in the lobby's team names and landing spots for you, then checks they went in. For the host, with Apex open in the private lobby</span></div>
+              <button class="btn btn-quiet" id="lobby-read" type="button">Read lobby</button>
+            </div>
+            <p class="lobby-msg" id="lobby-msg" role="status" hidden></p>
+            <div class="lobby-tools">
+              <label>Map <select id="lobby-map"></select></label>
+              <button class="btn btn-quiet" id="lobby-verse" type="button" hidden>Use the teams from Verse</button>
+              <button class="btn btn-quiet" id="lobby-paste" type="button">Paste team names</button>
+              <button class="btn btn-quiet" id="lobby-add" type="button">Add a team</button>
+            </div>
+            <div id="lobby-paste-box" hidden>
+              <textarea id="lobby-names" rows="6" placeholder="One team name per line, in lobby order. The first line is team 2" spellcheck="false"></textarea>
+              <button class="btn btn-quiet" id="lobby-names-ok" type="button">Fill in</button>
+            </div>
+            <div id="lobby-rows" class="lobby-rows"></div>
+            <button class="btn btn-primary" id="lobby-apply" type="button">Set up lobby</button>
+            <p class="set-sub">Team names and landing spots need an EA admin code. Type it into Apex when you open the lobby, Verse never needs it. Landing spots only work in the ALGS modes, and Apex doesn't show them on screen.</p>
+          </div>
         </section>
 
         <section class="set-group" id="hl-group">

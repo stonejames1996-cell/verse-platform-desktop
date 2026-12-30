@@ -46,6 +46,8 @@ import urllib.error
 import urllib.request
 import uuid
 
+from apex_lobby import LobbySetup, plain_name, scrub
+
 log = logging.getLogger("verse.apex")
 
 DEFAULT_PORT = 7777
@@ -63,7 +65,7 @@ def launch_options(port=DEFAULT_PORT):
 
 # ------------------------------------------------------------------------------------------- tiny WebSocket server
 # Apex is the client and we only need: the opening handshake, reading (masked) frames, answering pings and closes,
-# and sending text (for lobby requests later). Written here so the app needs no extra package.
+# and sending text (lobby requests, apex_lobby.py). Written here so the app needs no extra package.
 
 def program_behind(addr, port):
     """Name of the program on this PC at the other end of a connection to our port ("" = couldn't tell)."""
@@ -217,7 +219,7 @@ def _player(p):
     return {
         "name": str(p.get("name") or ""),
         "team": team if team > 1 else 0,        # 1 is the observers, 0 is nobody
-        "team_name": str(p.get("teamName") or p.get("team_name") or ""),
+        "team_name": plain_name(str(p.get("teamName") or p.get("team_name") or "")),
         "id": str(p.get("nucleusHash") or p.get("nucleus_hash") or ""),
         "platform": str(p.get("hardwareName") or p.get("hardware_name") or ""),
     }
@@ -417,6 +419,7 @@ class ApexTournament:
         self._conns = []
         self._lock = threading.Lock()
         self._load()
+        self.lobby = LobbySetup(self)      # filling in the lobby's team names and landing spots
 
     # ---- files
     def _load(self):
@@ -505,11 +508,15 @@ class ApexTournament:
             for is_text, data in c.messages():
                 self.last_event = time.time()
                 self.events_seen += 1
+                data = scrub(data)          # the lobby's join code is never kept
                 self._record(is_text, data)
                 if is_text:
                     try:
                         if c.trusted or not any(x.trusted for x in self._conns):   # Apex itself always wins
-                            self._handle(json.loads(data.decode("utf-8", "replace")), c, data)
+                            msg = json.loads(data.decode("utf-8", "replace"))
+                            if c.trusted:
+                                self.lobby.on_message(msg)
+                            self._handle(msg, c, data)
                     except ValueError:
                         pass
                     except Exception:
@@ -620,6 +627,9 @@ class ApexTournament:
         elif g.gaps():
             g.problem = g.problem or f"nobody has place {', '.join(map(str, g.gaps()))}, so a squad may be missing"
         s = g.summary()
+        warn = self.lobby.map_warning(s["map"])
+        if warn:
+            s["note"] = ". ".join(x for x in (s.get("note"), warn) if x)
         if void:
             s.update(void=True, teams=[{"place": 0, "team": i, "name": g.name(i), "kills": g.teams.get(i, {}).get("kills", 0)}
                                        for i in sorted({*g.joined, *g.teams})])
