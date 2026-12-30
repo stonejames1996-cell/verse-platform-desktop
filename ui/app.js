@@ -2427,7 +2427,9 @@ function wire() {
   $("#lobby-read").addEventListener("click", () => lobbyDo("read", "Asking Apex who's in the lobby"));
   $("#lobby-apply").addEventListener("click", () => lobbyDo("apply", "Setting up the lobby, this takes a few seconds"));
   $("#lobby-map").addEventListener("change", () => { lobbySt.plan.map = $("#lobby-map").value; saveLobby(); });
-  $("#lobby-verse").addEventListener("click", () => lobbyFill(lobbyVerse));
+  $("#lobby-verse").addEventListener("click", () => lobbyDo("verse", "Getting the teams from Verse"));
+  $("#lobby-source").addEventListener("change", () => { lobbySt.plan = lobbyPlan(); if (lobbySt.plan.source === "verse" && lobbySt.linked) lobbyDo("verse", "Getting the teams from Verse"); else saveLobby(); });
+  $("#lobby-which").addEventListener("change", () => { lobbySt.plan.lobby = $("#lobby-which").value; lobbyDo("verse", "Getting that lobby from Verse"); });
   $("#lobby-paste").addEventListener("click", () => {
     const b = $("#lobby-paste-box");
     b.hidden = !b.hidden;
@@ -2810,9 +2812,9 @@ function apexMapName(m) {
   return k ? names[k] : (m || "Unknown map");
 }
 // The lobby's team names and landing spots. "lobby" is Apex's last answer, plan is what the host wants
-let lobbySt = null, lobbyBusy = false, lobbyVerse = [];
+let lobbySt = null, lobbyBusy = false;
 function lobbyPlan() {
-  return { map: $("#lobby-map").value, teams: lobbySt.plan.teams };
+  return { ...lobbySt.plan, map: $("#lobby-map").value, source: $("#lobby-source").checked ? "verse" : "hand" };
 }
 function drawLobby(st) {
   if (st) lobbySt = st;
@@ -2821,14 +2823,29 @@ function drawLobby(st) {
   const map = $("#lobby-map");
   if (!map.options.length) map.append(...Object.keys(spots).map((m) => el("option", { value: m }, m)));
   map.value = plan.map;
+  const auto = plan.source === "verse", verse = lobbySt.verse;
+  $("#lobby-source").checked = auto;
+  $("#lobby-from").textContent = !auto ? "Off. Type the teams in below, or turn this on to get them from Verse"
+    : !lobbySt.linked ? "Link the tournament with your results key first, further up this page"
+    : verse ? `Teams and landing spots come from Verse${verse.game ? `. Next up is game ${verse.game}${verse.map ? ` on ${verse.map}` : ""}` : ""}`
+    : "Teams and landing spots come from Verse. Turn this off to type them in yourself";
+  const which = $("#lobby-which"), lobbies = (auto && verse && verse.lobbies) || [];
+  which.replaceChildren(...lobbies.map((l) => el("option", { value: l.id }, l.label)));
+  if (lobbies.length) which.value = plan.lobby;
+  $("#lobby-which-box").hidden = lobbies.length < 2;
   const inLobby = new Map(lobby.map((t) => [t.team, t]));
   // a team that's in the lobby but not on our list yet gets a row too
-  for (const t of lobby) {
+  for (const t of auto ? [] : lobby) {
     if ((t.players.length || t.name) && !plan.teams.some((r) => r.team === t.team)) plan.teams.push({ team: t.team, name: t.name, spots: {} });
   }
   plan.teams.sort((a, b) => a.team - b.team);
   $("#lobby-rows").replaceChildren(...plan.teams.map((r) => {
     const now = inLobby.get(r.team), n = r.spots[plan.map] || 0;
+    const status = lobbyWho(r, now);
+    if (auto) {
+      return el("div", { class: "lobby-row" }, el("span", { class: "lobby-no" }, String(r.team)), el("strong", { class: "lobby-name" }, r.name),
+        el("span", { class: "lobby-spot" }, n ? `${n}. ${spots[plan.map][n - 1]}` : "No landing spot yet"), el("span"), status);
+    }
     const name = el("input", { type: "text", maxlength: "60", placeholder: "Team name", spellcheck: "false", "aria-label": `Name of team ${r.team}` });
     name.value = r.name;
     name.addEventListener("change", () => { r.name = name.value.trim(); saveLobby(); });
@@ -2844,18 +2861,23 @@ function drawLobby(st) {
     spot.addEventListener("change", () => { r.spots[plan.map] = Number(spot.value); saveLobby(); });
     const drop = el("button", { class: "lobby-drop", type: "button", title: "Take this team off the list", "aria-label": `Take team ${r.team} off the list` }, "\u00d7");
     drop.addEventListener("click", () => { plan.teams = plan.teams.filter((o) => o !== r); if (now) lobbySt.lobby = lobby.filter((t) => t !== now); saveLobby(); });
-    const same = now && (r.name || now.name) === now.name && n === now.spot;
-    return el("div", { class: "lobby-row" },
-      el("span", { class: "lobby-no" }, String(r.team)), name, spot, drop,
-      el("span", { class: "lobby-who" + (same && r.name ? " ok" : "") },
-        !lobbySt.read ? "" : !now ? "Not in the lobby yet"
-          : [same && r.name ? "In the lobby" : `Apex has ${now.name || "no name"}${now.spot ? `, ${spots[plan.map][now.spot - 1] || `spot ${now.spot}`}` : ""}`,
-            now.players.join(", ")].filter(Boolean).join(". ")));
+    return el("div", { class: "lobby-row" }, el("span", { class: "lobby-no" }, String(r.team)), name, spot, drop, status);
   }));
-  $("#lobby-verse").hidden = !lobbyVerse.length;
-  $("#lobby-apply").disabled = lobbyBusy || !plan.teams.length;
+  $("#lobby-verse").hidden = !auto || !lobbySt.linked;
+  $("#lobby-paste").hidden = $("#lobby-add").hidden = auto;
+  if (auto) $("#lobby-paste-box").hidden = true;
+  $("#lobby-apply").disabled = lobbyBusy || (auto ? !lobbySt.linked : !plan.teams.length);
+  $("#lobby-verse").disabled = lobbyBusy;
   $("#lobby-read").disabled = lobbyBusy;
   $("#lobby-add").disabled = plan.teams.length >= lobbySt.max_teams;
+}
+function lobbyWho(r, now) {
+  const { plan, spots } = lobbySt, n = r.spots[plan.map] || 0;
+  const same = now && r.name && r.name === now.name && n === now.spot;
+  return el("span", { class: "lobby-who" + (same ? " ok" : "") },
+    !lobbySt.read ? "" : !now ? "Not in the lobby yet"
+      : [same ? "In the lobby" : `Apex has ${now.name || "no name"}${now.spot ? `, ${spots[plan.map][now.spot - 1] || `spot ${now.spot}`}` : ""}`,
+        now.players.join(", ")].filter(Boolean).join(". "));
 }
 async function saveLobby() {
   drawLobby();
@@ -2897,10 +2919,8 @@ async function refreshApex() {
       : res.error ? `That key didn't work: ${res.error}` : "Checking your key with Verse")
     : "Step 3: paste the results key from the tournament page on Verse";
   $("#apex-key-clear").hidden = !res.has_key;
-  // the tournament's team list, once Verse sends it along with the key check
-  lobbyVerse = (Array.isArray(link.teams) ? link.teams : []).map((t) => String((t && t.name) || t || "")).filter(Boolean);
   if (!lobbySt) drawLobby(await call("apex_lobby", "status"));
-  else $("#lobby-verse").hidden = !lobbyVerse.length;
+  else if (lobbySt.linked !== res.has_key) { lobbySt.linked = res.has_key; drawLobby(); }
   const games = [...(st.live ? [{ ...st.live, live: true }] : []), ...[...st.games].reverse()];
   box.replaceChildren(...games.slice(0, 4).map((g) => {
     let sent = null;

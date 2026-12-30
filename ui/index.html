@@ -435,9 +435,14 @@
               <button class="btn btn-quiet" id="lobby-read" type="button">Read lobby</button>
             </div>
             <p class="lobby-msg" id="lobby-msg" role="status" hidden></p>
+            <div class="row">
+              <div class="row-text"><strong>Fill in from the tournament page</strong><span id="lobby-from">Teams and landing spots come from Verse. Turn this off to type them in yourself</span></div>
+              <label class="switch"><input type="checkbox" id="lobby-source"><span></span></label>
+            </div>
             <div class="lobby-tools">
+              <label id="lobby-which-box" hidden>Lobby <select id="lobby-which"></select></label>
               <label>Map <select id="lobby-map"></select></label>
-              <button class="btn btn-quiet" id="lobby-verse" type="button" hidden>Use the teams from Verse</button>
+              <button class="btn btn-quiet" id="lobby-verse" type="button">Get the latest</button>
               <button class="btn btn-quiet" id="lobby-paste" type="button">Paste team names</button>
               <button class="btn btn-quiet" id="lobby-add" type="button">Add a team</button>
             </div>

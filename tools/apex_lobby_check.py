@@ -89,7 +89,7 @@ def main():
     folder = tempfile.mkdtemp()
     t = apex_live.ApexTournament(folder, port=port, version="test")
     t.start()
-    plan = {"map": "World's Edge", "teams": [{"team": 2, "name": "Elevation", "spots": {"World's Edge": 8, "Storm Point": 1}},
+    plan = {"source": "hand", "map": "World's Edge", "teams": [{"team": 2, "name": "Elevation", "spots": {"World's Edge": 8, "Storm Point": 1}},
                                              {"team": 3, "name": "2Girls1Gibby", "spots": {"World's Edge": 1}},
                                              {"team": 4, "name": "Dudes In Paris", "spots": {}}]}
     check("the maps have the right number of spots", {m: len(v) for m, v in apex_lobby.SPOTS.items()}
@@ -111,7 +111,7 @@ def main():
     r = t.lobby.apply(plan)
     check("pressing it twice changes nothing", r["ok"] and all("Get" in k for m in a.asked[n:] for k in m if k != "withAck"), str(a.asked[n:]))
     check("the list is kept for next time", apex_live.ApexTournament(folder, port=port).lobby.plan == t.lobby.plan)
-    dup = {"map": "World's Edge", "teams": [{"team": 2, "name": "A", "spots": {"World's Edge": 8}}, {"team": 3, "name": "B", "spots": {"World's Edge": 8}}]}
+    dup = {"source": "hand", "map": "World's Edge", "teams": [{"team": 2, "name": "A", "spots": {"World's Edge": 8}}, {"team": 3, "name": "B", "spots": {"World's Edge": 8}}]}
     n = len(a.asked)
     r = t.lobby.apply(dup)
     check("two teams can't have one spot", not r["ok"] and "Thermal" in r["message"] and len(a.asked) == n, r["message"])
@@ -155,6 +155,31 @@ def main():
     wait(lambda: t.connected)
     r = t.lobby.read()
     check("not in a lobby is said in plain words", not r["ok"] and "private lobby" in r["message"], r["message"])
+    b.s.close()
+    wait(lambda: not t.connected)
+
+    # the normal way: everything comes from the tournament page
+    b = Lobby(port)
+    wait(lambda: t.connected)
+    auto = {"source": "verse", "teams": []}
+    r = t.lobby.apply(auto)
+    check("no results key is said in plain words", not r["ok"] and "results key" in r["message"], r["message"])
+    page = {"ok": True, "game": 1, "map": "World's Edge", "lobbies": [
+        {"id": "A", "label": "Lobby A", "teams": [{"name": "Alpha", "spots": {"World's Edge": 3, "Storm Point": 6}}, {"name": "Bravo", "spots": {}}]},
+        {"id": "B", "label": "Lobby B", "teams": [{"name": "Charlie", "spots": {"World's Edge": 5}}]}]}
+    t.key, t.ask = "k", lambda action: page if action == "lobby" else {}
+    r = t.lobby.apply(auto)
+    check("teams and spots come from the page", r["ok"] and (b.names[2], b.spots[2], b.names[3]) == ("Alpha", 3, "Bravo"), f"{r['message']} {b.names}")
+    page["lobbies"][0]["teams"][0]["name"] = "Alpha Two"
+    page.update(game=2, map="Storm Point")
+    r = t.lobby.apply(r["plan"])
+    check("a change on the page and the next map are picked up", r["ok"] and (b.names[2], b.spots[2], r["plan"]["map"]) == ("Alpha Two", 6, "Storm Point"), str(b.spots))
+    r = t.lobby.apply({**r["plan"], "map": "World's Edge", "lobby": "B"})
+    check("the host can pick the other lobby and map", r["ok"] and (b.names[2], b.spots[2]) == ("Charlie", 5), f"{r['message']} {b.names} {b.spots}")
+    t.ask = lambda action: {"ok": False, "reason": "Verse answered 400"}
+    n = len(b.asked)
+    r = t.lobby.apply(r["plan"])
+    check("if Verse can't answer nothing is changed", not r["ok"] and "400" in r["message"] and len(b.asked) == n, r["message"])
     t.stop()
     print("RESULT", "ok" if not bad else "PROBLEMS: " + ", ".join(bad))
     return 1 if bad else 0

@@ -8,7 +8,7 @@ In `main`, held:
 * Apex tournament mode: each player's and team's damage is added up and sent with the results (for the Elite Queue tie breaker). Not shown in Settings yet. Waiting on W's OK, and the website has to use it.
 * Apex tournament mode: a match that was ended before anyone went out now shows in Settings as "Doesn't count" (it was left out without a word), can't be sent, and the next match takes its number. One that ended early with squads still in says which places are only a guess.
 
-* Apex tournament mode: Set up lobby (Settings > Apex Legends). Reads the private lobby, fills in team names and landing spots (World's Edge, Storm Point, E-District), reads the lobby again to check, and says so if Apex didn't take something. The lobby's join code is never saved. NOT tried with a real Apex yet, W tests it first (see below).
+* Apex tournament mode: Set up lobby (Settings > Apex Legends). Teams and landing spots come from the tournament page on Verse (needs the website part), or are typed in by hand. Reads the private lobby, fills in team names and landing spots (World's Edge, Storm Point, E-District), reads the lobby again to check, and says so if Apex didn't take something. The lobby's join code is never saved. NOT tried with a real Apex yet, W tests it first (see below).
 
 Not in `main` yet (each needs a real game on a real PC first):
 

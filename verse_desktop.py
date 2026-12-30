@@ -1785,6 +1785,9 @@ class Api:
             return lobby.apply(plan)
         if action == "save":
             lobby.save_plan(plan)
+        if action == "verse":
+            why = lobby.from_verse(plan)
+            return lobby.answer(not why, f"Couldn't get the teams from Verse. {why}" if why else "Teams and landing spots are from the tournament page")
         return lobby.status()
 
     def apex_open_folder(self):

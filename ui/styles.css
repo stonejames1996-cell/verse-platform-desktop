@@ -987,6 +987,9 @@ input[type="text"] { height: 38px; border-radius: 10px; background: var(--deck-2
 #lobby-apply + .set-sub { margin-top: 12px; }
 .lobby-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 200px) 28px; gap: 4px 8px; align-items: center; max-width: 640px; }
 .lobby-no { text-align: right; color: rgba(240,240,240,.55); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lobby-name, .lobby-spot { font-size: 13px; overflow-wrap: anywhere; }
+.lobby-spot { color: rgba(240,240,240,.75); }
+.lobby-tools [hidden] { display: none; }
 .lobby-who { grid-column: 2 / 4; font-size: 12px; color: rgba(240,240,240,.55); overflow-wrap: anywhere; }
 .lobby-who:empty { display: none; }
 .lobby-who.ok { color: #0DA2E7; }

@@ -677,6 +677,12 @@ class ApexTournament:
             log.info("Apex results: key check failed (%s)", self.link_error)
         return r
 
+    def ask(self, action):
+        """Ask Verse something about the event the results key is for."""
+        if not self.key:
+            return {"ok": False, "reason": "Link the tournament with your results key first"}
+        return _post({"key": self.key, "action": action, "app_version": self.version}, self.url)
+
     def _send(self, g):
         if not self.key:
             return

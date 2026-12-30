@@ -6,6 +6,12 @@ Apex already connects to us (apex_live.py). The same connection takes requests, 
 Apex's own event list says team names and landing spots need "special access", which is the admin code EA gives to
 tournament organisers. The host types that code into Apex. This app never asks for it, sees it or sends it.
 
+Where the names and spots come from: the tournament page on Verse. Asking apexResults for "lobby" answers
+    {"ok": true, "game": 3, "map": "Storm Point",
+     "lobbies": [{"id": "A", "label": "Lobby A", "teams": [{"name": "Elevation", "spots": {"World's Edge": 8, "Storm Point": 6}}]}]}
+Teams are in lobby order, the first one is team 2. It's asked again every time the button is pressed, so a change on the
+page is never missed. The host can also type everything in by hand (source "hand").
+
 What to know:
 * A reply comes back flat and without a "category", e.g. {"status": "Could not join lobby - #PRIVATEMATCH_NOT_CREATED"}
   (seen from a real game, 29 Dec 2026). So replies are told apart by the fields they have. Empty fields can be left out.
@@ -112,7 +118,8 @@ class LobbySetup:
         self.settings = {}
         self.said = []              # Apex's own words when it didn't like something
         self.sent_map = ""          # the map the spots in the lobby were picked for
-        self.plan = {"map": "World's Edge", "teams": []}
+        self.verse = None           # what the tournament page says: game, lobbies
+        self.plan = self.clean({})
         self._busy = threading.Lock()
         self._news = threading.Condition()
         self._count = {"lobby": 0, "settings": 0}
@@ -127,6 +134,7 @@ class LobbySetup:
     # ---- the plan: what the host wants
     @staticmethod
     def clean(plan):
+        """{"source": "verse" | "hand", "lobby": "A", "game": 3, "map", "teams": [{"team", "name", "spots": {map: number}}]}"""
         plan = plan if isinstance(plan, dict) else {}
         rows, seen = [], set()
         for t in plan.get("teams") or []:
@@ -140,7 +148,31 @@ class LobbySetup:
             rows.append({"team": i, "name": " ".join(str(t.get("name") or "").split())[:NAME_MAX],
                          "spots": {m: _int(n) for m, n in spots.items() if m in SPOTS and 1 <= _int(n) <= len(SPOTS[m])}})
         m = plan.get("map")
-        return {"map": m if m in SPOTS else "World's Edge", "teams": sorted(rows, key=lambda r: r["team"])}
+        return {"source": "hand" if plan.get("source") == "hand" else "verse", "lobby": str(plan.get("lobby") or "")[:20],
+                "game": _int(plan.get("game")), "map": m if m in SPOTS else "World's Edge", "teams": sorted(rows, key=lambda r: r["team"])}
+
+    def from_verse(self, plan=None):
+        """Fill the plan in from the tournament page. "" when it worked, otherwise why not."""
+        plan = self.clean(plan or self.plan)
+        r = self.apex.ask("lobby")
+        lobbies = [x for x in r.get("lobbies") or [] if isinstance(x, dict) and isinstance(x.get("teams"), list)]
+        if not r.get("ok") or not lobbies:
+            self.verse = None
+            self.save_plan(plan)
+            return r.get("reason") or "That tournament has no teams yet"
+        self.verse = {"game": _int(r.get("game")), "map": str(r.get("map") or ""),
+                      "lobbies": [{"id": str(x.get("id") or i), "label": str(x.get("label") or f"Lobby {i}")[:40]} for i, x in enumerate(lobbies, 1)]}
+        ids = [x["id"] for x in self.verse["lobbies"]]
+        if plan["lobby"] not in ids:
+            plan["lobby"] = ids[0]
+        if self.verse["map"] in SPOTS and (self.verse["game"] != plan["game"] or not plan["teams"]):
+            plan["map"] = self.verse["map"]             # a new game brings its own map, after that the host can change it
+        plan["game"] = self.verse["game"]
+        teams = lobbies[ids.index(plan["lobby"])]["teams"]
+        plan["teams"] = [{"team": i, "name": t.get("name"), "spots": t.get("spots")}
+                         for i, t in enumerate((t for t in teams if isinstance(t, dict)), FIRST_TEAM)]
+        self.save_plan(plan)
+        return ""
 
     def save_plan(self, plan):
         self.plan = self.clean(plan)
@@ -233,6 +265,11 @@ class LobbySetup:
 
     def apply(self, plan):
         plan = self.save_plan(plan)
+        if plan["source"] == "verse":
+            why = self.from_verse(plan)
+            if why:
+                return self.answer(False, f"Couldn't get the teams from Verse. {why}")
+            plan = self.plan
         rows, m = plan["teams"], plan["map"]
         if not rows:
             return self.answer(False, "Add your teams first")
@@ -300,5 +337,5 @@ class LobbySetup:
                 t = self.lobby["teams"].get(i) or {"name": "", "spot": 0}
                 rows.append({"team": i, "name": t["name"], "spot": t["spot"], "players": self.lobby["players"].get(i, []),
                              "name_ok": not wrong.get(i, (0, 0))[0], "spot_ok": not wrong.get(i, (0, 0))[1]})
-        return {"plan": self.plan, "lobby": rows, "read": self.lobby is not None, "spots": SPOTS,
+        return {"plan": self.plan, "verse": self.verse, "linked": bool(self.apex.key), "lobby": rows, "read": self.lobby is not None, "spots": SPOTS,
                 "playlist": self.settings.get("playlist", ""), "first_team": FIRST_TEAM, "max_teams": MAX_TEAMS}

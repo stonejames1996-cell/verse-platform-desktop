@@ -1385,6 +1385,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   REAL REPLY SHAPE (W's 29 Dec recording): {"status":"Could not join lobby - #PRIVATEMATCH_NOT_CREATED"}, flat, no category, so replies are told apart by their fields. NOTHING of this tried with a real Apex yet: test order is in NEXT_RELEASE.md.
   The handoff says legend bans need special access, the event list we have does not mark them. NEXT: W's test; then the builder: apexResults check should also return teams [{name}] in lobby order (the app already shows "Use the teams from Verse" when it does),
   later the spots teams picked; then the pick screen on Verse (draft first).
+  30 Dec 13:10 W: THE LOBBY FILLS IN FROM THE TOURNAMENT PAGE, landing spots are decided there. App side done (held): plan.source "verse" is the default, LobbySetup.from_verse asks apexResults {key, action: "lobby"} each time the button is pressed.
+  THE WEBSITE HAS TO ANSWER: {ok, game (next one, 1-based), map ("World's Edge" / "Storm Point" / "E-District"), lobbies: [{id, label, teams: [{name, spots: {map name: number}}]}]}, teams in lobby order (first = team 2, no DQ'd or removed teams), only the
+  lobbies that key may observe. On ok false: reason in plain words. Hand typing stays as the backup (source "hand"). Not built on the website yet: the pick screen (draft first) and this answer.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
