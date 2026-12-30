@@ -9,7 +9,7 @@ tournament organisers. The host types that code into Apex. This app never asks f
 Where the names and spots come from: the tournament page on Verse. Asking apexResults for "lobby" answers
     {"ok": true, "game": 3, "map": "Storm Point",
      "lobbies": [{"id": "A", "label": "Lobby A", "teams": [{"name": "Elevation", "spots": {"World's Edge": 8, "Storm Point": 6}}]}]}
-Teams are in lobby order, the first one is team 2. It's asked again every time the button is pressed, so a change on the
+A lobby can have its own game and map when the two aren't level. Teams are in lobby order, the first one is team 2. It's asked again every time the button is pressed, so a change on the
 page is never missed. The host can also type everything in by hand (source "hand").
 
 What to know:
@@ -134,7 +134,7 @@ class LobbySetup:
     # ---- the plan: what the host wants
     @staticmethod
     def clean(plan):
-        """{"source": "verse" | "hand", "lobby": "A", "game": 3, "map", "teams": [{"team", "name", "spots": {map: number}}]}"""
+        """{"source": "verse" | "hand", "lobby": "A", "game": "A-3", "map", "teams": [{"team", "name", "spots": {map: number}}]}"""
         plan = plan if isinstance(plan, dict) else {}
         rows, seen = [], set()
         for t in plan.get("teams") or []:
@@ -149,7 +149,7 @@ class LobbySetup:
                          "spots": {m: _int(n) for m, n in spots.items() if m in SPOTS and 1 <= _int(n) <= len(SPOTS[m])}})
         m = plan.get("map")
         return {"source": "hand" if plan.get("source") == "hand" else "verse", "lobby": str(plan.get("lobby") or "")[:20],
-                "game": _int(plan.get("game")), "map": m if m in SPOTS else "World's Edge", "teams": sorted(rows, key=lambda r: r["team"])}
+                "game": str(plan.get("game") or "")[:30], "map": m if m in SPOTS else "World's Edge", "teams": sorted(rows, key=lambda r: r["team"])}
 
     def from_verse(self, plan=None):
         """Fill the plan in from the tournament page. "" when it worked, otherwise why not."""
@@ -160,15 +160,17 @@ class LobbySetup:
             self.verse = None
             self.save_plan(plan)
             return r.get("reason") or "That tournament has no teams yet"
-        self.verse = {"game": _int(r.get("game")), "map": str(r.get("map") or ""),
-                      "lobbies": [{"id": str(x.get("id") or i), "label": str(x.get("label") or f"Lobby {i}")[:40]} for i, x in enumerate(lobbies, 1)]}
+        self.verse = {"lobbies": [{"id": str(x.get("id") or i), "label": str(x.get("label") or f"Lobby {i}")[:40]} for i, x in enumerate(lobbies, 1)]}
         ids = [x["id"] for x in self.verse["lobbies"]]
         if plan["lobby"] not in ids:
             plan["lobby"] = ids[0]
-        if self.verse["map"] in SPOTS and (self.verse["game"] != plan["game"] or not plan["teams"]):
+        mine = lobbies[ids.index(plan["lobby"])]         # each lobby can be on its own game
+        self.verse.update(game=_int(mine.get("game") or r.get("game")), map=str(mine.get("map") or r.get("map") or ""))
+        now = f"{plan['lobby']}-{self.verse['game']}"
+        if self.verse["map"] in SPOTS and (now != plan["game"] or not plan["teams"]):
             plan["map"] = self.verse["map"]             # a new game brings its own map, after that the host can change it
-        plan["game"] = self.verse["game"]
-        teams = lobbies[ids.index(plan["lobby"])]["teams"]
+        plan["game"] = now
+        teams = mine["teams"]
         plan["teams"] = [{"team": i, "name": t.get("name"), "spots": t.get("spots")}
                          for i, t in enumerate((t for t in teams if isinstance(t, dict)), FIRST_TEAM)]
         self.save_plan(plan)

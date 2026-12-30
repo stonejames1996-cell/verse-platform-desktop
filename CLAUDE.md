@@ -1388,6 +1388,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   30 Dec 13:10 W: THE LOBBY FILLS IN FROM THE TOURNAMENT PAGE, landing spots are decided there. App side done (held): plan.source "verse" is the default, LobbySetup.from_verse asks apexResults {key, action: "lobby"} each time the button is pressed.
   THE WEBSITE HAS TO ANSWER: {ok, game (next one, 1-based), map ("World's Edge" / "Storm Point" / "E-District"), lobbies: [{id, label, teams: [{name, spots: {map name: number}}]}]}, teams in lobby order (first = team 2, no DQ'd or removed teams), only the
   lobbies that key may observe. On ok false: reason in plain words. Hand typing stays as the backup (source "hand"). Not built on the website yet: the pick screen (draft first) and this answer.
+  30 Dec 13:00 W: "i think michelle wanted to pick the landing spots for the teams": NO captain draft, no turns or timer, the HOST picks and teams look once the host presses Show to teams. Draft canvas https://claude.ai/artifact/5Rjua9S8nPa4GfppWGDfAi
+  (source /home/claude/spots, gen_captains.py = the dropped captain version). SENT TO THE BUILDER 12:54 (preview only, /home/claude/spots/prompt.txt): host setting 'Pick landing spots' (off by default), Landing spots tab, apexResults action "lobby"
+  (server part goes live straight away, it only adds an answer), hidden test event 'Landing spots test (delete me)'. Each lobby can carry its own game + map. The app's lobby tests pass on the Windows build machine; that run also showed two things not from
+  this change: OP.GG gave no answers there, and the quick edit progress check saw a jump (0.35 to 0.68).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).

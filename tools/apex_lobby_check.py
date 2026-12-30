@@ -174,8 +174,11 @@ def main():
     page.update(game=2, map="Storm Point")
     r = t.lobby.apply(r["plan"])
     check("a change on the page and the next map are picked up", r["ok"] and (b.names[2], b.spots[2], r["plan"]["map"]) == ("Alpha Two", 6, "Storm Point"), str(b.spots))
-    r = t.lobby.apply({**r["plan"], "map": "World's Edge", "lobby": "B"})
-    check("the host can pick the other lobby and map", r["ok"] and (b.names[2], b.spots[2]) == ("Charlie", 5), f"{r['message']} {b.names} {b.spots}")
+    r = t.lobby.apply({**r["plan"], "map": "World's Edge"})
+    check("the host can pick another map for the same game", r["ok"] and b.spots[2] == 3, f"{r['message']} {b.spots}")
+    page["lobbies"][1].update(game=1, map="World's Edge")
+    r = t.lobby.apply({**r["plan"], "map": "Storm Point", "lobby": "B"})
+    check("the other lobby has its own game and map", r["ok"] and (b.names[2], b.spots[2], r["verse"]["game"]) == ("Charlie", 5, 1), f"{r['message']} {b.names} {b.spots}")
     t.ask = lambda action: {"ok": False, "reason": "Verse answered 400"}
     n = len(b.asked)
     r = t.lobby.apply(r["plan"])
