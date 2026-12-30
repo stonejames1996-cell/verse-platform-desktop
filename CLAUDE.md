@@ -1373,6 +1373,12 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   league runs on hers and she types it herself, never shared with us. Request email drafted for W to apexlegendslicenserequests@ea.com (EA's address for licence questions; no code application form found, an old EA forum reply says codes are limited and not guaranteed). Not known if sent.
   29 Dec 16:05 TEST DATA DELETED (W's OK, live data, no notices): "CoC matrix (temp)", "TEST Elite Queue (hidden)" + its Week 1, sign-ups and matches, and Apex Test (3 sign-ups, 2 observer reports, 1 key; real teams and players untouched).
   Builder rechecked: real Elite Queue league + 5 drafts still there (0 sign-ups), stats box unchanged (4 held, 210 players, $3,518). LEFT: 9 old notifications from those tournaments in people's lists, asked W if they should go too.
+  30 Dec 12:20 LOBBY AUTOFILL HANDOFF (W pasted a SUMMARY of it, the full verse-overstat-lobby-autofill-handoff.md was never attached): checked against the event list + the open tool, it holds up. Agreed: names first, read the lobby back after every write
+  (success only means well formed). Its Overstat inner workings are not checked by us. OURS TO ADD: (1) customMatchGetLobbyPlayers answers with playerToken = the lobby's join code, and we save every message raw: BLANK IT before anything is saved, logged or sent.
+  (2) customMatchJoinLobby takes the admin code (roleToken): we don't need it, the host types the code into Apex, so never build that. (3) No Overstat POI tables: MAKE OUR OWN. Players carry pos (x, y, z). In W's two ALGS matches each team's first moves
+  after landing come about 75s after matchSetup, clearly at different places. So: set teams to known numbers, land, read the positions = our own number to place list per map, and it settles 0 or 1 based (the open tool sends numbers as typed and
+  uses 0 for none, the event list says -1). (4) Team numbers: match events had observers on team 1 and squads on 2, 7, 9, the docs say lobby observers are 0: compare a lobby read with the match before trusting any number.
+  (5) Leave out kick, start match and pause. ORDER suggested: read lobby (W can try alone in a normal Create Match lobby, no admin code), team names, spots, then maybe legend bans. Nothing built, waiting on W's go and Michelle's answers.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
