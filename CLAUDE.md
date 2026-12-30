@@ -1402,6 +1402,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   spots, and hidden spots on a real public event (both only read in the code): look at Michelle's event as a normal user before she shows them. RELEASED 1.6.12 (W's OK 13:03 + publish 13:15). W asked for the hidden test event to be deleted; Michelle makes a real one for the test
   next week (she turns on Pick landing spots and adds W as results observer). W BELIEVES her admin code belongs to her EA account, so joining her lobby as observer is enough for his app to set names. Not confirmed anywhere: still the first thing to test.
   30 Dec 13:26 1.6.12 IS OUT (build green, sent to the website, Discord posted). Hidden test event + its 6 sign-ups, 18 picks and results key deleted 13:20 (builder read it back, Elite Queue league and its 5 drafts untouched).
+- VERSE CROWN CLASH GRAPHIC (30 Dec, W): Clash Royale tournament, $100 USD prize pool, 1v1 single elimination, online worldwide, free entry, 128 players. DATE + TIME NOT KNOWN YET (graphic says "Date and time coming soon", swap it when W has them). Event not made on
+  Verse Brackets yet. Design canvas https://claude.ai/artifact/3Xbng5JQ4afTiAxtbeFsD8 (wide + square; source /home/claude/crown: art.py cleans the art, build.py makes both + the 4K jpgs; build.py only renders when urls.json is moved away).
+  SUPERCELL'S RULES (tournament guidelines + fan content policy, read 30 Dec): fan kit art is fine but unmodified (we only cut the red king off his white background and sharpened both), NO game logo or Supercell logo, free entry, 13 and up (guardian's OK for under age players with cash
+  prizes), published rules, no promoting other game companies, unofficial notice stays on. No domain, social account or trademark close to CLASH ROYALE / CLASH OF CLANS. Art = King_44, King_45, Red Crown 1, Blue Crown 1 from fankit.supercell.com (5,953 pieces).
+  HOW THE ART GOT HERE: opened in W's Chrome, shown big on black then white, zoom captures (they land in /tmp/claude-tool-results), see-through edges worked out from the pair. The site only previews 960px, originals are 4096px behind its download button.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
