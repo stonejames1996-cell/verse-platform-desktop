@@ -1407,6 +1407,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   SUPERCELL'S RULES (tournament guidelines + fan content policy, read 30 Dec): fan kit art is fine but unmodified (we only cut the red king off his white background and sharpened both), NO game logo or Supercell logo, free entry, 13 and up (guardian's OK for under age players with cash
   prizes), published rules, no promoting other game companies, unofficial notice stays on. No domain, social account or trademark close to CLASH ROYALE / CLASH OF CLANS. Art = King_44, King_45, Red Crown 1, Blue Crown 1 from fankit.supercell.com (5,953 pieces).
   HOW THE ART GOT HERE: opened in W's Chrome, shown big on black then white, zoom captures (they land in /tmp/claude-tool-results), see-through edges worked out from the pair. The site only previews 960px, originals are 4096px behind its download button.
+  30 Dec 15:15 ROUND 2 (W's details): Sat 9 Jan 2027 2 PM EST (read as US Eastern = Sun 10 Jan 6 AM Sydney, W to confirm), prize now $100 AUD (was USD): 1st $60, 2nd $30, 3rd $10 (W typed 90 for 2nd, that adds to 160, asked him), no rank cap or trophy
+  limit. SAME DAY as the Halo Infinite 4v4 (12 PM EST), told W. Cast added from the fan kit (cast.py cuts them out): red Hog Rider, Elite Barbarians, Little Prince, Baby Dragon; blue P.E.K.K.A, Mini P.E.K.K.A, Wizard, Electro Dragon.
+  FAN KIT TIP: full 4096px pictures DO load with ?width=2400 on media.ffycdn.net (the kings really are only 960px). build.py: canvas version = urls_v2.json renamed to urls.json, 4K jpgs = without it. A 3rd place prize needs a 3rd place match in the bracket (not checked).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
