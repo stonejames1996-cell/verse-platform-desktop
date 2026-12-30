@@ -1425,6 +1425,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   as not found (builder read this in the code, not in a log). Now: a failed refresh keeps the last good page and tries again (waits grow up to 5 minutes), players refresh every 6s, watchers 12s, hidden tabs pause, unchanged = a 40 byte answer, watchers share a 3s copy, one score check per match, round 1 checks spread over
   about 2 minutes, Start can't run twice, ready notices go out 8 at a time (128 take about 90s). WORKED OUT, not load tested: 228 people on a 128 bracket = about 5,300 MB a minute before (limit about 1,000), 20 to 90 after (380 at worst); about 1,800 credits for a 3 hour event. Claude looked at Events, Crown Clash, the Double Down Duos
   bracket, a missing event and the league page: all look the same. NOT tested: a real crowd, 128 real notices, real Clash Royale reads with the new spreading, a failed refresh on screen. After the publish: W plays one real friendly 1v1 test before 9 Jan.
+  30 Dec 17:05 SECOND BIG CARD ON EVENTS (W's ask; preview, NEEDS PUBLISH by W with the 3rd place match + crowd fix): tournaments open for sign-ups show as the same big card labelled SIGN-UPS OPEN under Next tournament, above Leagues (at most 2, soonest first; not drafts, tests, league weeks, full, closed or c-mash), and big cards no longer
+  repeat in Upcoming. Shows United Spartans 2v2 #2 today (8 of 32 teams). Claude checked desktop + phone. X caption for Crown Clash with three steps given to W (make a free account, add your player tag, hit Sign up). Offered: the steps on the graphic; the prize on the event (Crown Clash has no gold prize chip, W to fill the prize box in Edit);
+  the Your teams bar on phones squashes its text into a thin column.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
