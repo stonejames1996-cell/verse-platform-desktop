@@ -1413,6 +1413,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   30 Dec 15:30 ROUND 3 (W): the Wizard faced his own team, now Wizard_13 (flying punch at the red team, cast_wiz.py, asset wizkick); "Play it on verseplatform.gg" line removed (the web address stays small under our logo). Canvas urls = urls_v3.json. LESSON: in a team v team
   picture check every character faces the other side and doesn't hit its own king. W has not answered yet: 2nd prize $30, EST = US Eastern, same day as Halo 4v4, 3rd place match.
   30 Dec 15:26 W: "This looks incredible". Wording now "No trophy cap" (not rank cap). Graphic is final unless the 2nd prize, time zone or date change.
+  30 Dec 15:30 W is setting up the Crown Clash event on Verse Brackets himself, will ask if he needs a hand. HALO 4V4 (LouisVTitan, 9 Jan) IS ON HOLD: he never came back to W, so 9 Jan is clear. Ghostify's Halo 2v2 is still 16 Jan.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
