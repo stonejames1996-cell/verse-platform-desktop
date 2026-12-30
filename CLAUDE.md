@@ -1420,6 +1420,11 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   VERSE CROWN CLASH is live on Brackets (W made it: best of 1, 128 players, hosted by Verse Platform, sign-ups close Fri 8 Jan 2 PM EST). TO DO after the publish: W turns the 3rd place switch on for it. Rules text given to W in chat. Banner for the event page with the logo moved off the site's status tag:
   crown/banner_site.py. Hidden 3P / CR test events still in the data (admins see two as LIVE), delete with W's OK.
   FOUND: while the 128 player test ran, the open Crown Clash page in the preview briefly said "Couldn't find that tournament" and came back by itself (guess: read limit). Offered W: keep the last good page on a failed refresh + check the load for 128 players before 9 Jan.
+  30 Dec 16:40 TEST DATA DELETED (W's OK): TEST 3P League + 15 hidden test tournaments. Real events and the stats box (4, 212, $3,518) unchanged. W put the new Crown Clash banner on the event himself.
+  30 Dec 16:55 BIG CROWD FIX BUILT (preview, NEEDS PUBLISH by W, together with the 3rd place match if that isn't out yet). Cause of the "Couldn't find that tournament" flash: every match change anywhere on Verse made every open tournament page reload, past the 350 reads a minute limit, and a refused read was shown
+  as not found (builder read this in the code, not in a log). Now: a failed refresh keeps the last good page and tries again (waits grow up to 5 minutes), players refresh every 6s, watchers 12s, hidden tabs pause, unchanged = a 40 byte answer, watchers share a 3s copy, one score check per match, round 1 checks spread over
+  about 2 minutes, Start can't run twice, ready notices go out 8 at a time (128 take about 90s). WORKED OUT, not load tested: 228 people on a 128 bracket = about 5,300 MB a minute before (limit about 1,000), 20 to 90 after (380 at worst); about 1,800 credits for a 3 hour event. Claude looked at Events, Crown Clash, the Double Down Duos
+  bracket, a missing event and the league page: all look the same. NOT tested: a real crowd, 128 real notices, real Clash Royale reads with the new spreading, a failed refresh on screen. After the publish: W plays one real friendly 1v1 test before 9 Jan.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
