@@ -1398,6 +1398,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   landingView, landingLoad, landingPick, landingRandom, landingClear, landingShow, landingSetMaps on brackets; "lobby" on apexResults; no landing_notices in the league or event answers), then bump the version. release-notes/1.6.12.md is written.
   W is the observer and presses Set up lobby himself until the app is certified and Michelle can install it. NOT KNOWN: does the lobby take names from W's app when it was Michelle who typed the admin code? First thing to test. After the test ask W before deleting the hidden event
   "Landing spots test (delete me)" 6b34661e89e8e2cec467de5a.
+  30 Dec 13:15 LANDING SPOTS PUBLISHED by W. Checked live by Claude: signed out callers are refused every change, a normal user can't open the hidden test event, public lists carry no landing fields, the "lobby" action answers. NOT tested live: a signed in normal user trying to change
+  spots, and hidden spots on a real public event (both only read in the code): look at Michelle's event as a normal user before she shows them. RELEASED 1.6.12 (W's OK 13:03 + publish 13:15). W asked for the hidden test event to be deleted; Michelle makes a real one for the test
+  next week (she turns on Pick landing spots and adds W as results observer). W BELIEVES her admin code belongs to her EA account, so joining her lobby as observer is enough for his app to set names. Not confirmed anywhere: still the first thing to test.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
