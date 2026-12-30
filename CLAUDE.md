@@ -1410,6 +1410,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   30 Dec 15:15 ROUND 2 (W's details): Sat 9 Jan 2027 2 PM EST (read as US Eastern = Sun 10 Jan 6 AM Sydney, W to confirm), prize now $100 AUD (was USD): 1st $60, 2nd $30, 3rd $10 (W typed 90 for 2nd, that adds to 160, asked him), no rank cap or trophy
   limit. SAME DAY as the Halo Infinite 4v4 (12 PM EST), told W. Cast added from the fan kit (cast.py cuts them out): red Hog Rider, Elite Barbarians, Little Prince, Baby Dragon; blue P.E.K.K.A, Mini P.E.K.K.A, Wizard, Electro Dragon.
   FAN KIT TIP: full 4096px pictures DO load with ?width=2400 on media.ffycdn.net (the kings really are only 960px). build.py: canvas version = urls_v2.json renamed to urls.json, 4K jpgs = without it. A 3rd place prize needs a 3rd place match in the bracket (not checked).
+  30 Dec 15:30 ROUND 3 (W): the Wizard faced his own team, now Wizard_13 (flying punch at the red team, cast_wiz.py, asset wizkick); "Play it on verseplatform.gg" line removed (the web address stays small under our logo). Canvas urls = urls_v3.json. LESSON: in a team v team
+  picture check every character faces the other side and doesn't hit its own king. W has not answered yet: 2nd prize $30, EST = US Eastern, same day as Halo 4v4, 3rd place match.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
