@@ -1431,6 +1431,10 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
 - CODEBREAKERS PARTNER VIDEO (31 Dec, W): for codebreakers.gg/partners. Their cards play 16:9 looping silent MP4s (others are 1280x720, about 11s, 6 MB), not GIFs, so the MP4 is the one to send. Made a 10s, 1080p60, five shot 3D loop in our
   own arena: V lights up, close-up of the V, fly past clip screens, bracket with a gold path into the V, big finish. Source /home/claude/cbvideo (trace.py = real logo to 3D shapes, scene.js, film.py, all.sh). Files: 1080p 18 MB, 720p 8 MB, GIF 44 MB. Clips are all W's own
   (Finals, League, Call of Duty); W says creators are happy for theirs to be used, swapping means redoing shots 3 and 5 only (assets/c/<name>, 168 frames each). Partner description given to W in chat. Waiting on W's look on his phone. Not watched in motion by Claude, checked on stills.
+  31 Dec 17:30 VERSION 2 (W: 4K, recap clips, no double ups, no flicker, more gameplay, no V at the start): 11.1s, true 3840x2160 60fps. Straight into a hall of screens, camera flies into a McJiggs clip, then full screen clips (McJiggs, Dingo, the three
+  vertical ones from OmnicientWolf + REGXN + Bobtrigger_Luminon side by side, W's League and sniping, McJiggs) with the app's own pill ("Clipped on Verse Platform", watermark._card) and creator names, short bracket, big V finish. 20 moments, none shown twice.
+  clips.py picks the moments, scene.js the shots, draft.sh renders (about 60 minutes in 4K). Files: 4K 87 MB, 1080p 23 MB, 720p 9 MB, GIF. LESSON: check other players' names in the clips before anything goes on a partner's site: a teammate in Dingo's "LMG Mayhem"
+  has an offensive clan tag in the squad list, kill feed and over his head (cut out here; still in the original clip on Verse and in the 720p draft W got at 16:10, which he was told not to share).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
