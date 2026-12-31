@@ -1428,6 +1428,9 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   30 Dec 17:05 SECOND BIG CARD ON EVENTS (W's ask; preview, NEEDS PUBLISH by W with the 3rd place match + crowd fix): tournaments open for sign-ups show as the same big card labelled SIGN-UPS OPEN under Next tournament, above Leagues (at most 2, soonest first; not drafts, tests, league weeks, full, closed or c-mash), and big cards no longer
   repeat in Upcoming. Shows United Spartans 2v2 #2 today (8 of 32 teams). Claude checked desktop + phone. X caption for Crown Clash with three steps given to W (make a free account, add your player tag, hit Sign up). Offered: the steps on the graphic; the prize on the event (Crown Clash has no gold prize chip, W to fill the prize box in Edit);
   the Your teams bar on phones squashes its text into a thin column.
+- CODEBREAKERS PARTNER VIDEO (31 Dec, W): for codebreakers.gg/partners. Their cards play 16:9 looping silent MP4s (others are 1280x720, about 11s, 6 MB), not GIFs, so the MP4 is the one to send. Made a 10s, 1080p60, five shot 3D loop in our
+  own arena: V lights up, close-up of the V, fly past clip screens, bracket with a gold path into the V, big finish. Source /home/claude/cbvideo (trace.py = real logo to 3D shapes, scene.js, film.py, all.sh). Files: 1080p 18 MB, 720p 8 MB, GIF 44 MB. Clips are all W's own
+  (Finals, League, Call of Duty); W says creators are happy for theirs to be used, swapping means redoing shots 3 and 5 only (assets/c/<name>, 168 frames each). Partner description given to W in chat. Waiting on W's look on his phone. Not watched in motion by Claude, checked on stills.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
