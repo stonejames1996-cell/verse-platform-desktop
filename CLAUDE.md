@@ -1454,6 +1454,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   LESSON: a new message from W while the builder prompt is being typed can cut it off: check the box before Send.
   16:55 (W: they need to see WHICH account): a yes now answers {"connected":true,"username":"...","profile_url":"https://verseplatform.gg/functions/profileOgMeta?username=..."} (the share link), a no stays {"connected":false}. Username read fresh each time. Private profiles still answer yes with the username (asked nobody yet, mentioned to W).
   Preview, NEEDS PUBLISH. Guide updated. Offered: one line in the Privacy Policy about partner sites.
+  17:02 W made the Codebreakers key and sent it to Playr. Not confirmed: publish of the username answer, a real linked check (W to relink Discord on StupendousSmaug). Playr was also asked to add "Register for Verse" to the Code Little + Code Big League sign-ups.
+  NOT BUILT, offered: event clips onto players' own profiles (tap to accept, auto accept opt in). Today: post from the Verse account and tag them. Still to come from Playr: his events API.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
