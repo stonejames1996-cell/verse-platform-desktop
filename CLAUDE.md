@@ -1445,6 +1445,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   ACCOUNT DELETION now also removes Steam, Xbox, Battle.net links, unfinished link attempts and saved WoW characters + details (preview, NEEDS PUBLISH; same steps tested on made-up records, the real delete button not run). No leftover links today (10 Steam, 34 Xbox, 2 Battle.net, 506 accounts).
   SEEN: workflow "Feed Ranking Refresh" (hourly, calculateFeedRanking) is paused after repeated failures, no runs in 7 days. Cause not looked at, told W.
   LOGO: W sent his full logo (Final_Logo-03, original 5418x3335): sharp V cut from it is /home/claude/brand/verse-v.png, use it instead of the old 512px one. Create draft "Still needed" hints for BBESPORTS (31 Dec) also wait on a Publish. Live site last published 30 Dec.
+  16:19 DISCORD LINKING WORKS LIVE (W linked and it showed his "verseplatform" Discord). Clarkie96 showed as not linked at 16:28 in the preview (asked W if he unlinked). 16:28 CLASH ROYALE + CLASH OF CLANS taken out of Edit profile > Links and linked accounts (W: platform accounts only there, games stay on
+  Game Stats; preview, NEEDS PUBLISH, checked by Claude on desktop: Game Stats has Get verified, Change tag, Refresh, Unlink). The League Riot ID row ("Manage in Game stats") is still in that section, asked W. NEXT: after his publish, build the Codebreakers account check.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
