@@ -1452,6 +1452,8 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   body {"discord_id":"..."} (text) -> {"connected":true|false}, nothing else. 400, 401, 403 (from a web page), 405, 429 (over 120 a minute). Keys: Admin: Partnerships > Partner keys (hash only, shown once, W makes it and sends it privately). Connect link: https://verseplatform.gg/Profile?edit=links (signed out: sign in first, untested live).
   About 1 credit per 100 checks. Builder tested with made-up data; the key page as a normal user only read in the code. 0 people have Discord linked right now (W's own test link was unlinked 13s later, 16:16), so almost everyone answers no at first. Guide for Playr: /home/claude/partnerapi/verse-account-check-guide.md.
   LESSON: a new message from W while the builder prompt is being typed can cut it off: check the box before Send.
+  16:55 (W: they need to see WHICH account): a yes now answers {"connected":true,"username":"...","profile_url":"https://verseplatform.gg/functions/profileOgMeta?username=..."} (the share link), a no stays {"connected":false}. Username read fresh each time. Private profiles still answer yes with the username (asked nobody yet, mentioned to W).
+  Preview, NEEDS PUBLISH. Guide updated. Offered: one line in the Privacy Policy about partner sites.
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
