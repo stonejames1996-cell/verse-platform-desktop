@@ -1447,6 +1447,7 @@ saves clips on a hotkey or automatically on highlights, and hands clips to the w
   LOGO: W sent his full logo (Final_Logo-03, original 5418x3335): sharp V cut from it is /home/claude/brand/verse-v.png, use it instead of the old 512px one. Create draft "Still needed" hints for BBESPORTS (31 Dec) also wait on a Publish. Live site last published 30 Dec.
   16:19 DISCORD LINKING WORKS LIVE (W linked and it showed his "verseplatform" Discord). Clarkie96 showed as not linked at 16:28 in the preview (asked W if he unlinked). 16:28 CLASH ROYALE + CLASH OF CLANS taken out of Edit profile > Links and linked accounts (W: platform accounts only there, games stay on
   Game Stats; preview, NEEDS PUBLISH, checked by Claude on desktop: Game Stats has Get verified, Change tag, Refresh, Unlink). The League Riot ID row ("Manage in Game stats") is still in that section, asked W. NEXT: after his publish, build the Codebreakers account check.
+  16:27 W: he unlinked Clarkie96 on purpose, Discord is linked to StupendousSmaug. RIOT ID ROW also gone from Edit profile (W: Riot comes back there later as a proper link; preview, NEEDS PUBLISH, seen by Claude). Edit profile's Save no longer sends the Riot ID (it could undo a change made on Game Stats).
 ## Releases (fully automatic)
 1. Bump `APP_VERSION` in `rewind_core.py`.
 2. Add `release-notes/<version>.md` (plain bullets, user friendly).
